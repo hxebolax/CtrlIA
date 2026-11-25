@@ -305,6 +305,73 @@ def test_extraccion_separa_recursos_y_descarta_datos_de_usuario(tmp_path, config
 	assert "data/config/ajustes.json" in caplog.text
 
 
+def _carpeta_de_solo_lectura(carpeta):
+	"""Lo que Windows devuelve como «Acceso denegado» al borrar una carpeta (WinError 5)."""
+	carpeta.mkdir(parents=True, exist_ok=True)
+	(carpeta / "ayuda.py").write_bytes(b"x")
+	(carpeta / "ayuda.py").chmod(stat.S_IREAD)
+	carpeta.chmod(stat.S_IREAD)
+
+
+def _quitar_solo_lectura(raiz):
+	for ruta in sorted(raiz.rglob("*"), reverse=True):
+		ruta.chmod(stat.S_IWRITE)
+
+
+def test_restos_de_un_intento_anterior_que_no_se_dejan_borrar(tmp_path, config):
+	# Un intento anterior dejó «nueva» con una carpeta que Windows no deja borrar.
+	nueva = config.carpeta_trabajo / "nueva"
+	bloqueada = nueva / "programa" / "copia_skills_ejemplo" / "accesibilidad-wx" / "plantillas" / "app" / "ui" / "accesibilidad"
+	_carpeta_de_solo_lectura(bloqueada)
+	ruta = crear_zip(tmp_path / "bueno.zip", ARCHIVOS_V2)
+	try:
+		destino = actualizador.extraer_seguro(ruta, nueva, config)
+		assert (destino / "programa" / "CtrlIA.exe").read_bytes() == b"EXE 1.1.0"
+		assert not (destino / "programa" / "copia_skills_ejemplo").exists()  # nada de la versión a medias
+	finally:
+		_quitar_solo_lectura(config.carpeta_trabajo)
+
+
+def test_restos_imposibles_de_borrar_se_apartan(tmp_path, config, monkeypatch):
+	nueva = config.carpeta_trabajo / "nueva"
+	(nueva / "programa").mkdir(parents=True)
+	(nueva / "programa" / "viejo.txt").write_bytes(b"de otra vez")
+	monkeypatch.setattr(actualizador, "_borrar_carpeta", lambda ruta: False)
+	ruta = crear_zip(tmp_path / "bueno.zip", ARCHIVOS_V2)
+	destino = actualizador.extraer_seguro(ruta, nueva, config)
+	assert destino == nueva
+	assert not (destino / "programa" / "viejo.txt").exists()
+	apartadas = [c for c in config.carpeta_trabajo.iterdir() if c.name.startswith("nueva-vieja-")]
+	assert len(apartadas) == 1 and (apartadas[0] / "programa" / "viejo.txt").is_file()
+	monkeypatch.undo()
+	actualizador.limpiar_trabajo(config)  # al arrancar se borra lo apartado
+	assert not apartadas[0].exists()
+
+
+def test_restos_que_ni_se_borran_ni_se_apartan_dan_un_mensaje_claro(tmp_path, config, monkeypatch):
+	nueva = config.carpeta_trabajo / "nueva"
+	nueva.mkdir(parents=True)
+	monkeypatch.setattr(actualizador, "_borrar_carpeta", lambda ruta: False)
+
+	def renombrar_falla(self, destino):
+		raise PermissionError(5, "Acceso denegado")
+
+	monkeypatch.setattr(type(nueva), "rename", renombrar_falla)
+	ruta = crear_zip(tmp_path / "bueno.zip", ARCHIVOS_V2)
+	with pytest.raises(actualizador.ErrorActualizacion) as error:
+		actualizador.extraer_seguro(ruta, nueva, config)
+	assert "data\\temp\\actualizacion" in str(error.value)
+
+
+def test_descartar_y_limpiar_borran_carpetas_de_solo_lectura(config):
+	_carpeta_de_solo_lectura(config.carpeta_trabajo / "nueva" / "programa" / "a")
+	actualizador.descartar_preparada(config)
+	assert not (config.carpeta_trabajo / "nueva").exists()
+	_carpeta_de_solo_lectura(config.carpeta_trabajo / "respaldo" / "b")
+	actualizador.limpiar_trabajo(config)
+	assert not (config.carpeta_trabajo / "respaldo").exists()
+
+
 def test_zip_sin_carpeta_raiz(tmp_path, config):
 	ruta = crear_zip(tmp_path / "plano.zip", {"CtrlIA.exe": b"exe", "lib/a.txt": b"1"}, carpeta_raiz=None)
 	destino = actualizador.extraer_seguro(ruta, config.carpeta_trabajo / "nueva", config)

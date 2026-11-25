@@ -2,6 +2,12 @@
 
 Cada versión tiene su apartado, de la más reciente a la más antigua. Los cambios se cuentan con palabras de quien usa el programa: qué puedes hacer y dónde.
 
+## Versión 1.7.1 - sin publicar
+
+### Arreglos
+
+- Buscar actualizaciones ya no se para con «Acceso denegado» cuando un intento anterior de actualizar dejó a medias su carpeta en data\temp\actualizacion y Windows no deja borrarla (por ejemplo, después de tener Ctrl+IA en OneDrive). Ahora se borra aunque tenga archivos o carpetas de solo lectura y, si aun así no se puede, se aparta y se borra en el siguiente arranque. Si ni eso es posible, el mensaje dice qué carpeta borrar a mano.
+
 ## Versión 1.7.0 - 2026-11-19
 
 ### Novedades

@@ -20,6 +20,7 @@ Tarda unos segundos por caso (esperas reales del script).
 from __future__ import annotations
 
 import os
+import stat
 import subprocess
 import sys
 import time
@@ -251,6 +252,21 @@ def test_actualizacion_correcta(entorno):
 	assert not (config.carpeta_trabajo / "nueva").exists()
 	assert _esperar(lambda: not ruta_bat.exists(), 5)  # el .bat se borra solo
 	assert "1.1.0 --tras-actualizar" in (instalacion / "data" / "logs" / "arranques.txt").read_text(encoding="utf-8")
+
+
+def test_actualizacion_correcta_con_restos_bloqueados_de_otro_intento(entorno):
+	# Un intento anterior dejó data\temp\actualizacion\nueva con una carpeta que
+	# Windows no deja borrar («Acceso denegado», WinError 5): antes paraba la actualización.
+	instalacion = entorno["instalacion"]
+	bloqueada = instalacion / "data" / "temp" / "actualizacion" / "nueva" / "programa" / "copia_skills_ejemplo" / "ui"
+	bloqueada.mkdir(parents=True)
+	(bloqueada / "ayuda.py").write_bytes(b"x")
+	(bloqueada / "ayuda.py").chmod(stat.S_IREAD)
+	bloqueada.chmod(stat.S_IREAD)
+	config, _ruta, resultado = _ejecutar(entorno, "sana")
+	assert resultado.get("estado") == "correcta", config.registro_script.read_text(encoding="utf-8", errors="replace")
+	assert _leer(instalacion / "CtrlIA.exe") == b"EXE 1.1.0"
+	assert not (instalacion / "copia_skills_ejemplo").exists()  # nada del intento a medias llega a la instalación
 
 
 def test_sin_recursos_actualizables_no_escribe_en_data(entorno):

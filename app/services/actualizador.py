@@ -55,6 +55,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -965,6 +966,74 @@ def _partes_seguras(nombre: str) -> list[str]:
 	return partes
 
 
+def _ruta_larga(ruta: Path) -> str:
+	"""Ruta con ``\\\\?\\`` en Windows: los restos de una versión pueden pasar de 260 caracteres."""
+	texto = str(ruta.absolute())
+	if os.name == "nt" and not texto.startswith("\\\\"):
+		return "\\\\?\\" + texto
+	return texto
+
+
+def _hacer_escribible_y_reintentar(funcion, ruta, _excepcion) -> None:
+	"""Un archivo o una carpeta de solo lectura da «Acceso denegado»: se quita el atributo y se reintenta."""
+	try:
+		os.chmod(ruta, stat.S_IWRITE)
+		funcion(ruta)
+	except FileNotFoundError:
+		pass
+	except OSError:
+		log.debug("No se pudo borrar %s", ruta, exc_info=True)
+
+
+def _borrar_carpeta(ruta: Path) -> bool:
+	"""Borra una carpeta de trabajo aunque tenga elementos de solo lectura. Nunca lanza.
+
+	Un enlace o una junction se quitan sin entrar. Se reintenta un poco porque un
+	antivirus o el indexador pueden tener abierto algo recién creado. Devuelve si
+	la carpeta ya no existe.
+	"""
+	try:
+		if ruta.is_symlink() or getattr(ruta, "is_junction", lambda: False)():
+			os.rmdir(ruta) if ruta.is_dir() else ruta.unlink()
+			return not ruta.exists()
+		for intento in range(4):
+			if not ruta.exists():
+				return True
+			if intento:
+				time.sleep(0.3)
+			shutil.rmtree(_ruta_larga(ruta), onexc=_hacer_escribible_y_reintentar)
+		return not ruta.exists()
+	except OSError:
+		log.debug("No se pudo borrar %s", ruta, exc_info=True)
+		return not ruta.exists()
+
+
+def _vaciar_destino(destino: Path, nombre_visible: str) -> None:
+	"""Deja libre ``destino`` antes de extraer, aunque un intento anterior lo dejara bloqueado.
+
+	Si no se puede borrar (Windows dice «Acceso denegado» en algo que tiene abierto
+	otro programa o que tiene permisos raros), se aparta con otro nombre y se sigue:
+	:func:`limpiar_trabajo` lo vuelve a intentar al arrancar. Solo si tampoco se
+	puede apartar se para con un mensaje que dice qué carpeta borrar a mano.
+	"""
+	if not destino.exists() or _borrar_carpeta(destino):
+		return
+	apartada = destino.with_name(f"{destino.name}-vieja-{time.time_ns()}")
+	try:
+		destino.rename(apartada)
+	except OSError as error:
+		log.error("No se puede borrar ni apartar %s de un intento anterior", destino, exc_info=True)
+		raise ErrorActualizacion(
+			_(
+				"Windows no deja borrar lo que quedó de un intento anterior de actualizar. "
+				"Cierra %(app)s, borra la carpeta data\\temp\\actualizacion que está dentro de la carpeta "
+				"de %(app)s y vuelve a buscar actualizaciones."
+			)
+			% {"app": nombre_visible}
+		) from error
+	log.warning("Restos de un intento anterior que no se dejan borrar; apartados en %s", apartada.name)
+
+
 def extraer_seguro(ruta_zip: Path, destino: Path, config: Configuracion, progreso: Progreso | None = None) -> Path:
 	"""Extrae el ZIP en ``destino/programa`` y ``destino/recursos``.
 
@@ -973,8 +1042,7 @@ def extraer_seguro(ruta_zip: Path, destino: Path, config: Configuracion, progres
 	(``CtrlIA/``) que pone ``empaquetar.py``. De ``data/`` solo acepta las
 	subcarpetas de ``data_actualizable``; lo demás (config, db...) se descarta.
 	"""
-	if destino.exists():
-		shutil.rmtree(destino)
+	_vaciar_destino(destino, config.nombre_visible)
 	programa, recursos = destino / "programa", destino / "recursos"
 	programa.mkdir(parents=True)
 	raiz_segura = destino.resolve()
@@ -1413,7 +1481,8 @@ def descartar_preparada(config: Configuracion) -> None:
 	for ruta in (trabajo / "nueva", trabajo / "actualizar.bat"):
 		try:
 			if ruta.is_dir():
-				shutil.rmtree(ruta)
+				if not _borrar_carpeta(ruta):
+					log.info("No se pudo borrar %s; se reintentará al arrancar", ruta)
 			else:
 				ruta.unlink(missing_ok=True)
 		except OSError:
@@ -1459,7 +1528,8 @@ def limpiar_trabajo(config: Configuracion) -> None:
 			continue  # la descarga parcial se reanuda; el .bat se borra solo
 		try:
 			if elemento.is_dir():
-				shutil.rmtree(elemento)
+				if not _borrar_carpeta(elemento):
+					log.info("No se pudo borrar %s; se reintentará en el próximo arranque", elemento)
 			else:
 				elemento.unlink()
 		except OSError:
