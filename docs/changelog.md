@@ -2,6 +2,12 @@
 
 Cada versión tiene su apartado, de la más reciente a la más antigua. Los cambios se cuentan con palabras de quien usa el programa: qué puedes hacer y dónde.
 
+## Versión 1.7.2 - 2026-11-28
+
+### Arreglos
+
+- Con Claude Code, una sesión en la que has dado muchos permisos «durante esta sesión» (sobre todo a órdenes largas de PowerShell o Bash) ya no deja de funcionar con el error «No se pudo iniciar Claude Code: [WinError 206] El nombre del archivo o la extensión es demasiado largo». Cuando no caben en la orden con la que se abre Claude Code, esos permisos y las instrucciones de la sesión se le pasan en un archivo, y la sesión sigue igual, sin perder ninguno.
+
 ## Versión 1.7.1 - 2026-11-28
 
 ### Novedades

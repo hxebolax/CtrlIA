@@ -171,3 +171,82 @@ def test_el_script_de_actualizacion_reintenta_mas_los_archivos_bloqueados():
 	from app.services import actualizador
 
 	assert 'set "ROBO=/R:5 /W:2 ' in actualizador._PLANTILLA_BAT  # noqa: SLF001
+
+
+# ── Claude Code con muchas reglas concedidas: WinError 206 ───────────────────
+
+
+def _reglas_largas(cuantas: int) -> list[str]:
+	return [f"PowerShell(Set-Location \"C:\\Users\\ana\\mis programas\\proyecto\"; python -m unittest discover -s pruebas "
+		f"-p \"test_{n}.py\" 2>&1 | Select-String -Pattern \"ERROR|FAIL|Ran|OK\" | ForEach-Object Line {'x' * 200})"
+		for n in range(cuantas)]
+
+
+def _conversacion_claude(tmp_path, **ajustes):
+	from app.services.agentes.base import AjustesSesion
+	from app.services.agentes.claude import ProveedorClaude
+
+	proveedor = ProveedorClaude(orden_base=["claude"])
+	return proveedor.crear_conversacion(AjustesSesion(carpeta=tmp_path, **ajustes), lambda _e: None)
+
+
+def test_una_orden_corta_no_cambia(tmp_path, data_temporal):
+	conversacion = _conversacion_claude(tmp_path, reglas_permitidas=["Bash(ls)"])
+	orden = conversacion.construir_orden()
+	assert orden[orden.index("--allowedTools") + 1] == "Bash(ls)"
+	assert "--append-system-prompt-file" not in orden
+
+
+def test_muchas_reglas_largas_van_a_un_archivo_y_la_orden_cabe(tmp_path, data_temporal):
+	import json
+
+	from app.services.agentes.claude import LIMITE_ORDEN, largo_orden
+
+	reglas = _reglas_largas(150)
+	conversacion = _conversacion_claude(tmp_path, reglas_permitidas=reglas,
+		extra={"instrucciones": "Contesta siempre en español. " * 400, "estilo": "Explanatory"})
+	completa = conversacion._orden_completa()  # noqa: SLF001
+	assert largo_orden(completa) > 32767  # sin el arreglo, Windows no la lanza (WinError 206)
+	orden = conversacion.construir_orden()
+	assert largo_orden(orden) <= LIMITE_ORDEN
+	assert "--allowedTools" not in orden and not any(e.startswith("--append-system-prompt=") for e in orden)
+	ajustes = json.loads(Path(orden[orden.index("--settings") + 1]).read_text(encoding="utf-8"))
+	assert ajustes["outputStyle"] == "Explanatory"  # lo que ya iba en --settings se conserva
+	assert all(r in ajustes["permissions"]["allow"] for r in reglas)
+	sistema = Path(orden[orden.index("--append-system-prompt-file") + 1]).read_text(encoding="utf-8")
+	assert "Contesta siempre en español." in sistema
+	# Lo demás sigue igual: la sesión y las opciones de después de las reglas.
+	assert "--session-id" in orden and "--input-format" in orden
+	assert Path(orden[orden.index("--settings") + 1]).name.startswith("ctrlia-claude-orden-")
+
+
+def test_los_archivos_de_la_misma_sesion_no_se_acumulan(tmp_path, data_temporal):
+	from app.core.paths import ruta_temporales
+
+	conversacion = _conversacion_claude(tmp_path, reglas_permitidas=_reglas_largas(150))
+	conversacion.construir_orden()
+	conversacion.construir_orden()
+	assert len(list(ruta_temporales().glob("ctrlia-claude-orden-*"))) == 1
+
+
+def test_acortar_junta_las_reglas_permitidas_y_prohibidas():
+	from app.services.agentes.claude import acortar_orden
+
+	orden = ["claude", "-p", "--allowedTools", "Bash(a)", "Bash(b)", "--add-dir", "C:\\x", "--allowedTools", "Bash(a)",
+		"Read(//c/s/**)", "--disallowedTools", "Bash(rm)", "--settings", '{"outputStyle": "x"}', "--model", "opus"]
+	import tempfile
+
+	with tempfile.TemporaryDirectory() as carpeta:
+		resultado = acortar_orden(orden, Path(carpeta), "clave")
+		import json
+
+		ajustes = json.loads(Path(resultado[resultado.index("--settings") + 1]).read_text(encoding="utf-8"))
+	assert ajustes == {"outputStyle": "x", "permissions": {"allow": ["Bash(a)", "Bash(b)", "Read(//c/s/**)"],
+		"deny": ["Bash(rm)"]}}
+	assert resultado[:6] == ["claude", "-p", "--add-dir", "C:\\x", "--model", "opus"]
+
+
+def test_la_limpieza_al_arrancar_borra_esos_archivos():
+	from app.services import limpieza
+
+	assert "ctrlia-claude-orden-" in limpieza.PREFIJOS

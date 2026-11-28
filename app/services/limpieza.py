@@ -23,7 +23,8 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 #: Prefijos de lo que Ctrl+IA crea en ``data/temp`` y borra él mismo al terminar.
-PREFIJOS = ("copia-abierta-", "copia-", "restaurar-", "ctrlia-mensaje-largo-")
+#: ``ctrlia-claude-orden-``: reglas y texto de sistema de una orden de Claude Code demasiado larga (agentes.claude).
+PREFIJOS = ("copia-abierta-", "copia-", "restaurar-", "ctrlia-mensaje-largo-", "ctrlia-claude-orden-")
 #: Lo más reciente se deja (podría estar usándolo otra copia que arranca a la vez): minutos.
 MINUTOS_MINIMOS = 10
 

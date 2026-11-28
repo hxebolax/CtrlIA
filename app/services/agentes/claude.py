@@ -1884,6 +1884,20 @@ class ConversacionClaude(Conversacion):
 	# -- Construcción de la orden -------------------------------------------------
 
 	def construir_orden(self) -> list[str]:
+		"""La orden de ``claude`` para esta sesión, que cabe siempre en una línea de órdenes de Windows.
+
+		Si con las reglas concedidas, las skills y las instrucciones se pasa de ``LIMITE_ORDEN``, las reglas y el
+		texto de sistema van a archivos de ``data/temp`` (``acortar_orden``). En otro equipo no: allí no
+		se puede leer un archivo de este.
+		"""
+		orden = self._orden_completa()
+		if remoto.es_remota(self.ajustes.extra) or largo_orden(orden) <= LIMITE_ORDEN:
+			return orden
+		from app.core.paths import ruta_temporales
+
+		return acortar_orden(orden, ruta_temporales(), "claude:" + (self.ajustes.id_externo or ""))
+
+	def _orden_completa(self) -> list[str]:
 		# En otro equipo no hace falta tenerlo en Windows: el nombre se sustituye al envolver en SSH.
 		base = ["claude"] if remoto.es_remota(self.ajustes.extra) else self._proveedor.orden_base()
 		if not base:
@@ -3573,6 +3587,85 @@ def _partes_mcp(herramienta: str) -> tuple[str, str] | None:
 		return None
 	servidor, _separador, nombre = herramienta[5:].partition("__")
 	return (servidor, nombre) if servidor else None
+
+
+#: Windows no lanza un programa con una línea de órdenes de más de 32 767 caracteres (WinError 206, «El nombre del
+#: archivo o la extensión es demasiado largo»). Cada «Permitir durante esta sesión» de una orden de PowerShell o Bash
+#: la añade entera a ``--allowedTools``, así que una sesión larga llegaba a pasarse. Con margen por debajo del límite.
+LIMITE_ORDEN = 24000
+#: Prefijo de los archivos de ``data/temp`` con lo que no cabe en la orden (``limpieza`` los borra al arrancar).
+PREFIJO_ARCHIVOS_ORDEN = "ctrlia-claude-orden-"
+_OPCIONES_DE_REGLAS = {"--allowedTools": "allow", "--allowed-tools": "allow",
+	"--disallowedTools": "deny", "--disallowed-tools": "deny"}
+_PREFIJO_SISTEMA = "--append-system-prompt="
+
+
+def largo_orden(orden: Sequence[str]) -> int:
+	"""Caracteres de la línea de órdenes de Windows que sale de ``orden`` (con sus comillas)."""
+	return len(subprocess.list2cmdline(list(orden)))
+
+
+def acortar_orden(orden: Sequence[str], carpeta: Path, clave: str) -> list[str]:
+	"""Saca de ``orden`` las reglas y el texto de sistema a archivos para que quepa en la línea de órdenes.
+
+	- Las reglas de ``--allowedTools`` y ``--disallowedTools`` pasan a ``permissions.allow`` y ``permissions.deny``
+	  del único ``--settings``, ahora un archivo JSON (junto a lo que ya llevaba: estilo, servidores desactivados).
+	  Claude Code suma esas reglas a las de sus otros archivos de configuración, igual que las de la línea de órdenes.
+	- ``--append-system-prompt=texto`` pasa a ``--append-system-prompt-file`` con el texto en un archivo.
+
+	Los archivos se llaman siempre igual para la misma sesión (``clave``): no se acumulan.
+	"""
+	resto: list[str] = []
+	reglas: dict[str, list[str]] = {"allow": [], "deny": []}
+	ajustes: dict[str, Any] = {}
+	sistema: str | None = None
+	elementos = list(orden)
+	i = 0
+	while i < len(elementos):
+		elemento = elementos[i]
+		if elemento in _OPCIONES_DE_REGLAS:
+			destino = reglas[_OPCIONES_DE_REGLAS[elemento]]
+			i += 1
+			while i < len(elementos) and not elementos[i].startswith("-"):
+				if elementos[i] not in destino:
+					destino.append(elementos[i])
+				i += 1
+			continue
+		if elemento == "--settings" and i + 1 < len(elementos):
+			try:
+				leidos = json.loads(elementos[i + 1])
+			except ValueError:
+				leidos = None
+			if isinstance(leidos, dict):
+				ajustes.update(leidos)
+				i += 2
+				continue
+		if elemento.startswith(_PREFIJO_SISTEMA):
+			sistema = elemento[len(_PREFIJO_SISTEMA):]
+			i += 1
+			continue
+		resto.append(elemento)
+		i += 1
+	base = PREFIJO_ARCHIVOS_ORDEN + hashlib.sha1(clave.encode("utf-8")).hexdigest()[:16]
+	carpeta.mkdir(parents=True, exist_ok=True)
+	if reglas["allow"] or reglas["deny"]:
+		permisos = dict(ajustes.get("permissions") or {})
+		for clase, lista in reglas.items():
+			if lista:
+				permisos[clase] = [*(permisos.get(clase) or []), *(r for r in lista if r not in (permisos.get(clase) or []))]
+		ajustes["permissions"] = permisos
+	if ajustes:
+		archivo = carpeta / (base + ".json")
+		archivo.write_text(json.dumps(ajustes, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+		resto += ["--settings", str(archivo)]
+	if sistema:
+		archivo = carpeta / (base + "-sistema.txt")
+		archivo.write_text(sistema, encoding="utf-8", newline="\n")
+		resto += ["--append-system-prompt-file", str(archivo)]
+	log.info("La orden de Claude Code no cabía en la línea de órdenes (%d caracteres): %d reglas y %d caracteres de "
+		"texto de sistema van en archivos de data/temp.", largo_orden(orden),
+		len(reglas["allow"]) + len(reglas["deny"]), len(sistema or ""))
+	return resto
 
 
 def carpeta_concreta(carpeta: str, posix: bool = False) -> bool:
