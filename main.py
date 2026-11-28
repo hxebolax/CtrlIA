@@ -157,6 +157,16 @@ def _principal(argumentos: list[str]) -> int:
 		wx.CallAfter(ventana.salir)
 	else:
 		instancia.registrar_ventana(ventana.GetHandle())
+		from app.ui import apagado_windows
+
+		def terminar_por_apagado() -> None:
+			vigilante_ui.detener()
+			instancia.liberar()
+			log.info("Cierre por el apagado de Windows.")
+			registro.revisar_volcados_no_mortales()
+			registro.detener_registro()
+
+		apagado_windows.instalar(aplicacion, ventana, terminar_por_apagado)
 		ventana.mostrar()
 		_actualizaciones_al_arrancar(ventana, configuracion)
 

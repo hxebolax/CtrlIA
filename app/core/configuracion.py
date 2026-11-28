@@ -80,6 +80,8 @@ VALORES_POR_DEFECTO: dict[str, dict[str, Any]] = {
 		"avisar_texto_sin_enviar": True,
 		# Carpeta base de proyectos (1.6.0): en «Nueva sesión», un nombre o una ruta relativa se busca dentro de ella.
 		"carpeta_proyectos": "",
+		# Carpeta de OneDrive (o de otra nube) en la que ya se avisó de que Ctrl+IA no debe estar (1.7.1).
+		"aviso_nube_ruta": "",
 	},
 	"agentes": {
 		"predeterminado": "claude",

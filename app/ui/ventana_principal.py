@@ -426,6 +426,11 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 		try:
 			getattr(self, metodo)()
 		except Exception as error:  # noqa: BLE001 - una acción que falla no debe tumbar la aplicación
+			if not self or self._saliendo:
+				# La ventana se cerró mientras la acción tenía un diálogo abierto (por ejemplo, al
+				# instalar una actualización): no hay dónde explicarlo y no es un fallo de la acción.
+				log.warning("La acción %s se interrumpió porque la ventana principal se estaba cerrando: %s", metodo, error)
+				return
 			log.exception("Falló la acción %s", metodo)
 			mostrar_error(self, _("No se pudo completar la acción: {error}").format(error=error))
 
@@ -617,8 +622,39 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 			mostrar_novedades_si_procede(self, APP_VERSION)
 		except Exception:  # noqa: BLE001 - las novedades son un extra
 			log.debug("No se pudieron mostrar las novedades", exc_info=True)
+		self.avisar_si_esta_en_la_nube()
 		self.detectar_agentes_al_arrancar()
 		self.comprobar_copia_programada()
+
+	def avisar_si_esta_en_la_nube(self) -> None:
+		"""Avisa (una vez por carpeta) si Ctrl+IA está dentro de OneDrive u otra nube.
+
+		El programa de sincronización bloquea y marca de solo lectura los archivos
+		mientras los sube: así se estropean las actualizaciones (la copia de la
+		versión nueva y la vuelta atrás fallan) y puede fallar la base de datos.
+		"""
+		from app.core.paths import ruta_base
+		from app.core.ubicacion import servicio_de_nube
+
+		carpeta = str(ruta_base())
+		servicio = servicio_de_nube(carpeta)
+		if servicio is None:
+			return
+		log.warning("Ctrl+IA está en una carpeta de %s (%s): las actualizaciones y la base de datos pueden fallar.",
+			servicio, carpeta)
+		if str(self.opcion("general.aviso_nube_ruta", "")).casefold() == carpeta.casefold():
+			return
+		self.poner_opcion("general.aviso_nube_ruta", carpeta)
+		from app.ui.accesibilidad.dialogos import mostrar_mensaje
+
+		mostrar_mensaje(self, _(
+			"Ctrl+IA está dentro de una carpeta de {servicio}:\n{carpeta}\n\n"
+			"{servicio} bloquea los archivos mientras los sincroniza y puede dejarlos de solo lectura. "
+			"Con eso las actualizaciones pueden quedarse a medias y el programa puede dejar de funcionar.\n\n"
+			"Para evitarlo, cierra Ctrl+IA y mueve la carpeta entera del programa (con su carpeta data, "
+			"donde están tus conversaciones y tu configuración) a un sitio que no se sincronice, por ejemplo "
+			"C:\\CtrlIA. Después ábrelo desde allí. Este aviso no se repite para esta carpeta."
+		).format(servicio=servicio, carpeta=carpeta), _("Carpeta sincronizada con la nube"), icono=wx.ICON_WARNING)
 
 	def ocultar_en_bandeja(self) -> bool:
 		if self._bandeja is None:
@@ -800,8 +836,11 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 		try:
 			dialogo.ShowModal()
 		finally:
-			dialogo.Destroy()
-		self.refrescar_sesiones(True)
+			# Si la ventana principal se cerró con el diálogo abierto, wx ya lo destruyó.
+			if dialogo:
+				dialogo.Destroy()
+		if self and not self._saliendo:
+			self.refrescar_sesiones(True)
 
 	def accion_config_agentes(self) -> None:
 		"""Editor de los archivos de configuración de los agentes (Ctrl+Mayús+W)."""

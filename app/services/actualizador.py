@@ -1123,6 +1123,9 @@ def extraer_seguro(ruta_zip: Path, destino: Path, config: Configuracion, progres
 # - Esperas con «ping -n 2 127.0.0.1» (≈1 s): «timeout» falla sin consola.
 # - find/findstr/robocopy con ruta completa: un PATH con utilidades GNU tiene otro «find».
 # - robocopy devuelve 0-7 si fue bien y 8 o más si falló.
+# - robocopy reintenta 5 veces cada 2 s (1.7.1; antes 2 y 1 s): un archivo que un
+#   antivirus o una carpeta sincronizada tiene bloqueado unos segundos no debe
+#   dar «fallo_copia» ni impedir la vuelta atrás.
 # - La copia de la versión nueva NUNCA usa /MIR: no borra nada del destino.
 # - «data» se salta por nombre SOLO en el primer nivel de la carpeta de la aplicación
 #   (en lib/ puede haber carpetas llamadas data de otros paquetes).
@@ -1153,7 +1156,7 @@ set "ESPERA_SALUD={espera_salud}"
 set "RECURSOS={recursos}"
 set "COMANDO={comando}"
 set "SISTEMA=%SystemRoot%\System32"
-set "ROBO=/R:2 /W:1 /NP /NFL /NDL /NJH /NJS"
+set "ROBO=/R:5 /W:2 /NP /NFL /NDL /NJH /NJS"
 set "MOTIVO=desconocido"
 
 call :anotar "Inicio: de %VERSION_ACTUAL% a %VERSION_NUEVA%"

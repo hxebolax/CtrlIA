@@ -33,6 +33,7 @@ Ctrl+IA es portable: no se instala ni toca el registro de Windows, y todo lo que
 - Solo puede haber un Ctrl+IA abierto por cada carpeta del programa: si lo abres otra vez, la ventana que ya tenías vuelve al frente, aunque estuviera en la bandeja.
 - Si abres CtrlIA.exe pasándole una carpeta (por ejemplo, desde un acceso directo), se abre «Nueva sesión» con esa carpeta, también si Ctrl+IA ya estaba abierto.
 - La ventana recuerda su posición, su tamaño y si estaba maximizada.
+- **No lo pongas en OneDrive** ni en otra carpeta que se sincronice con la nube (Dropbox, Google Drive...). Esos programas bloquean los archivos mientras los suben y pueden dejarlos de solo lectura: las actualizaciones se quedan a medias y Ctrl+IA puede dejar de funcionar. Ojo, en muchos equipos Documentos y Escritorio están dentro de OneDrive. Si Ctrl+IA se abre desde una de esas carpetas, te avisa una vez. Para cambiarlo de sitio, ciérralo y mueve su carpeta entera, con data, a otro sitio, por ejemplo C:\CtrlIA.
 
 ### Actualizar
 
@@ -140,6 +141,8 @@ Las acciones que se marcan (como «Mostrar las herramientas») dicen si lo está
 Con «Minimizar a la bandeja del sistema» (Preferencias, General), al minimizar queda un icono junto al reloj y los agentes siguen trabajando; Ctrl+IA dice «Ctrl+IA sigue en la bandeja del sistema.». Para volver: Windows+B, ve al icono y pulsa Intro (o un clic); su menú tiene «Mostrar la ventana» y «Salir».
 
 Si el cuadro de respuesta tiene algo escrito sin enviar, al salir Ctrl+IA te avisa de que se perdería y te pregunta (se desactiva en Preferencias, General). Si hay agentes trabajando, al salir Ctrl+IA te dice cuántos se detendrán y te pregunta. Si no hay ninguno, cerrar la ventana (Alt+F4) pregunta «¿Quieres salir de Ctrl+IA?» si tienes «Confirmar antes de salir» (Preferencias, General); Archivo, «Salir» y «Salir» de la bandeja no lo preguntan.
+
+Si apagas o reinicias Windows (o cierras tu sesión) con Ctrl+IA abierto, se cierra solo y en orden, sin preguntar nada: detiene los agentes, guarda la configuración y no impide que el equipo se apague.
 
 ## La lista de sesiones
 
