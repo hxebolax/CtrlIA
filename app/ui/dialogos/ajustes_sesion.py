@@ -30,7 +30,8 @@ class DialogoAjustesSesion(wx.Dialog):
 		self.cambios: dict[str, Any] = {}
 		self._modelos = proveedor.modelos() or [OpcionLista("", _("Predeterminado"))]
 		if sesion.modelo and sesion.modelo not in [m.id for m in self._modelos]:
-			self._modelos.append(OpcionLista(sesion.modelo, sesion.modelo))
+			opcion = getattr(proveedor, "opcion_modelo", None)
+			self._modelos.append(opcion(sesion.modelo) if callable(opcion) else OpcionLista(sesion.modelo, sesion.modelo))
 		self._esfuerzos = proveedor.esfuerzos() or [OpcionLista("", _("Predeterminado"))]
 		self._modos = proveedor.modos_permiso() or [OpcionLista("", _("Predeterminado"))]
 		raiz = wx.BoxSizer(wx.VERTICAL)

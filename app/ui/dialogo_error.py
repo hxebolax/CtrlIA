@@ -40,8 +40,13 @@ def _(texto: str) -> str:
 	return traducir(texto) if callable(traducir) else texto
 
 
+def N_(texto: str) -> str:  # noqa: N802 - nombre fijo que reconoce el extractor de cadenas
+	"""Marca un texto para extraerlo sin traducirlo todavía (se traduce al mostrarlo con ``_()``)."""
+	return texto
+
+
 _candado = threading.Lock()
-_estado: dict = {"abierto": False, "pendientes": 0, "nombre_app": "la aplicación", "anunciar": None}
+_estado: dict = {"abierto": False, "pendientes": 0, "nombre_app": N_("la aplicación"), "anunciar": None}
 
 
 class DialogoError(wx.Dialog):
@@ -133,7 +138,7 @@ def _mostrar(tipo, valor, _rastro, ruta_registro: Path | None) -> None:
 			"Puede seguir trabajando; si el problema se repite, envíe al desarrollador "
 			"el botón «Copiar detalles» o la carpeta de registros.\n\n"
 			"Error: {tipo}: {mensaje}"
-		).format(app=_estado["nombre_app"], tipo=tipo.__name__, mensaje=registro.redactar(str(valor)))
+		).format(app=_(_estado["nombre_app"]), tipo=tipo.__name__, mensaje=registro.redactar(str(valor)))
 		detalles = registro.redactar(
 			f"{tipo.__name__}: {valor}\nOrigen: {origen}\nCódigo propio: {origen_app}\n"
 			f"Registro: {ruta_registro.name if ruta_registro else '-'}"

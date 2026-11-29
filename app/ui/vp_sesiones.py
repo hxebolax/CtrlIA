@@ -32,52 +32,57 @@ log = logging.getLogger(__name__)
 
 #: Columnas posibles de la lista de sesiones: id → (cabecera, ancho).
 COLUMNAS: dict[str, tuple[str, int]] = {
-	"titulo": (_("Título"), 300),
-	"estado": (_("Estado"), 120),
-	"agente": (_("Agente"), 100),
-	"carpeta": (_("Carpeta"), 220),
-	"actividad": (_("Última actividad"), 160),
-	"origen": (_("Origen"), 110),
-	"sin_leer": (_("Sin leer"), 80),
-	"grupos": (_("Grupos"), 130),
-	"ultimo": (_("Último mensaje"), 320),
-	"creada": (_("Creada"), 160),
-	"modelo": (_("Modelo"), 120),
-	"equipo": (_("Equipo"), 170),
+	"titulo": (N_("Título"), 300),
+	"estado": (N_("Estado"), 120),
+	"agente": (N_("Agente"), 100),
+	"carpeta": (N_("Carpeta"), 220),
+	"actividad": (N_("Última actividad"), 160),
+	"origen": (N_("Origen"), 110),
+	"sin_leer": (N_("Sin leer"), 80),
+	"grupos": (N_("Grupos"), 130),
+	"ultimo": (N_("Último mensaje"), 320),
+	"creada": (N_("Creada"), 160),
+	"modelo": (N_("Modelo"), 120),
+	"equipo": (N_("Equipo"), 170),
 }
 
 #: Vistas fijas del menú Ver, Mostrar: (id, etiqueta).
 VISTAS: list[tuple[str, str]] = [
-	("todas", _("&Todas")),
-	("actividad", _("Te necesitan o &trabajando")),
-	("te_necesitan", _("Te &necesitan")),
-	("trabajando", _("T&rabajando")),
-	("sin_leer", _("Con respuestas &sin leer")),
-	("propias", _("Creadas en &Ctrl+IA")),
-	("favoritas", _("&Favoritas")),
-	("sin_grupo", _("Sin &grupo")),
-	("agente:claude", _("Solo &Claude")),
-	("agente:codex", _("Solo C&odex")),
-	("agente:antigravity", _("Solo &Antigravity")),
-	("agente:gemini", _("Solo G&emini")),
-	("origen:terminal", _("Abiertas en la t&erminal")),
-	("origen:escritorio", _("De la app de Claude (escritorio y Cowork)")),
-	("importadas", _("&Importadas de otro equipo")),
-	("equipo:este", _("Solo de este equipo (&Windows)")),
-	("equipo:otros", _("De otros e&quipos por SSH")),
-	("terminadas", _("Ter&minadas")),
-	("ocultas", _("&Ocultas")),
-	("archivadas", _("Arc&hivadas")),
+	("todas", N_("&Todas")),
+	("actividad", N_("Te necesitan o &trabajando")),
+	("te_necesitan", N_("Te &necesitan")),
+	("trabajando", N_("T&rabajando")),
+	("sin_leer", N_("Con respuestas &sin leer")),
+	("propias", N_("Creadas en &Ctrl+IA")),
+	("favoritas", N_("&Favoritas")),
+	("sin_grupo", N_("Sin &grupo")),
+	("agente:claude", N_("Solo &Claude")),
+	("agente:codex", N_("Solo C&odex")),
+	("agente:antigravity", N_("Solo &Antigravity")),
+	("agente:gemini", N_("Solo G&emini")),
+	("origen:terminal", N_("Abiertas en la t&erminal")),
+	("origen:escritorio", N_("De la app de Claude (escritorio y Cowork)")),
+	("importadas", N_("&Importadas de otro equipo")),
+	("equipo:este", N_("Solo de este equipo (&Windows)")),
+	("equipo:otros", N_("De otros e&quipos por SSH")),
+	("terminadas", N_("Ter&minadas")),
+	("ocultas", N_("&Ocultas")),
+	("archivadas", N_("Arc&hivadas")),
 ]
 
 ORDENES: list[tuple[str, str]] = [
-	("recientes", _("Más &recientes primero")),
-	("antiguas", _("Más &antiguas primero")),
-	("estado", _("Por &estado (las que te necesitan primero)")),
-	("titulo", _("Por &título")),
-	("carpeta", _("Por &carpeta")),
-	("agente", _("Por a&gente")),
+	("recientes", N_("Más &recientes primero")),
+	("antiguas", N_("Más &antiguas primero")),
+	("estado", N_("Por &estado (las que te necesitan primero)")),
+	("titulo", N_("Por &título")),
+	("carpeta", N_("Por &carpeta")),
+	("agente", N_("Por a&gente")),
 ]
+
+def columnas() -> dict[str, tuple[str, int]]:
+	"""``COLUMNAS`` con las cabeceras traducidas, para pintar la lista."""
+	return {clave: (_(cabecera), ancho) for clave, (cabecera, ancho) in COLUMNAS.items()}
+
 
 _PRIORIDAD_ESTADO = {"esperando": 0, "trabajando": 1, "segundo_plano": 2, "error": 3}
 
@@ -169,7 +174,7 @@ class MixinSesiones:
 		return columnas or ["titulo", "estado", "agente", "carpeta", "actividad"]
 
 	def crear_lista_sesiones(self, padre: wx.Window) -> ListaAccesible:
-		lista = ListaAccesible(padre, _("Sesiones"), [COLUMNAS[c] for c in self.columnas_activas()],
+		lista = ListaAccesible(padre, _("Sesiones"), [columnas()[c] for c in self.columnas_activas()],
 			leer_preferencias=self.preferencias_lectura)
 		lista.SetHelpText(_(
 			"Todas tus sesiones con agentes de IA. Intro abre la sesión; F2 la renombra; Suprimir la oculta; "
@@ -335,7 +340,7 @@ class MixinSesiones:
 
 	def _actualizar_etiqueta_sesiones(self) -> None:
 		vista = self.opcion("lista.vista", "todas")
-		nombre = next((e for v, e in VISTAS if v == vista), vista.split(":", 1)[-1]).replace("&", "")
+		nombre = next((_(e) for v, e in VISTAS if v == vista), vista.split(":", 1)[-1]).replace("&", "")
 		texto = _("Sesiones ({n}, vista: {vista})").format(n=len(self._visibles), vista=nombre)
 		if self._filtro:
 			texto += _(", filtro: {f}").format(f=self._filtro)
@@ -452,7 +457,7 @@ class MixinSesiones:
 			menu.Delete(item)
 		actual = self.opcion("lista.vista", "todas")
 		for vista, etiqueta in VISTAS:
-			item = menu.AppendRadioItem(wx.ID_ANY, etiqueta)
+			item = menu.AppendRadioItem(wx.ID_ANY, _(etiqueta))
 			item.Check(vista == actual)
 			self.Bind(wx.EVT_MENU, lambda _e, v=vista: self.cambiar_vista(v), item)
 		grupos = self.almacen.grupos()
@@ -478,7 +483,7 @@ class MixinSesiones:
 		menu = wx.Menu()
 		actual = self.opcion("lista.orden", "recientes")
 		for orden, etiqueta in ORDENES:
-			item = menu.AppendRadioItem(wx.ID_ANY, etiqueta)
+			item = menu.AppendRadioItem(wx.ID_ANY, _(etiqueta))
 			item.Check(orden == actual)
 			self.Bind(wx.EVT_MENU, lambda _e, o=orden: self._cambiar_orden(o), item)
 		return menu
@@ -491,7 +496,7 @@ class MixinSesiones:
 	def accion_columnas(self) -> None:
 		from app.ui.dialogos.columnas import DialogoColumnas
 
-		dialogo = DialogoColumnas(self, [(c, n) for c, (n, _a) in COLUMNAS.items()], self.columnas_activas())
+		dialogo = DialogoColumnas(self, [(c, _(n)) for c, (n, _a) in COLUMNAS.items()], self.columnas_activas())
 		try:
 			if dialogo.ShowModal() != wx.ID_OK:
 				return
@@ -1294,9 +1299,10 @@ class MixinSesiones:
 	def accion_importar(self) -> None:
 		"""Archivo, «Importar sesiones...»: trae las sesiones de un archivo exportado en otro equipo."""
 		comodines = "|".join((
-			_("Sesiones de Ctrl+IA y conversaciones de BasiliskLLM (*.zip; *.bskc)|*.zip;*.bskc"),
+			_("Sesiones de Ctrl+IA y conversaciones de BasiliskLLM y VoLlama (*.zip; *.bskc; *.json)|*.zip;*.bskc;*.json"),
 			_("Archivo de sesiones de Ctrl+IA (*.zip)|*.zip"),
 			_("Conversación de BasiliskLLM (*.bskc)|*.bskc"),
+			_("Conversaciones de VoLlama (*.json)|*.json"),
 		))
 		with wx.FileDialog(self, _("Importar sesiones de un archivo"), wildcard=comodines,
 				style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST | wx.FD_MULTIPLE) as elegir:
@@ -1309,7 +1315,14 @@ class MixinSesiones:
 		progreso = self._progreso_por_voz(_("Importando {i} de {n}..."))
 
 		def importar():
-			from app.services.intercambio import ResultadoImportacion, es_bskc, importar_bskc, importar_sesiones
+			from app.services.intercambio import (
+				ResultadoImportacion,
+				es_bskc,
+				es_vollama,
+				importar_bskc,
+				importar_sesiones,
+				importar_vollama,
+			)
 
 			total = ResultadoImportacion()
 			for numero, ruta in enumerate(rutas, start=1):
@@ -1318,6 +1331,10 @@ class MixinSesiones:
 						if len(rutas) > 1:
 							progreso(numero, len(rutas))
 						parcial = importar_bskc(ruta, self.almacen)
+					elif es_vollama(ruta):
+						if len(rutas) > 1:
+							progreso(numero, len(rutas))
+						parcial = importar_vollama(ruta, self.almacen)
 					else:
 						parcial = importar_sesiones(ruta, self.almacen, progreso=progreso)
 				except ValueError as error:
@@ -1332,6 +1349,7 @@ class MixinSesiones:
 				total.errores.extend(parcial.errores)
 				total.equipos.update(parcial.equipos)
 				total.claves.extend(parcial.claves)
+				total.avisos.extend(parcial.avisos)
 			return total
 
 		def hecho(resultado) -> None:
@@ -1344,6 +1362,7 @@ class MixinSesiones:
 				partes.append(_("No se pudieron leer: {t}.").format(t=", ".join(resultado.errores)))
 			if resultado.equipos:
 				partes.append(_("Vienen de: {e}.").format(e=", ".join(sorted(resultado.equipos))))
+			partes.extend(resultado.avisos)
 			if resultado.total:
 				partes.append(_("Son de solo lectura y están en Ver, Mostrar, Importadas de otro equipo; "
 					"también aparecen en Buscar en todas las sesiones."))
@@ -1466,9 +1485,9 @@ class MixinSesiones:
 		if progreso:
 			lineas.append(_("Lista de tareas del agente: {v}").format(v=progreso))
 		if fila.sin_conversacion:
-			lineas.append(_("Conversación: no disponible. {v}").format(v=TEXTO_SIN_CONVERSACION))
+			lineas.append(_("Conversación: no disponible. {v}").format(v=_(TEXTO_SIN_CONVERSACION)))
 		if fila.conservada:
-			lineas.append(_("Conversación: copia conservada por Ctrl+IA, solo para leer. {v}").format(v=TEXTO_CONSERVADA))
+			lineas.append(_("Conversación: copia conservada por Ctrl+IA, solo para leer. {v}").format(v=_(TEXTO_CONSERVADA)))
 		if hasattr(self, "lineas_pr"):
 			lineas.extend(self.lineas_pr(fila))
 		self._mostrar_propiedades(fila, lineas)

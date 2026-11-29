@@ -38,32 +38,32 @@ log = logging.getLogger(__name__)
 
 #: Columnas de la lista del informe: (cabecera, ancho).
 COLUMNAS: list[tuple[str, int]] = [
-	(_("Título"), 260), (_("Tamaño"), 90), (_("Mensajes"), 80), (_("Agente"), 90), (_("Origen"), 130),
-	(_("Última actividad"), 130), (_("Estado"), 130), (_("Tus mensajes"), 80), (_("Respuestas"), 80),
-	(_("Herramientas"), 90), (_("Archivos cambiados"), 90), (_("Carpeta"), 200), (_("Grupos"), 120), (_("Lectura"), 160),
+	(N_("Título"), 260), (N_("Tamaño"), 90), (N_("Mensajes"), 80), (N_("Agente"), 90), (N_("Origen"), 130),
+	(N_("Última actividad"), 130), (N_("Estado"), 130), (N_("Tus mensajes"), 80), (N_("Respuestas"), 80),
+	(N_("Herramientas"), 90), (N_("Archivos cambiados"), 90), (N_("Carpeta"), 200), (N_("Grupos"), 120), (N_("Lectura"), 160),
 ]
 
 #: «Mostrar»: (id, etiqueta).
 FILTROS: list[tuple[str, str]] = [
-	("todas", _("Todas")),
-	("visibles", _("Las que no están ocultas ni archivadas")),
-	("ocultas", _("Ocultas")),
-	("archivadas", _("Archivadas")),
-	("terminadas", _("Terminadas")),
-	("importadas", _("Importadas de otro equipo")),
-	("propias", _("Creadas en Ctrl+IA")),
-	("problemas", _("Las que no se pudieron leer del todo")),
+	("todas", N_("Todas")),
+	("visibles", N_("Las que no están ocultas ni archivadas")),
+	("ocultas", N_("Ocultas")),
+	("archivadas", N_("Archivadas")),
+	("terminadas", N_("Terminadas")),
+	("importadas", N_("Importadas de otro equipo")),
+	("propias", N_("Creadas en Ctrl+IA")),
+	("problemas", N_("Las que no se pudieron leer del todo")),
 ]
 
 #: «Ordenar por»: (id, etiqueta).
 ORDENES: list[tuple[str, str]] = [
-	("tamano", _("Tamaño (la que más ocupa primero)")),
-	("mensajes", _("Mensajes (la que más tiene primero)")),
-	("actividad", _("Última actividad (las recientes primero)")),
-	("antiguas", _("Última actividad (las más antiguas primero)")),
-	("titulo", _("Título")),
-	("agente", _("Agente")),
-	("carpeta", _("Carpeta")),
+	("tamano", N_("Tamaño (la que más ocupa primero)")),
+	("mensajes", N_("Mensajes (la que más tiene primero)")),
+	("actividad", N_("Última actividad (las recientes primero)")),
+	("antiguas", N_("Última actividad (las más antiguas primero)")),
+	("titulo", N_("Título")),
+	("agente", N_("Agente")),
+	("carpeta", N_("Carpeta")),
 ]
 
 
@@ -135,7 +135,7 @@ class DialogoInforme(wx.Dialog):
 		#: Hubo cambios (ocultar, terminar) que la lista principal debe releer.
 		self.cambiado = False
 		agentes = sorted({f.proveedor for f in self.todas}, key=nombre_agente)
-		self._filtros = FILTROS + [(f"agente:{a}", _("Solo {a}").format(a=nombre_agente(a))) for a in agentes]
+		self._filtros = [(i, _(e)) for i, e in FILTROS] + [(f"agente:{a}", _("Solo {a}").format(a=nombre_agente(a))) for a in agentes]
 
 		panel = wx.Panel(self)
 		raiz = wx.BoxSizer(wx.VERTICAL)
@@ -151,7 +151,7 @@ class DialogoInforme(wx.Dialog):
 			choices=[e for _i, e in self._filtros], ayuda=_("Qué sesiones aparecen en la lista."))
 		self.campo_mostrar.SetSelection(0)
 		_e, self.campo_orden = crear_campo(panel, _("&Ordenar por:"), wx.Choice, sizer=opciones, horizontal=True,
-			choices=[e for _i, e in ORDENES], ayuda=_("En qué orden aparecen las sesiones en la lista."))
+			choices=[_(e) for _i, e in ORDENES], ayuda=_("En qué orden aparecen las sesiones en la lista."))
 		self.campo_orden.SetSelection(0)
 		raiz.Add(opciones, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 4)
 		_e, self.campo_filtro = crear_campo(panel, _("&Filtrar:"), wx.TextCtrl, sizer=raiz,
@@ -159,7 +159,7 @@ class DialogoInforme(wx.Dialog):
 
 		self.etiqueta_lista = wx.StaticText(panel, label=_("&Sesiones:"))
 		raiz.Add(self.etiqueta_lista, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
-		self.lista = ListaAccesible(panel, _("Sesiones"), COLUMNAS,
+		self.lista = ListaAccesible(panel, _("Sesiones"), [(_(cabecera), ancho) for cabecera, ancho in COLUMNAS],
 			leer_preferencias=getattr(contexto, "preferencias_lectura", None))
 		self.lista.SetHelpText(_(
 			"Una fila por sesión con su tamaño, sus mensajes y sus datos; izquierda y derecha recorren las columnas. "

@@ -41,9 +41,10 @@ from app.services.almacen import MensajeFavorito
 from app.services.gestor import FilaSesion, MensajeVista, coincide
 from app.services.reenviar import ROLES_REENVIABLES
 from app.ui import avisos
+from app.ui.textos_guardados import traducir, traducir_mensaje
 from app.ui.accesibilidad.dialogos import confirmar, mostrar_mensaje, pedir_texto
 from app.ui.accesibilidad.teclado import vincular_menu_contextual
-from app.ui.comun import _, hora_corta, markdown_seguro, nombre_agente
+from app.ui.comun import N_, _, hora_corta, markdown_seguro, ngettext, nombre_agente
 
 if TYPE_CHECKING:
 	from app.ui.accesibilidad.lista import ListaAccesible
@@ -58,7 +59,7 @@ LOTE_ANTERIORES = 100
 
 #: Frase que se pone al principio de la respuesta cuando lleva dos o más citas, para que el agente
 #: relacione cada cita con lo que se le contesta debajo (pedido por un probador).
-NOTA_CITAS = ("Te respondo por partes: debajo de cada fragmento citado (las líneas que empiezan por «>») va mi "
+NOTA_CITAS = N_("Te respondo por partes: debajo de cada fragmento citado (las líneas que empiezan por «>») va mi "
 	"respuesta a ese fragmento.")
 
 
@@ -67,10 +68,23 @@ NOTA_CITAS = ("Te respondo por partes: debajo de cada fragmento citado (las lín
 _AVISOS_DE_REGLA = ("Permitido «", "También se ha permitido", "También se han permitido")
 
 
+def _avisos_de_regla() -> tuple[str, ...]:
+	"""Los principios de esos avisos en español y en el idioma de la interfaz (los agentes los emiten traducidos)."""
+	traducidos = (
+		_("Permitido «{orden}», como dijiste para esta sesión.").split("{", 1)[0],
+		ngettext("También se ha permitido otra petición igual que esperaba respuesta.",
+			"También se han permitido {n} peticiones iguales que esperaban respuesta.", 1),
+		ngettext("También se ha permitido otra petición igual que esperaba respuesta.",
+			"También se han permitido {n} peticiones iguales que esperaban respuesta.", 2).split("{", 1)[0],
+	)
+	return _AVISOS_DE_REGLA + tuple(texto for texto in traducidos if texto.strip())
+
+
 def indice_al_abrir(mensajes: Sequence[MensajeVista]) -> int:
 	"""Dónde queda el foco al abrir una sesión: el último mensaje, saltando esos avisos automáticos del final."""
 	indice = len(mensajes) - 1
-	while indice > 0 and mensajes[indice].rol == "sistema" and mensajes[indice].texto.startswith(_AVISOS_DE_REGLA):
+	prefijos = _avisos_de_regla()
+	while indice > 0 and mensajes[indice].rol == "sistema" and mensajes[indice].texto.startswith(prefijos):
 		indice -= 1
 	return max(indice, 0)
 
@@ -118,7 +132,8 @@ class MixinMensajes:
 		from app.ui.accesibilidad.lista import ListaAccesible
 		from app.ui.lectura_listas import COLUMNAS_MENSAJES
 
-		lista = ListaAccesible(padre, _("Mensajes"), [COLUMNAS_MENSAJES[c] for c in self.columnas_mensajes()],
+		lista = ListaAccesible(padre, _("Mensajes"), [(_(COLUMNAS_MENSAJES[c][0]), COLUMNAS_MENSAJES[c][1])
+			for c in self.columnas_mensajes()],
 			leer_preferencias=self.preferencias_lectura)
 		lista.SetHelpText(_(
 			"Mensajes de la sesión abierta, del más antiguo al más reciente. Intro abre el mensaje completo; "
@@ -302,7 +317,7 @@ class MixinMensajes:
 			elif columna == "quien":
 				valores.append(self._quien(mensaje))
 			elif columna == "mensaje":
-				valores.append(mensaje.texto or _("(vacío)"))
+				valores.append(traducir_mensaje(mensaje.rol, mensaje.texto) or _("(vacío)"))
 			elif columna == "indicadores":
 				marcas = self._marcas_actuales()
 				valores.append(indicadores_mensaje(mensaje.texto, mensaje.rol, len(mensaje.cambios or []), self.opcion,
@@ -521,7 +536,7 @@ class MixinMensajes:
 		if tecla == ord("C") and mods == wx.MOD_CONTROL:
 			mensaje = self.mensaje_actual()
 			if mensaje is not None and not es_fila_anteriores(mensaje):
-				self.copiar(mensaje.texto + ("\n\n" + mensaje.detalle if mensaje.detalle else ""))
+				self.copiar(self._texto_visible(mensaje, con_detalle=True))
 			return
 		if tecla == wx.WXK_BACK and mods == wx.MOD_NONE:
 			self.ir_a_sesiones()
@@ -545,25 +560,33 @@ class MixinMensajes:
 			formato = not formato
 		self.ver_mensaje(mensaje, formato)
 
+	@staticmethod
+	def _texto_visible(mensaje: MensajeVista, con_detalle: bool = False) -> str:
+		"""El texto (y el detalle) como se enseña: con las partes fijas guardadas en español traducidas."""
+		texto = traducir_mensaje(mensaje.rol, mensaje.texto)
+		if con_detalle and mensaje.detalle:
+			texto += "\n\n" + traducir_mensaje(mensaje.rol, mensaje.detalle)
+		return texto
+
 	def ver_mensaje(self, mensaje: MensajeVista, formato: bool = True) -> None:
 		from app.ui.visor_ayuda import mostrar_documento
 
 		indice = self.numero_mensaje(self._mensajes.index(mensaje)) if mensaje in self._mensajes else 0
 		titulo = _("Mensaje {n} de {q} ({h})").format(n=indice, q=self._quien(mensaje), h=hora_corta(mensaje.fecha))
-		texto = mensaje.texto
+		texto = traducir_mensaje(mensaje.rol, mensaje.texto)
 		if mensaje.detalle:
 			if mensaje.rol == "cambio":
 				from app.services.extraccion import ESTILOS_CON_SIGNOS, diff_legible
 
 				# Las líneas cambiadas, con palabras o con los signos del diff según Preferencias.
 				estilo = str(self.opcion("mensajes.estilo_cambios", "palabras") or "palabras")
-				legible = diff_legible(mensaje.detalle, estilo)
+				legible = traducir(diff_legible(mensaje.detalle, estilo))
 				for cambio in mensaje.cambios or []:
 					if isinstance(cambio, dict) and cambio.get("movido_desde"):
 						legible = _("Renombrado desde: {r}").format(r=cambio["movido_desde"]) + "\n" + legible
 				texto += "\n\n---\n\n" + ("```diff\n" if estilo in ESTILOS_CON_SIGNOS else "```\n") + legible + "\n```"
 			else:
-				texto += "\n\n---\n\n```\n" + mensaje.detalle + "\n```"
+				texto += "\n\n---\n\n```\n" + traducir_mensaje(mensaje.rol, mensaje.detalle) + "\n```"
 		if mensaje.datos.get("detalle_tecnico"):
 			# Lo que dijo el agente tal cual: para entender un error o pasarlo en un informe.
 			texto += "\n\n---\n\n" + _("Detalle técnico:") + "\n\n```\n" + str(mensaje.datos["detalle_tecnico"]) + "\n```"
@@ -804,10 +827,11 @@ class MixinMensajes:
 		self.respuesta.WriteText(antes + cita + "\n\n")
 		self.respuesta.SetInsertionPointEnd()
 		nota_puesta = False
-		if citas_previas >= 1 and NOTA_CITAS not in actual:
+		nota_citas = _(NOTA_CITAS)
+		if citas_previas >= 1 and nota_citas not in actual:
 			# Con dos o más citas, el agente debe saber que cada respuesta va con la cita de encima.
 			self.respuesta.SetInsertionPoint(0)
-			self.respuesta.WriteText(NOTA_CITAS + "\n\n")
+			self.respuesta.WriteText(nota_citas + "\n\n")
 			self.respuesta.SetInsertionPointEnd()
 			nota_puesta = True
 		if entero:
@@ -864,11 +888,11 @@ class MixinMensajes:
 			return menu
 		anadir(_("&Ver con formato\tIntro"), lambda: self.ver_mensaje(mensaje, True))
 		anadir(_("Ver como &texto\tMayús+Intro"), lambda: self.ver_mensaje(mensaje, False))
-		anadir(_("&Copiar\tCtrl+C"), lambda: self.copiar(mensaje.texto + ("\n\n" + mensaje.detalle if mensaje.detalle else "")))
-		anadir(_("Copiar solo el te&xto"), lambda: self.copiar(mensaje.texto))
+		anadir(_("&Copiar\tCtrl+C"), lambda: self.copiar(self._texto_visible(mensaje, con_detalle=True)))
+		anadir(_("Copiar solo el te&xto"), lambda: self.copiar(self._texto_visible(mensaje)))
 		if mensaje.detalle:
-			anadir(_("Copiar solo el &detalle"), lambda: self.copiar(mensaje.detalle))
-		anadir(_("&Leer en voz alta"), lambda: avisos.anunciar(mensaje.texto, interrumpir=True, siempre=True))
+			anadir(_("Copiar solo el &detalle"), lambda: self.copiar(traducir_mensaje(mensaje.rol, mensaje.detalle)))
+		anadir(_("&Leer en voz alta"), lambda: avisos.anunciar(self._texto_visible(mensaje), interrumpir=True, siempre=True))
 		anadir(_("C&itar en la respuesta\tCtrl+R"), lambda: self.citar_en_respuesta(mensaje.texto))
 		anadir(_("Nueva &sesión a partir de este mensaje...\tCtrl+Alt+N"), lambda: self.nueva_sesion_desde_mensaje(mensaje))
 		fila_abierta = self.fila_de(self.sesion_actual) if self.sesion_actual else None
@@ -1388,7 +1412,7 @@ class MixinMensajes:
 					interrumpir=True)
 				return
 			mensaje = mensajes[indice]
-			self.copiar(mensaje.texto + ("\n\n" + mensaje.detalle if mensaje.detalle else ""))
+			self.copiar(self._texto_visible(mensaje, con_detalle=True))
 
 		if favorito.sesion == self.sesion_actual and self.total_mensajes():
 			hecho(self.mensajes_completos())

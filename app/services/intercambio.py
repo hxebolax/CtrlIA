@@ -104,6 +104,8 @@ class ResultadoImportacion:
 	equipos: set[str] = field(default_factory=set)
 	#: Claves (en este equipo) de las sesiones nuevas o actualizadas.
 	claves: list[str] = field(default_factory=list)
+	#: Lo que la persona debe saber de lo importado (por ejemplo, lo que no se ha traído).
+	avisos: list[str] = field(default_factory=list)
 
 	@property
 	def total(self) -> int:
@@ -178,7 +180,7 @@ def exportar_sesiones(
 		with zipfile.ZipFile(temporal, "w", compression=zipfile.ZIP_DEFLATED) as archivo:
 			for numero, fila in enumerate(filas, start=1):
 				if cancelado():
-					raise InterruptedError("Exportación cancelada")
+					raise InterruptedError(_("Exportación cancelada"))
 				if progreso is not None:
 					progreso(numero, len(filas))
 				try:
@@ -228,13 +230,13 @@ def _leer_json(archivo: zipfile.ZipFile, nombre: str) -> Any:
 	try:
 		info = archivo.getinfo(nombre)
 	except KeyError as error:
-		raise ValueError(f"Falta «{nombre}» en el archivo") from error
+		raise ValueError(_("Falta «{nombre}» en el archivo").format(nombre=nombre)) from error
 	if info.file_size > MAX_ENTRADA:
-		raise ValueError(f"«{nombre}» es demasiado grande")
+		raise ValueError(_("«{nombre}» es demasiado grande").format(nombre=nombre))
 	with archivo.open(info) as entrada:
 		datos = entrada.read(MAX_ENTRADA + 1)
 	if len(datos) > MAX_ENTRADA:
-		raise ValueError(f"«{nombre}» es demasiado grande")
+		raise ValueError(_("«{nombre}» es demasiado grande").format(nombre=nombre))
 	return json.loads(datos.decode("utf-8"))
 
 
@@ -276,16 +278,16 @@ def leer_manifiesto(ruta: Path) -> dict[str, Any]:
 		with zipfile.ZipFile(ruta) as archivo:
 			return _comprobar_manifiesto(_leer_json(archivo, MANIFIESTO))
 	except (zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError) as error:
-		raise ValueError("El archivo no es un archivo de sesiones de Ctrl+IA o está dañado.") from error
+		raise ValueError(_("El archivo no es un archivo de sesiones de Ctrl+IA o está dañado.")) from error
 
 
 def _comprobar_manifiesto(manifiesto: Any) -> dict[str, Any]:
 	if not isinstance(manifiesto, dict) or manifiesto.get("formato") != FORMATO:
-		raise ValueError("El archivo no es un archivo de sesiones de Ctrl+IA.")
+		raise ValueError(_("El archivo no es un archivo de sesiones de Ctrl+IA."))
 	if not isinstance(manifiesto.get("sesiones"), list):
-		raise ValueError("El archivo de sesiones está dañado: no tiene la lista de sesiones.")
+		raise ValueError(_("El archivo de sesiones está dañado: no tiene la lista de sesiones."))
 	if len(manifiesto["sesiones"]) > MAX_SESIONES:
-		raise ValueError("El archivo tiene demasiadas sesiones.")
+		raise ValueError(_("El archivo tiene demasiadas sesiones."))
 	if int(_numero(manifiesto.get("version"))) > VERSION_FORMATO:
 		log.info("Archivo de sesiones de una versión posterior (%s): se lee lo que se conoce", manifiesto.get("version"))
 	return manifiesto
@@ -324,7 +326,7 @@ def importar_sesiones(
 					log.warning("No se pudo importar %s: %s", nombre, error)
 					resultado.errores.append(_texto(entrada.get("titulo")) or nombre)
 	except (zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError) as error:
-		raise ValueError("El archivo no es un archivo de sesiones de Ctrl+IA o está dañado.") from error
+		raise ValueError(_("El archivo no es un archivo de sesiones de Ctrl+IA o está dañado.")) from error
 	log.info("Importación de %s: %s nuevas, %s actualizadas, %s sin cambios, %s del propio equipo, %s errores",
 		Path(ruta).name, resultado.nuevas, resultado.actualizadas, resultado.sin_cambios, resultado.del_equipo,
 		len(resultado.errores))
@@ -342,7 +344,7 @@ def _importar_una(datos: dict[str, Any], equipo_archivo: str, equipo_local: str,
 		return
 	identidad = f"{equipo}|{clave_original}"
 	mensajes = datos["mensajes"] if ya_convertidos else _mensajes_importados(datos.get("mensajes"))
-	titulo = _texto(datos.get("titulo"), MAX_TITULO) or "Sesión importada"
+	titulo = _texto(datos.get("titulo"), MAX_TITULO) or _("Sesión importada")
 	actividad = _numero(datos.get("actividad")) or max((m["fecha"] for m in mensajes), default=0.0) or time.time()
 	extra = {"importada": {
 		"identidad": identidad, "equipo": equipo, "clave_original": clave_original,
@@ -401,12 +403,12 @@ def _leer_bskc(ruta: Path) -> dict[str, Any]:
 		with zipfile.ZipFile(ruta) as archivo:
 			miembros = archivo.infolist()
 			if len(miembros) > MAX_BSKC_ARCHIVOS or sum(m.file_size for m in miembros) > MAX_BSKC_BYTES:
-				raise ValueError("La conversación es demasiado grande para importarla.")
+				raise ValueError(_("La conversación es demasiado grande para importarla."))
 			datos = _leer_json(archivo, "conversation.json")
 	except (zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError) as error:
-		raise ValueError("El archivo no es una conversación de BasiliskLLM (.bskc) o está dañado.") from error
+		raise ValueError(_("El archivo no es una conversación de BasiliskLLM (.bskc) o está dañado.")) from error
 	if not isinstance(datos, dict):
-		raise ValueError("El archivo no es una conversación de BasiliskLLM (.bskc).")
+		raise ValueError(_("El archivo no es una conversación de BasiliskLLM (.bskc)."))
 	return datos
 
 
@@ -416,7 +418,7 @@ def _mensajes_bskc(datos: dict[str, Any], fecha: float) -> tuple[list[dict[str, 
 	sistemas = [_texto(s.get("content")) for s in datos.get("systems") or [] if isinstance(s, dict)]
 	sistema = "\n\n".join(s for s in sistemas if s.strip())
 	if sistema:
-		mensajes.append({"rol": "sistema", "texto": "Instrucciones del sistema:\n" + sistema, "fecha": fecha,
+		mensajes.append({"rol": "sistema", "texto": _("Instrucciones del sistema:\n{texto}").format(texto=sistema), "fecha": fecha,
 			"detalle": "", "herramienta": "", "datos": {}})
 	modelo = ""
 	for bloque in datos.get("messages") or []:
@@ -433,7 +435,7 @@ def _mensajes_bskc(datos: dict[str, Any], fecha: float) -> tuple[list[dict[str, 
 				if nombre:
 					adjuntos.append(nombre)
 		if adjuntos:
-			texto += "\n\n" + "Adjuntos (no se importan): " + ", ".join(adjuntos)
+			texto += "\n\n" + _("Adjuntos (no se importan): {lista}").format(lista=", ".join(adjuntos))
 		if texto.strip():
 			mensajes.append({"rol": "usuario", "texto": texto, "fecha": fecha, "detalle": "", "herramienta": "",
 				"datos": {}})
@@ -460,7 +462,7 @@ def importar_bskc(ruta: Path, almacen: Almacen) -> ResultadoImportacion:
 	fecha = ruta.stat().st_mtime
 	mensajes, modelo = _mensajes_bskc(datos, fecha)
 	if not any(m["rol"] in ("usuario", "asistente") for m in mensajes):
-		raise ValueError("La conversación de BasiliskLLM no tiene mensajes.")
+		raise ValueError(_("La conversación de BasiliskLLM no tiene mensajes."))
 	titulo = _texto(datos.get("title"), MAX_TITULO).strip() or ruta.stem
 	resultado = ResultadoImportacion()
 	sesion = {
@@ -471,6 +473,175 @@ def importar_bskc(ruta: Path, almacen: Almacen) -> ResultadoImportacion:
 	_importar_una(sesion, ORIGEN_BSKC, "", almacen, almacen.sesiones_importadas(), resultado,
 		ya_convertidos=True)
 	log.info("Conversación de BasiliskLLM %s importada: %d mensajes", ruta.name, len(mensajes))
+	return resultado
+
+
+# ── Conversaciones de VoLlama (.json) ────────────────────────────────────────────
+#
+# Formato: una lista JSON de mensajes, o un objeto con ``messages`` (y quizá ``title``).
+# Cada mensaje: ``role`` (``system``, ``user``, ``assistant`` o ``tool``) y ``content``
+# (texto o ``null``). Datos opcionales en ``extra`` o ``additional_kwargs`` (objetos):
+# ``reasoning``, ``tool_call_id``, ``name`` y ``tool_calls`` (lista de
+# ``{id, function: {name, arguments}}``). El razonamiento, las llamadas a herramientas y
+# sus resultados no se traen.
+
+#: Extensión de las conversaciones guardadas por VoLlama.
+EXTENSION_VOLLAMA = ".json"
+#: «Equipo» con el que se listan: vienen de ese programa, no de otro Ctrl+IA.
+ORIGEN_VOLLAMA = "VoLlama"
+#: Tamaño máximo del archivo (el mismo que el de una conversación .bskc).
+MAX_VOLLAMA_BYTES = MAX_BSKC_BYTES
+ROLES_VOLLAMA = frozenset({"system", "user", "assistant", "tool"})
+#: Mensajes como máximo en una conversación.
+MAX_MENSAJES_VOLLAMA = 200000
+
+
+def es_vollama(ruta: Path) -> bool:
+	return Path(ruta).suffix.lower() == EXTENSION_VOLLAMA
+
+
+def _error_vollama(detalle: str) -> ValueError:
+	return ValueError(_("El archivo no es una conversación de VoLlama (.json) o está dañado: {detalle}").format(
+		detalle=detalle))
+
+
+def _leer_vollama(ruta: Path) -> list[dict[str, Any]]:
+	"""Lee y comprueba TODO el archivo; devuelve la lista de mensajes ya validada.
+
+	:raises ValueError: si algo no tiene la forma esperada (no se importa nada).
+	"""
+	if ruta.stat().st_size > MAX_VOLLAMA_BYTES:
+		raise ValueError(_("La conversación es demasiado grande para importarla."))
+	with open(ruta, "rb") as archivo:
+		bruto = archivo.read(MAX_VOLLAMA_BYTES + 1)
+	if len(bruto) > MAX_VOLLAMA_BYTES:
+		raise ValueError(_("La conversación es demasiado grande para importarla."))
+	try:
+		datos = json.loads(bruto.decode("utf-8-sig"))
+	except (UnicodeDecodeError, json.JSONDecodeError) as error:
+		raise ValueError(_("El archivo no es una conversación de VoLlama (.json) o está dañado.")) from error
+	if isinstance(datos, dict):
+		if "title" in datos and datos["title"] is not None and not isinstance(datos["title"], str):
+			raise _error_vollama(_("el título no es un texto"))
+		datos = datos.get("messages")
+	if not isinstance(datos, list):
+		raise _error_vollama(_("no tiene la lista de mensajes"))
+	if len(datos) > MAX_MENSAJES_VOLLAMA:
+		raise ValueError(_("La conversación es demasiado grande para importarla."))
+	for numero, mensaje in enumerate(datos, start=1):
+		_comprobar_mensaje_vollama(mensaje, numero)
+	return datos
+
+
+def _comprobar_mensaje_vollama(mensaje: Any, numero: int) -> None:
+	if not isinstance(mensaje, dict):
+		raise _error_vollama(_("el mensaje {n} no es un objeto").format(n=numero))
+	if mensaje.get("role") not in ROLES_VOLLAMA:
+		raise _error_vollama(_("el mensaje {n} tiene un papel desconocido").format(n=numero))
+	if mensaje.get("content") is not None and not isinstance(mensaje.get("content"), str):
+		raise _error_vollama(_("el contenido del mensaje {n} no es un texto").format(n=numero))
+	for clave in ("extra", "additional_kwargs"):
+		adicional = mensaje.get(clave)
+		if adicional is None:
+			continue
+		if not isinstance(adicional, dict):
+			raise _error_vollama(_("los datos adicionales del mensaje {n} no son un objeto").format(n=numero))
+		for campo in ("reasoning", "tool_call_id", "name"):
+			if adicional.get(campo) is not None and not isinstance(adicional.get(campo), str):
+				raise _error_vollama(_("un dato adicional del mensaje {n} no es un texto").format(n=numero))
+		llamadas = adicional.get("tool_calls")
+		if llamadas is None:
+			continue
+		if not isinstance(llamadas, list):
+			raise _error_vollama(_("las llamadas a herramientas del mensaje {n} no son una lista").format(n=numero))
+		for llamada in llamadas:
+			funcion = llamada.get("function") if isinstance(llamada, dict) else None
+			if not isinstance(funcion, dict) or not isinstance(funcion.get("name"), str):
+				raise _error_vollama(_("una llamada a herramienta del mensaje {n} está dañada").format(n=numero))
+
+
+def _adicionales_vollama(mensaje: dict[str, Any]) -> list[dict[str, Any]]:
+	return [mensaje[clave] for clave in ("extra", "additional_kwargs") if isinstance(mensaje.get(clave), dict)]
+
+
+def _mensajes_vollama(lista: list[dict[str, Any]], fecha: float) -> tuple[list[dict[str, Any]], dict[str, int]]:
+	"""Mensajes de Ctrl+IA y cuánto se ha dejado fuera (``razonamiento``, ``llamadas``, ``resultados``)."""
+	mensajes: list[dict[str, Any]] = []
+	omitidos = {"razonamiento": 0, "llamadas": 0, "resultados": 0}
+
+	def anadir(rol: str, texto: str) -> None:
+		mensajes.append({"rol": rol, "texto": texto, "fecha": fecha, "detalle": "", "herramienta": "", "datos": {}})
+
+	indice = 0
+	instrucciones: list[str] = []
+	while indice < len(lista) and lista[indice].get("role") == "system":
+		texto = _texto(lista[indice].get("content")).strip()
+		if texto:
+			instrucciones.append(texto)
+		indice += 1
+	if instrucciones:
+		anadir("sistema", _("Instrucciones de la conversación original: {texto}").format(texto="\n\n".join(instrucciones)))
+	for mensaje in lista[indice:]:
+		rol = mensaje.get("role")
+		texto = _texto(mensaje.get("content"))
+		for adicional in _adicionales_vollama(mensaje):
+			if _texto(adicional.get("reasoning")).strip():
+				omitidos["razonamiento"] += 1
+			omitidos["llamadas"] += len(adicional.get("tool_calls") or [])
+		if rol == "tool":
+			omitidos["resultados"] += 1
+		elif not texto.strip():
+			continue
+		elif rol == "system":
+			anadir("sistema", _("Instrucciones de la conversación original: {texto}").format(texto=texto.strip()))
+		else:
+			anadir("usuario" if rol == "user" else "asistente", texto)
+	return mensajes, omitidos
+
+
+def _aviso_omitidos_vollama(nombre: str, omitidos: dict[str, int]) -> str:
+	partes = []
+	if omitidos["razonamiento"]:
+		partes.append(_("el razonamiento"))
+	if omitidos["llamadas"]:
+		partes.append(_("las llamadas a herramientas"))
+	if omitidos["resultados"]:
+		partes.append(_("los resultados de las herramientas"))
+	if not partes:
+		return ""
+	lista = partes[0] if len(partes) == 1 else _("{anteriores} y {ultimo}").format(
+		anteriores=", ".join(partes[:-1]), ultimo=partes[-1])
+	return _("De «{nombre}» no se han traído {lista}: solo los mensajes.").format(nombre=nombre, lista=lista)
+
+
+def importar_vollama(ruta: Path, almacen: Almacen) -> ResultadoImportacion:
+	"""Importa una conversación de VoLlama como sesión de solo lectura que se puede continuar.
+
+	Todo se comprueba antes de crear nada: si algo falla, no queda ninguna sesión a medias.
+	Volver a importar el mismo archivo la actualiza en vez de duplicarla. El título es el
+	nombre del archivo sin la extensión.
+
+	:raises ValueError: el archivo no es una conversación de VoLlama o está dañado.
+	:raises OSError: no se pudo leer.
+	"""
+	ruta = Path(ruta)
+	lista = _leer_vollama(ruta)
+	fecha = ruta.stat().st_mtime
+	mensajes, omitidos = _mensajes_vollama(lista, fecha)
+	if not any(m["rol"] in ("usuario", "asistente") for m in mensajes):
+		raise ValueError(_("La conversación de VoLlama no tiene mensajes."))
+	resultado = ResultadoImportacion()
+	sesion = {
+		# El nombre del archivo identifica la conversación: reimportarla la actualiza.
+		"clave": "vollama:" + ruta.name.casefold(), "titulo": ruta.stem[:MAX_TITULO], "proveedor": "otro",
+		"origen": "vollama", "actividad": fecha, "creada": fecha, "mensajes": mensajes,
+	}
+	_importar_una(sesion, ORIGEN_VOLLAMA, "", almacen, almacen.sesiones_importadas(), resultado,
+		ya_convertidos=True)
+	aviso = _aviso_omitidos_vollama(ruta.name, omitidos)
+	if aviso:
+		resultado.avisos.append(aviso)
+	log.info("Conversación de VoLlama %s importada: %d mensajes (omitidos: %s)", ruta.name, len(mensajes), omitidos)
 	return resultado
 
 
@@ -527,7 +698,10 @@ def contexto_para_continuar(mensajes: Sequence[Any], titulo: str = "", equipo: s
 		if len(texto) > por_mensaje:
 			texto = texto[:por_mensaje].rstrip() + " […]"
 			cortados += 1
-		lineas.append(("Persona: " if rol == "usuario" else "Agente: ") + texto)
+		if rol == "usuario":
+			lineas.append(_("Persona: {texto}").format(texto=texto))
+		else:
+			lineas.append(_("Agente: {texto}").format(texto=texto))
 	if not lineas:
 		cuerpo: list[str] = []
 		omitidos = 0
@@ -544,37 +718,46 @@ def contexto_para_continuar(mensajes: Sequence[Any], titulo: str = "", equipo: s
 		omitidos = len(resto) - len(elegidos)
 		cuerpo = [primero]
 		if omitidos:
-			cuerpo.append(f"[… {omitidos} mensajes del medio omitidos para no alargar demasiado …]")
+			cuerpo.append(ngettext("[… {n} mensaje del medio omitido para no alargar demasiado …]",
+				"[… {n} mensajes del medio omitidos para no alargar demasiado …]", omitidos).format(n=omitidos))
 		cuerpo += elegidos
-	nombre_agente = _NOMBRES_AGENTES.get(agente, agente) or "otro agente"
-	de_donde = f"en otro equipo ({equipo})" if equipo else "en otro equipo"
+	nombre_agente = _NOMBRES_AGENTES.get(agente, agente) or _("otro agente")
+	# Traductores: completa «Esta conversación empezó {de_donde} con {agente}».
+	de_donde = _("en otro equipo ({equipo})").format(equipo=equipo) if equipo else _("en otro equipo")
 	if omitidos or cortados:
 		partes = []
 		if omitidos:
-			partes.append(f"faltan {omitidos} mensajes del medio")
+			partes.append(ngettext("falta {n} mensaje del medio", "faltan {n} mensajes del medio", omitidos).format(n=omitidos))
 		if cortados:
-			partes.append(f"{cortados} mensajes largos van cortados, marcados con «[…]»")
-		estado = "RECORTADA (" + "; ".join(partes) + ")"
+			partes.append(ngettext("{n} mensaje largo va cortado, marcado con «[…]»",
+				"{n} mensajes largos van cortados, marcados con «[…]»", cortados).format(n=cortados))
+		# Traductores: estado de la conversación que se pasa al agente; {detalles} dice qué falta o qué se ha cortado.
+		estado = _("RECORTADA ({detalles})").format(detalles="; ".join(partes))
 	else:
-		estado = "ENTERA"
+		# Traductores: estado de la conversación que se pasa al agente («Va ENTERA»).
+		estado = _("ENTERA")
 	if motivo:
-		cabecera = (
-			f"[Ctrl+IA] {motivo}" + (f" La sesión se titula «{titulo}»." if titulo else "")
-			+ " Abajo va la conversación anterior, solo lo que dijeron la persona y el agente (sin las acciones de las "
-			f"herramientas). Va {estado}. Los archivos pueden haber cambiado desde entonces: compruébalos antes de dar "
-			"nada por hecho. Sigue desde donde se quedó."
-		)
+		frases = ["[Ctrl+IA] " + motivo]
+		if titulo:
+			frases.append(_("La sesión se titula «{titulo}».").format(titulo=titulo))
+		frases.append(_("Abajo va la conversación anterior, solo lo que dijeron la persona y el agente (sin las acciones de las "
+			"herramientas). Va {estado}. Los archivos pueden haber cambiado desde entonces: compruébalos antes de dar "
+			"nada por hecho. Sigue desde donde se quedó.").format(estado=estado))
 	else:
-		cabecera = (
-			f"[Ctrl+IA] Esta conversación empezó {de_donde} con {nombre_agente}"
-			+ (f", titulada «{titulo}»" if titulo else "")
-			+ ". La persona la exportó a un archivo y la ha traído a este equipo para seguirla contigo, así que tú no la "
+		if titulo:
+			inicio = _("Esta conversación empezó {de_donde} con {agente}, titulada «{titulo}».").format(
+				de_donde=de_donde, agente=nombre_agente, titulo=titulo)
+		else:
+			inicio = _("Esta conversación empezó {de_donde} con {agente}.").format(de_donde=de_donde, agente=nombre_agente)
+		frases = ["[Ctrl+IA] " + inicio, _(
+			"La persona la exportó a un archivo y la ha traído a este equipo para seguirla contigo, así que tú no la "
 			"tienes en tu memoria. Abajo va la conversación anterior, solo lo que dijeron la persona y el agente (sin las "
-			f"acciones de las herramientas). Va {estado}. La carpeta de trabajo y los archivos de este equipo pueden no "
-			"ser los mismos que entonces: compruébalos antes de dar nada por hecho. Sigue desde donde se quedó."
-		)
+			"acciones de las herramientas). Va {estado}. La carpeta de trabajo y los archivos de este equipo pueden no "
+			"ser los mismos que entonces: compruébalos antes de dar nada por hecho. Sigue desde donde se quedó.").format(
+				estado=estado)]
+	cabecera = " ".join(frases)
 	if not cuerpo:
-		cuerpo = ["(La conversación anterior no tiene mensajes de texto.)"]
-	texto = "\n\n".join([cabecera, "--- Conversación anterior ---", *cuerpo, "--- Fin de la conversación anterior ---",
-		"Mensaje nuevo de la persona:"])
+		cuerpo = [_("(La conversación anterior no tiene mensajes de texto.)")]
+	texto = "\n\n".join([cabecera, _("--- Conversación anterior ---"), *cuerpo, _("--- Fin de la conversación anterior ---"),
+		_("Mensaje nuevo de la persona:")])
 	return ContextoImportada(texto, len(lineas), omitidos, cortados)

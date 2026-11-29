@@ -62,6 +62,10 @@ class Ajuste:
 	:param libre: una ``opcion`` que admite además escribir otro valor.
 	:param minimo, maximo: límites de ``entero`` y ``decimal``.
 	:param obsoleta: la opción ya no tiene efecto; se ofrece quitarla.
+
+	Los textos visibles (etiqueta, ayuda, categoría, etiquetas de las opciones,
+	defecto y riesgo) se marcan con ``N_`` en los catálogos y se traducen con
+	``_()`` al mostrarlos.
 	"""
 
 	clave: str
@@ -135,57 +139,64 @@ def a_python(valor: Any) -> Any:
 def validar(ajuste: Ajuste, valor: Any) -> str | None:
 	"""Mensaje de error para la persona, o ``None`` si el valor vale."""
 	if ajuste.tipo == BOOL and not isinstance(valor, bool):
-		return "Elige activado o desactivado."
+		return _("Elige activado o desactivado.")
 	if ajuste.tipo == ENTERO:
 		if isinstance(valor, bool) or not isinstance(valor, int):
-			return "Escribe un número entero."
+			return _("Escribe un número entero.")
 	if ajuste.tipo == DECIMAL:
 		if isinstance(valor, bool) or not isinstance(valor, (int, float)):
-			return "Escribe un número."
+			return _("Escribe un número.")
 	if ajuste.tipo in (ENTERO, DECIMAL):
 		if ajuste.minimo is not None and valor < ajuste.minimo:
-			return f"El valor mínimo es {ajuste.minimo:g}."
+			return _("El valor mínimo es {minimo}.").format(minimo=f"{ajuste.minimo:g}")
 		if ajuste.maximo is not None and valor > ajuste.maximo:
-			return f"El valor máximo es {ajuste.maximo:g}."
+			return _("El valor máximo es {maximo}.").format(maximo=f"{ajuste.maximo:g}")
 	if ajuste.tipo == TEXTO and not isinstance(valor, str):
-		return "Escribe un texto."
+		return _("Escribe un texto.")
 	if ajuste.tipo == OPCION:
 		validos = [v for v, _e in ajuste.opciones]
 		if valor not in validos and not (ajuste.libre and isinstance(valor, str) and valor.strip()):
-			return "Elige uno de los valores de la lista."
+			return _("Elige uno de los valores de la lista.")
 	if ajuste.tipo == LISTA and not (isinstance(valor, list) and all(isinstance(v, str) for v in valor)):
-		return "Debe ser una lista de textos."
+		return _("Debe ser una lista de textos.")
 	if ajuste.tipo == DICCIONARIO and not (
 		isinstance(valor, dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in valor.items())
 	):
-		return "Debe ser una lista de pares nombre y valor (textos)."
+		return _("Debe ser una lista de pares nombre y valor (textos).")
 	return None
 
 
 def describir(ajuste: Ajuste | None, valor: Any) -> str:
 	"""El valor tal como se lee en la lista («Activado», «3 reglas: Bash, Read...»)."""
 	if ajuste is not None and ajuste.tipo == BOOL and isinstance(valor, bool):
-		return "Activado" if valor else "Desactivado"
+		return _("Activado") if valor else _("Desactivado")
 	if ajuste is not None and ajuste.tipo == OPCION:
 		etiqueta = next((e for v, e in ajuste.opciones if v == valor), None)
 		if etiqueta is not None:
-			return etiqueta
+			return _(etiqueta) if etiqueta else etiqueta
 	if isinstance(valor, bool):
 		return "true" if valor else "false"
 	if isinstance(valor, list):
 		if not valor:
-			return "Lista vacía"
+			return _("Lista vacía")
 		muestra = ", ".join(str(v) if not isinstance(v, (dict, list)) else json.dumps(v, ensure_ascii=False) for v in valor[:5])
-		resto = f" y {len(valor) - 5} más" if len(valor) > 5 else ""
-		return f"{len(valor)} elementos: {muestra}{resto}" if len(valor) != 1 else f"1 elemento: {muestra}"
+		n = len(valor)
+		if n > 5:
+			return ngettext("{n} elemento: {muestra} y {resto} más", "{n} elementos: {muestra} y {resto} más", n).format(
+				n=n, muestra=muestra, resto=n - 5)
+		return ngettext("{n} elemento: {muestra}", "{n} elementos: {muestra}", n).format(n=n, muestra=muestra)
 	if isinstance(valor, dict):
 		if not valor:
-			return "Vacío"
+			return _("Vacío")
 		claves = list(valor)
-		resto = f" y {len(claves) - 5} más" if len(claves) > 5 else ""
-		return f"{len(claves)} entradas: {', '.join(map(str, claves[:5]))}{resto}"
+		n = len(claves)
+		muestra = ", ".join(map(str, claves[:5]))
+		if n > 5:
+			return ngettext("{n} entrada: {muestra} y {resto} más", "{n} entradas: {muestra} y {resto} más", n).format(
+				n=n, muestra=muestra, resto=n - 5)
+		return ngettext("{n} entrada: {muestra}", "{n} entradas: {muestra}", n).format(n=n, muestra=muestra)
 	if isinstance(valor, str):
-		return valor if valor else "(texto vacío)"
+		return valor if valor else _("(texto vacío)")
 	return json.dumps(valor, ensure_ascii=False, default=str)
 
 
@@ -212,15 +223,16 @@ class DocumentoConfig:
 			try:
 				return tomlkit.parse(texto)
 			except ParseError as error:
-				raise ErrorConfigAgente(f"El archivo TOML tiene un error: {error}") from error
+				raise ErrorConfigAgente(_("El archivo TOML tiene un error: {error}").format(error=error)) from error
 		try:
 			datos = json.loads(texto) if texto.strip() else {}
 		except ValueError as error:
 			raise ErrorConfigAgente(
-				f"El archivo JSON tiene un error en la línea {getattr(error, 'lineno', '?')}: {getattr(error, 'msg', error)}"
+				_("El archivo JSON tiene un error en la línea {linea}: {error}").format(
+					linea=getattr(error, "lineno", "?"), error=getattr(error, "msg", error))
 			) from error
 		if not isinstance(datos, dict):
-			raise ErrorConfigAgente("El archivo no contiene un objeto JSON (debería empezar por «{»).")
+			raise ErrorConfigAgente(_("El archivo no contiene un objeto JSON (debería empezar por «{»)."))
 		return datos
 
 	def _vacio(self) -> Any:
@@ -239,7 +251,7 @@ class DocumentoConfig:
 			self.datos = self._vacio()
 			return
 		except OSError as error:
-			raise ErrorConfigAgente(f"No se puede leer {self.ruta}: {error.strerror or error}") from error
+			raise ErrorConfigAgente(_("No se puede leer {ruta}: {error}").format(ruta=self.ruta, error=error.strerror or error)) from error
 		self.datos = self._analizar(texto)
 		self.existe = True
 
@@ -345,7 +357,7 @@ class DocumentoConfig:
 				os.unlink(temporal)
 			except OSError:
 				log.debug("No se pudo borrar el temporal %s", temporal, exc_info=True)
-			raise ErrorConfigAgente(f"No se pudo guardar {self.ruta}: {error.strerror or error}") from error
+			raise ErrorConfigAgente(_("No se pudo guardar {ruta}: {error}").format(ruta=self.ruta, error=error.strerror or error)) from error
 		self.existe = True
 		log.info("Configuración del agente guardada en %s (%d cambios)", self.ruta, len(cambios))
 		return copia
@@ -367,7 +379,9 @@ class DocumentoConfig:
 				vieja.unlink(missing_ok=True)
 			return destino
 		except OSError as error:
-			raise ErrorConfigAgente(f"No se pudo hacer la copia de seguridad antes de guardar: {error.strerror or error}") from error
+			raise ErrorConfigAgente(
+				_("No se pudo hacer la copia de seguridad antes de guardar: {error}").format(error=error.strerror or error)
+			) from error
 
 
 @dataclass
@@ -401,5 +415,6 @@ def filas(agente: AgenteConfigurable, documento: DocumentoConfig, ambito: str) -
 			continue
 		if raiz in prefijos and any(clave.startswith(c + ".") for c in conocidas):
 			continue
-		resultado.append(Fila(clave, None, True, valor, "Otras claves del archivo"))
+		# Se guarda sin traducir (se compara y se agrupa); se traduce al mostrarla.
+		resultado.append(Fila(clave, None, True, valor, N_("Otras claves del archivo")))
 	return resultado

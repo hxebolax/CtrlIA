@@ -431,7 +431,7 @@ def _limpiar_salida(texto: str) -> str:
 def _recortar(texto: str, maximo: int) -> str:
 	if len(texto) <= maximo:
 		return texto
-	return texto[:maximo].rstrip() + "\n[… recortado]"
+	return texto[:maximo].rstrip() + "\n" + _(_TXT_RECORTADO)
 
 
 def _una_linea(texto: Any, maximo: int = 0) -> str:
@@ -492,11 +492,11 @@ def _texto_plano(contenido: Any) -> str:
 				if tipo == "text":
 					partes.append(str(bloque.get("text") or ""))
 				elif tipo == "image":
-					partes.append("(imagen adjunta)")
+					partes.append(_(_TXT_IMAGEN))
 				elif tipo == "document":
-					partes.append("(documento adjunto)")
+					partes.append(_(_TXT_DOCUMENTO))
 				elif tipo == "tool_reference":
-					partes.append("[herramienta %s]" % bloque.get("tool_name", ""))
+					partes.append(_(_TXT_REFERENCIA).format(nombre=bloque.get("tool_name", "")))
 		return "\n".join(p for p in partes if p)
 	return str(contenido)
 
@@ -529,28 +529,74 @@ def _json_linea(linea: bytes) -> dict | None:
 # Herramientas: cómo se dicen en español
 # ---------------------------------------------------------------------------
 
-#: Nombre de herramienta → (verbo, campos de la entrada que la resumen).
+#: Nombre de herramienta → (verbo, campos de la entrada que la resumen). Los verbos van
+#: marcados con ``N_`` y se traducen al describir la llamada.
 _HERRAMIENTAS: dict[str, tuple[str, tuple[str, ...]]] = {
-	"Bash": ("Ejecutar", ("command",)),
-	"PowerShell": ("Ejecutar", ("command",)),
-	"Read": ("Leer", ("file_path", "path")),
-	"Edit": ("Editar", ("file_path",)),
-	"MultiEdit": ("Editar", ("file_path",)),
-	"Write": ("Escribir", ("file_path",)),
-	"NotebookEdit": ("Editar cuaderno", ("notebook_path",)),
-	"Grep": ("Buscar", ("pattern",)),
-	"Glob": ("Buscar archivos", ("pattern",)),
-	"WebFetch": ("Consultar web", ("url",)),
-	"WebSearch": ("Buscar en internet", ("query",)),
-	"Task": ("Delegar en agente", ("description", "prompt")),
-	"Agent": ("Delegar en agente", ("description", "prompt")),
-	"TodoWrite": ("Actualizar lista de tareas", ()),
-	"TaskCreate": ("Crear tarea", ("subject",)),
-	"TaskUpdate": ("Actualizar tarea", ("taskId",)),
-	"ReportFindings": ("Informar de los hallazgos de la revisión", ()),
-	"Skill":("Usar habilidad", ("skill",)),
-	"ToolSearch": ("Cargar herramientas", ("query",)),
+	"Bash": (N_("Ejecutar"), ("command",)),
+	"PowerShell": (N_("Ejecutar"), ("command",)),
+	"Read": (N_("Leer"), ("file_path", "path")),
+	"Edit": (N_("Editar"), ("file_path",)),
+	"MultiEdit": (N_("Editar"), ("file_path",)),
+	"Write": (N_("Escribir"), ("file_path",)),
+	"NotebookEdit": (N_("Editar cuaderno"), ("notebook_path",)),
+	"Grep": (N_("Buscar"), ("pattern",)),
+	"Glob": (N_("Buscar archivos"), ("pattern",)),
+	"WebFetch": (N_("Consultar web"), ("url",)),
+	"WebSearch": (N_("Buscar en internet"), ("query",)),
+	"Task": (N_("Delegar en agente"), ("description", "prompt")),
+	"Agent": (N_("Delegar en agente"), ("description", "prompt")),
+	"TodoWrite": (N_("Actualizar lista de tareas"), ()),
+	"TaskCreate": (N_("Crear tarea"), ("subject",)),
+	"TaskUpdate": (N_("Actualizar tarea"), ("taskId",)),
+	"ReportFindings": (N_("Informar de los hallazgos de la revisión"), ()),
+	"Skill":(N_("Usar habilidad"), ("skill",)),
+	"ToolSearch": (N_("Cargar herramientas"), ("query",)),
 }
+
+# Textos que este módulo pone en los mensajes (marcados con ``N_``; se traducen al
+# usarlos). También forman el vocabulario del filtro previo de la búsqueda.
+_TXT_RECORTADO = N_("[… recortado]")
+_TXT_IMAGEN = N_("(imagen adjunta)")
+_TXT_DOCUMENTO = N_("(documento adjunto)")
+_TXT_REFERENCIA = N_("[herramienta {nombre}]")
+_TXT_HERRAMIENTA = N_("Herramienta {nombre}")
+# Traductores: búsqueda de Grep: «patrón en carpeta».
+_TXT_BUSCAR_EN = N_("{patron} en {ruta}")
+_TXT_DESCRIPCION = N_("Descripción: {descripcion}")
+_TXT_TAREAS = N_("Tareas:")
+_TXT_ARCHIVO = N_("Archivo: {ruta}")
+_TXT_PREGUNTA_ILEGIBLE = N_("Claude pregunta (no se pudo leer la pregunta).")
+_TXT_OPCIONES = N_("Opciones: {opciones}.")
+_TXT_CLAUDE_PREGUNTA = N_("Claude pregunta:")
+_TXT_RESPUESTA = N_("Respuesta:")
+_TXT_RESPONDIDA = N_("(respondida)")
+_TXT_COMPACTADA = N_("Conversación compactada para liberar contexto.")
+_TXT_OTRA_SESION = N_("otra sesión")
+_TXT_MENSAJE_DE = N_("Mensaje de {nombre}:\n{cuerpo}")
+_TXT_RESUMEN_ANTERIOR = N_("Resumen de la conversación anterior:\n{texto}")
+_TXT_CONTEXTO = N_("Contexto: {texto}")
+_TXT_ERROR_COMANDO = N_("Error de comando:\n{salida}")
+_TXT_SALIDA_COMANDO = N_("Salida de comando:\n{salida}")
+_TXT_INTERRUMPIDO = N_("Interrumpido por el usuario")
+_TXT_ORDEN = N_("Orden: {orden}")
+_TXT_ORDEN_TERMINAL = N_("Orden de terminal: {orden}")
+_TXT_PLAN_NO_APROBADO = N_("Plan no aprobado: {motivo}")
+_TXT_PLAN_APROBADO = N_("Plan aprobado.")
+_TXT_RESULTADO_SUELTO = N_("Resultado de herramienta")
+_TXT_PERMISO_DENEGADO = N_("(permiso denegado)")
+_TXT_ERROR = N_("(error)")
+_TXT_ERROR_CLAUDE = N_("Claude informó de un error.")
+_TXT_PLAN_PROPUESTO = N_("Plan propuesto:\n{plan}")
+_TXT_SIN_TEXTO = N_("(sin texto)")
+
+_TEXTOS_PROPIOS = (
+	_TXT_RECORTADO, _TXT_IMAGEN, _TXT_DOCUMENTO, _TXT_REFERENCIA, _TXT_HERRAMIENTA, _TXT_BUSCAR_EN, _TXT_DESCRIPCION,
+	_TXT_TAREAS, _TXT_ARCHIVO, _TXT_PREGUNTA_ILEGIBLE, _TXT_OPCIONES, _TXT_CLAUDE_PREGUNTA, _TXT_RESPUESTA,
+	_TXT_RESPONDIDA, _TXT_COMPACTADA, _TXT_OTRA_SESION, _TXT_MENSAJE_DE, _TXT_RESUMEN_ANTERIOR, _TXT_CONTEXTO,
+	_TXT_ERROR_COMANDO, _TXT_SALIDA_COMANDO, _TXT_INTERRUMPIDO, _TXT_ORDEN, _TXT_ORDEN_TERMINAL, _TXT_PLAN_NO_APROBADO,
+	_TXT_PLAN_APROBADO, _TXT_RESULTADO_SUELTO, _TXT_PERMISO_DENEGADO, _TXT_ERROR, _TXT_ERROR_CLAUDE, _TXT_PLAN_PROPUESTO,
+	_TXT_SIN_TEXTO,
+)
 
 _HERRAMIENTAS_DE_CAMBIO = frozenset({"Edit", "MultiEdit", "Write", "NotebookEdit"})
 
@@ -559,14 +605,15 @@ def describir_herramienta(nombre: str, entrada: dict) -> str:
 	"""Una línea en español con lo que hace una llamada: «Ejecutar: git status»."""
 	conocida = _HERRAMIENTAS.get(nombre)
 	if conocida is None:
-		return "Herramienta %s" % nombre
+		return _(_TXT_HERRAMIENTA).format(nombre=nombre)
 	verbo, campos = conocida
+	verbo = _(verbo)
 	for campo in campos:
 		valor = entrada.get(campo)
 		if isinstance(valor, str) and valor.strip():
 			resumen = _una_linea(valor, 200)
 			if nombre == "Grep" and isinstance(entrada.get("path"), str) and entrada["path"]:
-				resumen += " en " + _una_linea(entrada["path"], 120)
+				resumen = _(_TXT_BUSCAR_EN).format(patron=resumen, ruta=_una_linea(entrada["path"], 120))
 			return "%s: %s" % (verbo, resumen)
 	return verbo
 
@@ -578,23 +625,26 @@ def _detalle_entrada(nombre: str, entrada: dict) -> str:
 	if nombre in ("Bash", "PowerShell"):
 		partes = []
 		if entrada.get("description"):
-			partes.append("Descripción: %s" % _una_linea(entrada["description"]))
+			partes.append(_(_TXT_DESCRIPCION).format(descripcion=_una_linea(entrada["description"])))
+		# «Orden:» sin traducir: extraccion la busca para sacar la orden entera del detalle.
 		partes.append("Orden:\n%s" % str(entrada.get("command") or "").strip())
 		return "\n".join(partes)
 	if nombre == "TodoWrite" and isinstance(entrada.get("todos"), list):
+		# Las marcas no se traducen: extraccion las lee para sacar el estado de cada tarea.
 		marcas = {"completed": "[x]", "in_progress": "[en curso]"}
 		lineas = []
 		for tarea in entrada["todos"]:
 			if isinstance(tarea, dict):
 				marca = marcas.get(str(tarea.get("status")), "[ ]")
 				lineas.append("%s %s" % (marca, _una_linea(tarea.get("content"))))
-		return "Tareas:\n" + "\n".join(lineas)
+		return _(_TXT_TAREAS) + "\n" + "\n".join(lineas)
 	if nombre in ("Edit", "MultiEdit", "Write", "Read"):
-		return "Archivo: %s" % (entrada.get("file_path") or entrada.get("path") or "")
+		return _(_TXT_ARCHIVO).format(ruta=entrada.get("file_path") or entrada.get("path") or "")
 	try:
 		texto = json.dumps(entrada, ensure_ascii=False, indent=1)
 	except (TypeError, ValueError):
 		texto = str(entrada)
+	# «Entrada:» sin traducir: extraccion.entrada_herramienta la busca para leer el JSON.
 	return "Entrada:\n" + _recortar(texto, MAX_DETALLE)
 
 
@@ -626,7 +676,7 @@ def _cambios(resultado: Any, entrada: dict) -> list[dict]:
 def _formatear_preguntas(entrada: dict) -> str:
 	preguntas = entrada.get("questions")
 	if not isinstance(preguntas, list) or not preguntas:
-		return "Claude pregunta (no se pudo leer la pregunta)."
+		return _(_TXT_PREGUNTA_ILEGIBLE)
 	partes = []
 	for pregunta in preguntas:
 		if not isinstance(pregunta, dict):
@@ -642,21 +692,21 @@ def _formatear_preguntas(entrada: dict) -> str:
 			elif isinstance(opcion, str):
 				opciones.append(opcion)
 		if opciones:
-			texto += "\nOpciones: %s." % "; ".join(opciones)
+			texto += "\n" + _(_TXT_OPCIONES).format(opciones="; ".join(opciones))
 		partes.append(texto)
-	return "Claude pregunta:\n" + "\n\n".join(partes)
+	return _(_TXT_CLAUDE_PREGUNTA) + "\n" + "\n\n".join(partes)
 
 
 def _formatear_respuestas(resultado: Any, texto: str) -> str:
 	if isinstance(resultado, dict):
 		respuestas = resultado.get("answers")
 		if isinstance(respuestas, dict) and respuestas:
-			return "Respuesta:\n" + "\n".join("%s — %s" % (p, r) for p, r in respuestas.items())
+			return _(_TXT_RESPUESTA) + "\n" + "\n".join("%s — %s" % (p, r) for p, r in respuestas.items())
 	texto = texto.strip()
-	prefijo = "Your questions have been answered:"
+	prefijo = "Your questions have been answered:"  # lo escribe Claude Code: se reconoce, no se traduce
 	if texto.startswith(prefijo):
 		texto = texto[len(prefijo) :].strip()
-	return "Respuesta:\n" + (texto or "(respondida)")
+	return _(_TXT_RESPUESTA) + "\n" + (texto or _(_TXT_RESPONDIDA))
 
 
 # ---------------------------------------------------------------------------
@@ -757,7 +807,7 @@ class _Analizador:
 			meta = registro.get("compactMetadata")
 			despues = meta.get("postTokens") if isinstance(meta, dict) else None
 			self.uso_contexto = despues if isinstance(despues, int) and despues >= 0 else None
-			self._anadir(ROL_SISTEMA, "Conversación compactada para liberar contexto.", registro)
+			self._anadir(ROL_SISTEMA, _(_TXT_COMPACTADA), registro)
 		elif subtipo == "local_command":
 			contenido = registro.get("content")
 			if isinstance(contenido, str):
@@ -777,10 +827,10 @@ class _Analizador:
 		if tipo_origen == "peer":
 			if isinstance(origen, dict) and (origen.get("handback") or origen.get("senderTaskId")):
 				return
-			nombre = _una_linea(origen.get("name") if isinstance(origen, dict) else "") or "otra sesión"
+			nombre = _una_linea(origen.get("name") if isinstance(origen, dict) else "") or _(_TXT_OTRA_SESION)
 			cuerpo = origen.get("body") if isinstance(origen, dict) else None
 			cuerpo = cuerpo if isinstance(cuerpo, str) and cuerpo.strip() else texto
-			self._anadir(ROL_SISTEMA, "Mensaje de %s:\n%s" % (nombre, _sin_recordatorios(cuerpo).strip()), registro)
+			self._anadir(ROL_SISTEMA, _(_TXT_MENSAJE_DE).format(nombre=nombre, cuerpo=_sin_recordatorios(cuerpo).strip()), registro)
 			return
 		if tipo_origen not in (None, "human") or _ETIQUETA_INICIAL.match(texto):
 			return  # avisos de tareas y demás eventos del arnés
@@ -805,12 +855,12 @@ class _Analizador:
 	def _usuario(self, registro: dict, contenido: Any) -> None:
 		if registro.get("isCompactSummary"):
 			texto = _sin_recordatorios(_texto_plano(contenido)).strip()
-			self._anadir(ROL_SISTEMA, "Resumen de la conversación anterior:\n" + texto, registro)
+			self._anadir(ROL_SISTEMA, _(_TXT_RESUMEN_ANTERIOR).format(texto=texto), registro)
 			return
 		if registro.get("isMeta"):
 			texto = _sin_recordatorios(_texto_plano(contenido)).strip()
 			if texto:
-				self._anadir(ROL_SISTEMA, "Contexto: " + texto, registro)
+				self._anadir(ROL_SISTEMA, _(_TXT_CONTEXTO).format(texto=texto), registro)
 			return
 		if isinstance(contenido, str):
 			self._texto_usuario(contenido, registro)
@@ -826,9 +876,9 @@ class _Analizador:
 			if tipo == "text":
 				textos.append(str(bloque.get("text") or ""))
 			elif tipo == "image":
-				textos.append("(imagen adjunta)")
+				textos.append(_(_TXT_IMAGEN))
 			elif tipo == "document":
-				textos.append("(documento adjunto)")
+				textos.append(_(_TXT_DOCUMENTO))
 			elif tipo == "tool_result":
 				self._resultado(bloque, registro)
 		if textos:
@@ -841,9 +891,9 @@ class _Analizador:
 		cuerpo = _limpiar_salida(_sin_recordatorios(salida.group(2)))
 		if cuerpo:
 			if salida.group(1) == "stderr":
-				self._anadir(ROL_ERROR, "Error de comando:\n" + cuerpo, registro)
+				self._anadir(ROL_ERROR, _(_TXT_ERROR_COMANDO).format(salida=cuerpo), registro)
 			else:
-				self._anadir(ROL_SISTEMA, "Salida de comando:\n" + cuerpo, registro)
+				self._anadir(ROL_SISTEMA, _(_TXT_SALIDA_COMANDO).format(salida=cuerpo), registro)
 		return True
 
 	def _texto_usuario(self, texto: str, registro: dict) -> None:
@@ -857,7 +907,7 @@ class _Analizador:
 			self._evento(etiqueta.group(1), limpio, registro)
 			return
 		if _INTERRUPCION.match(limpio):
-			self._anadir(ROL_SISTEMA, "Interrumpido por el usuario", registro)
+			self._anadir(ROL_SISTEMA, _(_TXT_INTERRUMPIDO), registro)
 			return
 		normal = _normalizar(limpio)
 		if normal in self._en_cola:
@@ -878,15 +928,15 @@ class _Analizador:
 			if argumentos and argumentos.group(1).strip():
 				orden += " " + argumentos.group(1).strip()
 			if orden:
-				self._anadir(ROL_USUARIO, "Orden: " + orden, registro)
+				self._anadir(ROL_USUARIO, _(_TXT_ORDEN).format(orden=orden), registro)
 			return
 		cuerpo = _CUALQUIER_ETIQUETA.sub(" ", texto)
 		cuerpo = re.sub(r"[ \t]+", " ", cuerpo).strip()
 		if etiqueta == "bash-input":
-			self._anadir(ROL_USUARIO, "Orden de terminal: " + cuerpo, registro)
+			self._anadir(ROL_USUARIO, _(_TXT_ORDEN_TERMINAL).format(orden=cuerpo), registro)
 		elif etiqueta in ("bash-stdout", "bash-stderr"):
 			if cuerpo:
-				self._anadir(ROL_SISTEMA, "Salida de comando:\n" + _limpiar_salida(cuerpo), registro)
+				self._anadir(ROL_SISTEMA, _(_TXT_SALIDA_COMANDO).format(salida=_limpiar_salida(cuerpo)), registro)
 		else:
 			nombre = etiqueta.replace("-", " ")
 			self._anadir(ROL_SISTEMA, "%s: %s" % (nombre, cuerpo) if cuerpo else nombre, registro)
@@ -902,20 +952,21 @@ class _Analizador:
 			return
 		if nombre == "ExitPlanMode":
 			if es_error:
-				self._anadir(ROL_SISTEMA, "Plan no aprobado: " + _primera_linea(cuerpo, 300), registro)
+				self._anadir(ROL_SISTEMA, _(_TXT_PLAN_NO_APROBADO).format(motivo=_primera_linea(cuerpo, 300)), registro)
 			else:
-				self._anadir(ROL_SISTEMA, "Plan aprobado.", registro)
+				self._anadir(ROL_SISTEMA, _(_TXT_PLAN_APROBADO), registro)
 			return
 		salida = _recortar(_limpiar_salida(cuerpo), MAX_DETALLE)
 		if mensaje is None:
 			# Resultado sin su llamada (transcript cortado): se muestra suelto.
 			mensaje = self._anadir(
-				ROL_HERRAMIENTA, "Resultado de herramienta", registro, ident, herramienta=nombre
+				ROL_HERRAMIENTA, _(_TXT_RESULTADO_SUELTO), registro, ident, herramienta=nombre
 			)
 		else:
 			self._modificados.append(mensaje)
 		if es_error:
-			mensaje.texto += " (permiso denegado)" if registro.get("toolDenialKind") else " (error)"
+			mensaje.texto += " " + (_(_TXT_PERMISO_DENEGADO) if registro.get("toolDenialKind") else _(_TXT_ERROR))
+		# «Error» y «Resultado» sin traducir: extraccion.separar_resultado busca esos separadores (también los pone el gestor).
 		titulo = "Error" if es_error else "Resultado"
 		mensaje.detalle = ("%s\n\n%s:\n%s" % (mensaje.detalle, titulo, salida)).strip()
 		if not es_error and nombre in _HERRAMIENTAS_DE_CAMBIO:
@@ -928,7 +979,7 @@ class _Analizador:
 		if registro.get("isApiErrorMessage"):
 			self._asistente = None
 			texto = _sin_recordatorios(_texto_plano(contenido)).strip()
-			self._anadir(ROL_ERROR, texto or "Claude informó de un error.", registro)
+			self._anadir(ROL_ERROR, texto or _(_TXT_ERROR_CLAUDE), registro)
 			return
 		if isinstance(contenido, str):
 			bloques: list = [{"type": "text", "text": contenido}]
@@ -985,7 +1036,7 @@ class _Analizador:
 		elif nombre == "ExitPlanMode":
 			plan = str(entrada.get("plan") or "").strip()
 			mensaje = self._anadir(
-				ROL_ASISTENTE, "Plan propuesto:\n" + (plan or "(sin texto)"), registro, ident, herramienta=nombre
+				ROL_ASISTENTE, _(_TXT_PLAN_PROPUESTO).format(plan=plan or _(_TXT_SIN_TEXTO)), registro, ident, herramienta=nombre
 			)
 		else:
 			mensaje = self._anadir(
@@ -1417,7 +1468,7 @@ def _estado_escritorio(datos: dict, vivo: _EstadoVivo | None) -> str:
 
 def _titulo_por_defecto(carpeta: str) -> str:
 	nombre = (carpeta or "").rstrip("\\/").replace("\\", "/").split("/")[-1]
-	return "Sesión sin título en %s" % nombre if nombre else "Sesión sin título"
+	return _("Sesión sin título en {nombre}").format(nombre=nombre) if nombre else _("Sesión sin título")
 
 
 class _Recolector:
@@ -1781,7 +1832,7 @@ _MARCAS_COMBINANTES = re.compile(b"[\xcc\xcd][\x80-\xbf]")
 #: aparezca aquí no puede descartar un transcript por no estar en sus bytes.
 _VOCABULARIO = _normalizar(
 	" ".join(
-		[verbo for verbo, _ in _HERRAMIENTAS.values()]
+		[verbo for verbo, _campos in _HERRAMIENTAS.values()]
 		+ [
 			"Herramienta Resultado de herramienta Resultado Error (error) (permiso denegado)",
 			"Contexto: Resumen de la conversación anterior Conversación compactada para liberar contexto.",
@@ -1794,11 +1845,22 @@ _VOCABULARIO = _normalizar(
 )
 
 
+@functools.lru_cache(maxsize=8)
+def _vocabulario_con(traducidos: tuple[str, ...]) -> str:
+	return _VOCABULARIO + " " + _normalizar(" ".join(traducidos))
+
+
+def _vocabulario() -> str:
+	"""``_VOCABULARIO`` más los mismos textos en el idioma de la interfaz: los mensajes se escriben traducidos."""
+	traducidos = tuple(_(texto) for texto in _TEXTOS_PROPIOS) + tuple(_(verbo) for verbo, _campos in _HERRAMIENTAS.values())
+	return _vocabulario_con(traducidos)
+
+
 def _palabra_filtrable(palabra: str) -> bytes | None:
 	"""``palabra`` (ya normalizada) en bytes para el filtro previo, o ``None``
 	si no sirve para descartar archivos: la pone el propio lector, no es
 	ASCII (ß → ss, otros alfabetos) o JSON la escaparía (comillas, barras)."""
-	if palabra in _VOCABULARIO or "ss" in palabra or not palabra.isascii():
+	if palabra in _vocabulario() or "ss" in palabra or not palabra.isascii():
 		return None
 	if any(c in palabra for c in '"\\') or any(ord(c) < 32 for c in palabra):
 		return None

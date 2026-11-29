@@ -32,13 +32,13 @@ log = logging.getLogger(__name__)
 FORMATO_ARCHIVO = "zip"
 #: ``(formato, nombre)`` de cada opción de «Formato».
 FORMATOS = [
-	(FORMATO_ARCHIVO, _("Un archivo .zip para llevarlas a otro equipo")),
-	("md", _("Un archivo Markdown por sesión")),
-	("html", _("Una página web por sesión")),
-	("txt", _("Un archivo de texto por sesión")),
+	(FORMATO_ARCHIVO, N_("Un archivo .zip para llevarlas a otro equipo")),
+	("md", N_("Un archivo Markdown por sesión")),
+	("html", N_("Una página web por sesión")),
+	("txt", N_("Un archivo de texto por sesión")),
 ]
 
-AVISO_PRIVACIDAD = _(
+AVISO_PRIVACIDAD = N_(
 	"Lo exportado lleva todo lo que se dijo en esas sesiones: tus mensajes, las respuestas y, si lo marcas, "
 	"lo que hicieron las herramientas (órdenes, su salida y los cambios en archivos), donde a veces aparecen "
 	"contraseñas o claves. Guárdalo en un sitio seguro y no lo compartas. Ctrl+IA no lo sube a ningún sitio: "
@@ -106,7 +106,7 @@ class DialogoExportarSesiones(wx.Dialog):
 		raiz.Add(self.casilla_herramientas, 0, wx.ALL, 8)
 
 		_e, self.campo_formato = crear_campo(panel, _("&Formato:"), wx.Choice, sizer=raiz,
-			choices=[nombre for _f, nombre in FORMATOS],
+			choices=[_(nombre) for _f, nombre in FORMATOS],
 			ayuda=_("Cómo se guardan: todas en un archivo .zip, para importarlas en otro equipo, o cada sesión en su propio "
 				"archivo, para leerla sin Ctrl+IA. Los archivos sueltos no se pueden importar."))
 		self.campo_formato.SetSelection(0)
@@ -117,7 +117,7 @@ class DialogoExportarSesiones(wx.Dialog):
 				"existe, el archivo nuevo lleva un número. Solo hace falta con los formatos de archivos sueltos."))
 
 		_e, self.campo_aviso = crear_campo(panel, _("A&ntes de exportar:"), wx.TextCtrl, sizer=raiz,
-			value=AVISO_PRIVACIDAD, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_WORDWRAP,
+			value=_(AVISO_PRIVACIDAD), style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_WORDWRAP,
 			ayuda=_("Aviso sobre los datos privados que puede llevar el archivo."))
 		self.campo_aviso.SetMinSize(self.FromDIP(wx.Size(-1, 80)))
 

@@ -358,7 +358,8 @@ def preparar_consola() -> None:
 # ── Marcadores de formato ────────────────────────────────────────────────────
 
 _RE_LLAVES = re.compile(r"\{\{|\}\}|\{([^{}]*)\}")
-_RE_PORCENTAJE = re.compile(r"%%|%(\([^)]*\))?[#0\- +]*(?:\*|\d+)?(?:\.(?:\*|\d+))?[hlL]?([diouxXeEfFgGcrsa])")
+# Sin la bandera «espacio» de printf: «el 50 % del límite» no lleva ningún «% d» (nadie usa esa bandera en el código).
+_RE_PORCENTAJE = re.compile(r"%%|%(\([^)]*\))?[#0\-+]*(?:\*|\d+)?(?:\.(?:\*|\d+))?[hlL]?([diouxXeEfFgGcrsa])")
 
 
 def marcadores(texto: str) -> list[str]:

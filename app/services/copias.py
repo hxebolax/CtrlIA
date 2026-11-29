@@ -127,12 +127,13 @@ CLAUDE_SIN_ARCHIVOS = (
 	"*.lock", "daemon.status.json", "stats-cache.json", "*-cache.json", "plugins/plugin-directory-cache*.json",
 	".claude.json", ".claude.json.*", "backups/.claude.json*",
 )
+#: Lo que no va en la copia, para decirlo (estos textos se traducen al usarlos).
 CLAUDE_OMITIDO = [
-	"cachés, registros y telemetría (los reconstruye Claude Code)",
-	"sessions/, session-env/, shell-snapshots/ y daemon/ (solo valen mientras Claude Code se ejecuta)",
-	"scratch/ (archivos de trabajo temporales)",
-	"copias de los complementos de los catálogos (se vuelven a instalar; las listas de lo instalado sí van)",
-	".credentials.json, .claude.json y sus copias en backups/ (inicio de sesión y cuenta: vuelve a iniciar sesión)",
+	N_("cachés, registros y telemetría (los reconstruye Claude Code)"),
+	N_("sessions/, session-env/, shell-snapshots/ y daemon/ (solo valen mientras Claude Code se ejecuta)"),
+	N_("scratch/ (archivos de trabajo temporales)"),
+	N_("copias de los complementos de los catálogos (se vuelven a instalar; las listas de lo instalado sí van)"),
+	N_(".credentials.json, .claude.json y sus copias en backups/ (inicio de sesión y cuenta: vuelve a iniciar sesión)"),
 ]
 
 # ── Codex ────────────────────────────────
@@ -149,11 +150,11 @@ CODEX_SIN_ARCHIVOS = (
 	"app-server-control", "app-server-daemon", "tui-thread-reference-capabilities",
 )
 CODEX_OMITIDO = [
-	"auth.json y sus copias, testigos del servidor e identidad de la instalación (inicio de sesión: vuelve a iniciar sesión)",
-	"logs_*.sqlite, cache/, tmp/ y la lista de modelos (los reconstruye Codex)",
-	"packages/ y copias de complementos de catálogos (se vuelven a instalar)",
-	"archivos de control, bloqueos y seguros de aprovisionamiento (solo valen mientras Codex se ejecuta)",
-	"skills/.system (las habilidades que trae Codex)",
+	N_("auth.json y sus copias, testigos del servidor e identidad de la instalación (inicio de sesión: vuelve a iniciar sesión)"),
+	N_("logs_*.sqlite, cache/, tmp/ y la lista de modelos (los reconstruye Codex)"),
+	N_("packages/ y copias de complementos de catálogos (se vuelven a instalar)"),
+	N_("archivos de control, bloqueos y seguros de aprovisionamiento (solo valen mientras Codex se ejecuta)"),
+	N_("skills/.system (las habilidades que trae Codex)"),
 ]
 #: Una carpeta reubicada puede ser la carpeta personal entera: una base SQLite cualquiera no es de Codex.
 _RE_BASE_CODEX = re.compile(r"(?:state|thread_history|memories|goals|queue)_[0-9]+\.sqlite")
@@ -165,8 +166,13 @@ GEMINI_ARCHIVOS = ("GEMINI.md", "AGENTS.md", "settings.json")
 ANTIGRAVITY_CARPETAS = ("antigravity", "antigravity-cli", "antigravity-ide")
 ANTIGRAVITY_CONTENIDO = ("conversations", "brain", "knowledge", "annotations", "implicit", "code_tracker", "skills")
 ANTIGRAVITY_ARCHIVOS = ("conversation_summaries.db", "agyhub_summaries_proto.pb", "jetbox_summaries_proto.pb", "settings.json")
-GEMINI_OMITIDO = ["oauth_creds.json, google_accounts.json y mcp-oauth-tokens (inicio de sesión: vuelve a iniciar sesión)",
-	"mcp_config.json (puede llevar claves de servidores MCP)", "registros, binarios y el perfil de navegador de Antigravity"]
+GEMINI_OMITIDO = [N_("oauth_creds.json, google_accounts.json y mcp-oauth-tokens (inicio de sesión: vuelve a iniciar sesión)"),
+	N_("mcp_config.json (puede llevar claves de servidores MCP)"), N_("registros, binarios y el perfil de navegador de Antigravity")]
+
+
+def _traducidos(textos: Iterable[str]) -> list[str]:
+	"""Los textos marcados con ``N_``, en el idioma de la interfaz."""
+	return [_(texto) for texto in textos]
 
 Colector = Callable[[], "Inventario"]
 Cancelado = Callable[[], bool]
@@ -238,10 +244,11 @@ class ErrorFrase(ValueError):
 	"""Copia cifrada sin frase («falta»), con la frase mal («mal») o dudosa («mal_o_danada»)."""
 
 
+#: Texto para cada código de ``ErrorFrase`` (se traduce al mostrarlo, con ``_()``).
 PROBLEMAS_FRASE = {
-	"falta": "Va cifrada: hace falta su frase.",
-	"mal": "La frase no es correcta.",
-	"mal_o_danada": "La frase no es correcta, o la copia está dañada.",
+	"falta": N_("Va cifrada: hace falta su frase."),
+	"mal": N_("La frase no es correcta."),
+	"mal_o_danada": N_("La frase no es correcta, o la copia está dañada."),
 }
 
 
@@ -315,13 +322,13 @@ def recorrer(raiz: Path, zona: str, *, excluir_carpetas: Iterable[str] = (), exc
 	if _es_enlace(raiz):
 		lectura = raiz.resolve()
 		if inventario is not None:
-			inventario.notas.append(f"{raiz} es un enlace a {lectura}: se copia de allí.")
+			inventario.notas.append(_("{ruta} es un enlace a {destino}: se copia de allí.").format(ruta=raiz, destino=lectura))
 	# Las carpetas de proyectos de Claude llevan rutas enteras en el nombre y pueden pasar de 260 caracteres.
 	lectura = historial_claude._ruta_larga(Path(os.path.abspath(lectura)))
 
 	def ilegible(error: OSError) -> None:
 		if inventario is not None:
-			inventario.fallos.append(f"No se pudo leer {error.filename}: {error.strerror or error}")
+			inventario.fallos.append(_("No se pudo leer {ruta}: {error}").format(ruta=error.filename, error=error.strerror or error))
 
 	for actual, carpetas, archivos in os.walk(lectura, onerror=ilegible):
 		aqui = Path(actual)
@@ -334,7 +341,7 @@ def recorrer(raiz: Path, zona: str, *, excluir_carpetas: Iterable[str] = (), exc
 				continue
 			if _es_enlace(aqui / nombre):
 				if inventario is not None:
-					inventario.notas.append(f"No se sigue un enlace: {zona}/{relativa}")
+					inventario.notas.append(_("No se sigue un enlace: {ruta}").format(ruta=f"{zona}/{relativa}"))
 				continue
 			seguir.append(nombre)
 		carpetas[:] = seguir
@@ -347,7 +354,7 @@ def recorrer(raiz: Path, zona: str, *, excluir_carpetas: Iterable[str] = (), exc
 			ruta = aqui / nombre
 			if _es_enlace(ruta):
 				if inventario is not None:
-					inventario.notas.append(f"No se sigue un enlace: {zona}/{relativa}")
+					inventario.notas.append(_("No se sigue un enlace: {ruta}").format(ruta=f"{zona}/{relativa}"))
 				continue
 			if sqlite and nombre.endswith(_ANEXOS_SQLITE):
 				base = nombre[: nombre.rindex("-")]
@@ -395,7 +402,7 @@ def inventario_ctrlia() -> Inventario:
 	"""Datos de Ctrl+IA: sesiones, grupos, ocultas, ajustes, skills y chats conservados."""
 	raiz = ruta_datos()
 	inventario = Inventario("ctrlia", NOMBRE_APLICACION, version=APP_VERSION)
-	inventario.zonas.append(Zona(ZONA_CTRLIA, str(raiz), "Sesiones, grupos, ajustes, skills y chats conservados de Ctrl+IA"))
+	inventario.zonas.append(Zona(ZONA_CTRLIA, str(raiz), _("Sesiones, grupos, ajustes, skills y chats conservados de Ctrl+IA")))
 	for carpeta in CTRLIA_CARPETAS:
 		inventario.elementos += recorrer(raiz / carpeta, f"{ZONA_CTRLIA}/{carpeta}", excluir_archivos=(
 			"*.log", ARCHIVO_ESTADO, ARCHIVO_FRASE + "*", "*.bak"), inventario=inventario)
@@ -404,9 +411,10 @@ def inventario_ctrlia() -> Inventario:
 		prefijo = f"{ZONA_CTRLIA}/conservadas/claude/"
 		inventario.elementos = [e for e in inventario.elementos
 			if not (e.nombre.startswith(prefijo) and e.nombre[len(prefijo):].split("/", 1)[0] in repetidas)]
-		inventario.omitido.append(f"{len(repetidas)} chats conservados cuyo original también va en la copia")
-	inventario.omitido += ["registros, caché y temporales (se regeneran)",
-		"la frase protegida de las copias programadas (solo vale en este equipo)"]
+		inventario.omitido.append(ngettext("{n} chat conservado cuyo original también va en la copia",
+			"{n} chats conservados cuyo original también va en la copia", len(repetidas)).format(n=len(repetidas)))
+	inventario.omitido += [_("registros, caché y temporales (se regeneran)"),
+		_("la frase protegida de las copias programadas (solo vale en este equipo)")]
 	return inventario
 
 
@@ -415,17 +423,18 @@ def inventario_claude() -> Inventario:
 	inventario = Inventario("claude", "Claude Code")
 	casa = historial_claude.raiz_claude()
 	if casa.is_dir():
-		inventario.zonas.append(Zona("claude/casa", str(casa), "Conversaciones, memoria, instrucciones, ajustes y habilidades"))
+		inventario.zonas.append(Zona("claude/casa", str(casa), _("Conversaciones, memoria, instrucciones, ajustes y habilidades")))
 		inventario.elementos += recorrer(casa, "claude/casa", excluir_carpetas=CLAUDE_SIN_CARPETAS,
 			excluir_archivos=CLAUDE_SIN_ARCHIVOS, inventario=inventario)
-		inventario.omitido += CLAUDE_OMITIDO
+		inventario.omitido += _traducidos(CLAUDE_OMITIDO)
 	else:
-		inventario.notas.append(f"No hay carpeta de Claude Code en {casa}.")
+		inventario.notas.append(_("No hay carpeta de Claude Code en {ruta}.").format(ruta=casa))
 	# Pueden existir a la vez la de la instalación normal y la de la Microsoft Store: cada una con su zona.
 	for tipo, carpetas in (("escritorio", historial_claude.carpetas_escritorio()), ("cowork", historial_claude.carpetas_cowork())):
 		for numero, carpeta in enumerate(carpetas):
 			zona = f"claude/{tipo}-{numero}"
-			inventario.zonas.append(Zona(zona, str(carpeta), f"Sesiones de la app de Claude ({tipo})"))
+			# Traductores: {tipo} es «escritorio» o «cowork», tal cual.
+			inventario.zonas.append(Zona(zona, str(carpeta), _("Sesiones de la app de Claude ({tipo})").format(tipo=tipo)))
 			inventario.elementos += recorrer(Path(carpeta), zona, excluir_archivos=("*.lock",), inventario=inventario)
 	return inventario
 
@@ -450,7 +459,8 @@ def _sqlite_codex(casa: Path, inventario: Inventario) -> Path | None:
 	except FileNotFoundError:
 		ajustes = {}
 	except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
-		inventario.fallos.append(f"No se pudo leer {configuracion} ({error}): puede que falten bases de datos de Codex.")
+		inventario.fallos.append(_("No se pudo leer {ruta} ({error}): puede que falten bases de datos de Codex.").format(
+			ruta=configuracion, error=error))
 		return None
 	if "sqlite_home" in ajustes:
 		valor, base = ajustes["sqlite_home"], casa
@@ -460,7 +470,7 @@ def _sqlite_codex(casa: Path, inventario: Inventario) -> Path | None:
 			return None
 		base = Path.cwd()  # auditoria: ignorar getcwd - la documentación de Codex define así las rutas relativas de esa variable
 	if not isinstance(valor, str) or not valor or "\x00" in valor:
-		inventario.fallos.append("El ajuste sqlite_home de Codex no es una carpeta válida.")
+		inventario.fallos.append(_("El ajuste sqlite_home de Codex no es una carpeta válida."))
 		return None
 	ruta = Path(valor).expanduser()
 	return ruta if ruta.is_absolute() else base / ruta
@@ -479,17 +489,17 @@ def inventario_codex() -> Inventario:
 	casa = historial_codex.carpeta_codex()
 	if casa.is_dir():
 		inventario.version = _version_codex(casa)
-		inventario.zonas.append(Zona("codex/casa", str(casa), "Conversaciones, memorias, reglas, habilidades y ajustes"))
+		inventario.zonas.append(Zona("codex/casa", str(casa), _("Conversaciones, memorias, reglas, habilidades y ajustes")))
 		inventario.elementos += recorrer(casa, "codex/casa", excluir_carpetas=CODEX_SIN_CARPETAS,
 			excluir_archivos=CODEX_SIN_ARCHIVOS, inventario=inventario)
-		inventario.omitido += CODEX_OMITIDO
+		inventario.omitido += _traducidos(CODEX_OMITIDO)
 	else:
-		inventario.notas.append(f"No hay carpeta de Codex en {casa}.")
+		inventario.notas.append(_("No hay carpeta de Codex en {ruta}.").format(ruta=casa))
 	sqlite_casa = _sqlite_codex(casa, inventario)
 	vistos = {_misma(e.origen) for e in inventario.elementos}
 	if sqlite_casa is not None and _misma(sqlite_casa) != _misma(casa) and sqlite_casa.is_dir():
 		# Solo la parte de arriba y con nombres de Codex: un «sqlite_home = ~» no debe llevarse las bases de un navegador.
-		inventario.zonas.append(Zona("codex/sqlite", str(sqlite_casa), "Bases de datos de Codex en otra carpeta"))
+		inventario.zonas.append(Zona("codex/sqlite", str(sqlite_casa), _("Bases de datos de Codex en otra carpeta")))
 		for elemento in recorrer(sqlite_casa, "codex/sqlite", excluir_carpetas=("*",), excluir_archivos=CODEX_SIN_ARCHIVOS,
 				inventario=inventario):
 			if _RE_BASE_CODEX.fullmatch(elemento.origen.name) and _misma(elemento.origen) not in vistos:
@@ -497,7 +507,7 @@ def inventario_codex() -> Inventario:
 				vistos.add(_misma(elemento.origen))
 	compartidas = carpeta_skills_compartidas()
 	if compartidas.is_dir():
-		inventario.zonas.append(Zona("codex/skills", str(compartidas), "Tus habilidades compartidas entre agentes"))
+		inventario.zonas.append(Zona("codex/skills", str(compartidas), _("Tus habilidades compartidas entre agentes")))
 		for elemento in recorrer(compartidas, "codex/skills", inventario=inventario):
 			if _misma(elemento.origen) not in vistos:
 				inventario.elementos.append(elemento)
@@ -510,14 +520,14 @@ def inventario_gemini() -> Inventario:
 	inventario = Inventario("gemini", "Gemini CLI")
 	casa = raiz_gemini()
 	if not casa.is_dir():
-		inventario.notas.append(f"No hay carpeta de Gemini en {casa}.")
+		inventario.notas.append(_("No hay carpeta de Gemini en {ruta}.").format(ruta=casa))
 		return inventario
-	inventario.zonas.append(Zona("gemini/casa", str(casa), "Chats, comandos, memoria y ajustes de Gemini CLI"))
+	inventario.zonas.append(Zona("gemini/casa", str(casa), _("Chats, comandos, memoria y ajustes de Gemini CLI")))
 	for carpeta in GEMINI_CARPETAS:
 		inventario.elementos += recorrer(casa / carpeta, f"gemini/casa/{carpeta}", inventario=inventario)
 	for archivo in GEMINI_ARCHIVOS:
 		inventario.elementos += _un_archivo(casa / archivo, f"gemini/casa/{archivo}")
-	inventario.omitido += GEMINI_OMITIDO
+	inventario.omitido += _traducidos(GEMINI_OMITIDO)
 	return inventario
 
 
@@ -530,14 +540,15 @@ def inventario_antigravity() -> Inventario:
 		if not raiz.is_dir():
 			continue
 		zona = f"antigravity/{carpeta}"
-		inventario.zonas.append(Zona(zona, str(raiz), "Conversaciones y resúmenes de Antigravity"))
+		inventario.zonas.append(Zona(zona, str(raiz), _("Conversaciones y resúmenes de Antigravity")))
 		for parte in ANTIGRAVITY_CONTENIDO:
 			inventario.elementos += recorrer(raiz / parte, f"{zona}/{parte}", inventario=inventario)
 		for archivo in ANTIGRAVITY_ARCHIVOS:
 			inventario.elementos += _un_archivo(raiz / archivo, f"{zona}/{archivo}")
 	if inventario.zonas:
-		inventario.omitido += GEMINI_OMITIDO
-		inventario.notas.append("Los mensajes de Antigravity van en formato propio: se guardan, pero no se pueden restaurar como sesiones.")
+		inventario.omitido += _traducidos(GEMINI_OMITIDO)
+		inventario.notas.append(_("Los mensajes de Antigravity van en formato propio: se guardan, pero no se pueden restaurar "
+			"como sesiones."))
 	return inventario
 
 
@@ -598,12 +609,12 @@ def problema_destino(destino: Path, inventarios: Sequence[Inventario]) -> str | 
 	"""Por qué una carpeta no vale para la copia: dentro de lo que se copia, se copiaría a sí misma."""
 	destino = Path(destino)
 	if not destino.is_dir():
-		return f"{destino} no es una carpeta."
+		return _("{ruta} no es una carpeta.").format(ruta=destino)
 	for inventario in inventarios:
 		for zona in inventario.zonas:
 			if zona.raiz and _dentro(destino, Path(zona.raiz)):
-				return (f"{destino} está dentro de {zona.raiz}, que entra en la copia. "
-					"Elige una carpeta fuera, mejor en otro disco.")
+				return _("{ruta} está dentro de {carpeta}, que entra en la copia. "
+					"Elige una carpeta fuera, mejor en otro disco.").format(ruta=destino, carpeta=zona.raiz)
 	return None
 
 
@@ -628,7 +639,7 @@ def mismo_disco_que_casa(destino: Path) -> bool:
 
 def _cancelada(cancelado: Cancelado | None) -> None:
 	if cancelado is not None and cancelado():
-		raise InterruptedError("Copia de seguridad cancelada.")
+		raise InterruptedError(_("Copia de seguridad cancelada."))
 
 
 def _volcar(entrada: Any, salida: Any, suma: Any, cancelado: Cancelado | None = None) -> int:
@@ -687,7 +698,8 @@ def _instantanea_sqlite(origen: Path, carpeta: Path, cancelado: Cancelado | None
 			fuente.backup(copia, pages=256, progress=paso)
 			resultado = copia.execute("PRAGMA quick_check").fetchone()
 			if not resultado or resultado[0] != "ok":
-				raise sqlite3.DatabaseError(f"la copia no pasó la comprobación ({resultado and resultado[0]})")
+				raise sqlite3.DatabaseError(_("la copia no pasó la comprobación ({resultado})").format(
+					resultado=resultado and resultado[0]))
 		finally:
 			copia.close()
 	finally:
@@ -704,7 +716,8 @@ def _anadir(archivo: zipfile.ZipFile, inventario: Inventario, elemento: Elemento
 			try:
 				copia = _instantanea_sqlite(origen, carpeta, cancelado)
 			except sqlite3.Error as error:
-				resultado.fallos.append(f"{elemento.nombre}: no se pudo copiar la base de datos ({error})")
+				resultado.fallos.append(_("{nombre}: no se pudo copiar la base de datos ({error})").format(
+					nombre=elemento.nombre, error=error))
 				return None
 		leer = copia or origen
 		try:
@@ -739,17 +752,18 @@ def _anadir(archivo: zipfile.ZipFile, inventario: Inventario, elemento: Elemento
 	except ErrorOrigen as error:
 		if error.errno == 2 and elemento.nombre not in resultado.inservibles:
 			resultado.desaparecidos.append(elemento.nombre)
-			resultado.fallos.append(f"{elemento.nombre}: se borró antes de poder copiarlo")
+			resultado.fallos.append(_("{nombre}: se borró antes de poder copiarlo").format(nombre=elemento.nombre))
 		else:
 			resultado.fallos.append(f"{elemento.nombre}: {error.strerror or error}")
 		return None
 	except FileNotFoundError:
 		# Desapareció entre listarlo y leerlo: justo la pérdida que una copia quiere evitar, y se dice.
 		resultado.desaparecidos.append(elemento.nombre)
-		resultado.fallos.append(f"{elemento.nombre}: se borró antes de poder copiarlo")
+		resultado.fallos.append(_("{nombre}: se borró antes de poder copiarlo").format(nombre=elemento.nombre))
 		return None
 	except UnicodeError as error:
-		resultado.fallos.append(f"{elemento.nombre!r}: nombre de archivo no válido ({error})")
+		resultado.fallos.append(_("{nombre}: nombre de archivo no válido ({error})").format(nombre=repr(elemento.nombre),
+			error=error))
 		return None
 	finally:
 		if copia is not None:
@@ -769,8 +783,8 @@ def _manifiesto(inventarios: Sequence[Inventario], archivos: list[dict[str, Any]
 		"creada": empezada.isoformat(timespec="seconds"),
 		"terminada": datetime.now(UTC).isoformat(timespec="seconds"),
 		"equipo": equipo, "completa": not resultado.fallos, "cifrada": cifrada,
-		"coherencia": "Cada base de datos es una copia coherente de sí misma. Los archivos se copiaron uno tras otro con los "
-			"programas quizá en marcha, así que la copia entera no es un solo instante.",
+		"coherencia": _("Cada base de datos es una copia coherente de sí misma. Los archivos se copiaron uno tras otro con los "
+			"programas quizá en marcha, así que la copia entera no es un solo instante."),
 		"agentes": [{
 			"id": i.agente, "etiqueta": i.etiqueta, "version": i.version,
 			"zonas": [{"nombre": z.nombre, "raiz": z.raiz, "descripcion": z.descripcion} for z in i.zonas],
@@ -786,7 +800,7 @@ def _pyzipper() -> Any:
 	try:
 		import pyzipper
 	except ImportError as error:
-		raise ValueError("Falta el componente de cifrado (pyzipper): esta copia no se puede cifrar ni descifrar.") from error
+		raise ValueError(_("Falta el componente de cifrado (pyzipper): esta copia no se puede cifrar ni descifrar.")) from error
 	return pyzipper
 
 
@@ -828,7 +842,7 @@ def _descifrar(ruta: Path, frase: str | None, salida: Any, cancelado: Cancelado 
 		# Falló el HMAC final: llega hasta aquí 1 de cada 65.536 frases malas, y también el daño.
 		if "hmac" in str(error).lower():
 			raise ErrorFrase("mal_o_danada") from error
-		raise ValueError(f"La copia cifrada está dañada: {error}") from error
+		raise ValueError(_("La copia cifrada está dañada: {error}").format(error=error)) from error
 	return suma.hexdigest()
 
 
@@ -886,9 +900,10 @@ def _publicar(parcial: Path, final: Path, resultado: ResultadoCopia | None = Non
 			# La copia ya está en su sitio: un antivirus o una nube con el temporal abierto no debe deshacerlo.
 			log.debug("No se pudo borrar %s", parcial, exc_info=True)
 			if resultado is not None:
-				resultado.notas.append(f"{parcial.name} no se ha podido borrar: es una copia repetida y se puede eliminar.")
+				resultado.notas.append(_("{nombre} no se ha podido borrar: es una copia repetida y se puede eliminar.").format(
+					nombre=parcial.name))
 		return destino
-	raise OSError(f"No hay un nombre libre para la copia en {final.parent}.")
+	raise OSError(_("No hay un nombre libre para la copia en {carpeta}.").format(carpeta=final.parent))
 
 
 def crear(destino: Path, *, colectores: Sequence[Colector] | None = None, progreso: Progreso | None = None,
@@ -910,15 +925,18 @@ def crear(destino: Path, *, colectores: Sequence[Colector] | None = None, progre
 			inventarios.append(colector())
 		except Exception as error:  # noqa: BLE001 - un agente no debe impedir copiar los demás
 			log.warning("No se pudieron listar los archivos de %s", colector, exc_info=True)
-			resultado.fallos.append(f"No se pudieron listar los archivos de {getattr(colector, '__name__', 'un agente')}: {error}")
+			resultado.fallos.append(_("No se pudieron listar los archivos de {agente}: {error}").format(
+				agente=getattr(colector, "__name__", _("un agente")), error=error))
 	for inventario in inventarios:
 		resultado.fallos.extend(f"{inventario.etiqueta}: {fallo}" for fallo in inventario.fallos)
 	problema = problema_destino(destino, inventarios)
 	if problema:
 		raise ValueError(problema)
 	if not any(i.elementos for i in inventarios):
-		motivo = f" ({resultado.fallos[0]})" if resultado.fallos else ""
-		raise ValueError(f"No hay nada que copiar: no se han encontrado archivos de los agentes ni de Ctrl+IA{motivo}.")
+		if resultado.fallos:
+			raise ValueError(_("No hay nada que copiar: no se han encontrado archivos de los agentes ni de Ctrl+IA "
+				"({motivo}).").format(motivo=resultado.fallos[0]))
+		raise ValueError(_("No hay nada que copiar: no se han encontrado archivos de los agentes ni de Ctrl+IA."))
 	equipo = identidad_equipo()
 	ahora = ahora or datetime.now()
 	final = destino / (nombre or nombre_de_archivo(equipo["nombre"], ahora))
@@ -951,13 +969,14 @@ def crear(destino: Path, *, colectores: Sequence[Colector] | None = None, progre
 				os.fsync(sincronizar.fileno())
 			comprobacion = comprobar(parcial, cancelado)
 			if not comprobacion.correcta:
-				raise OSError("La copia no pasó la comprobación: " + "; ".join(comprobacion.problemas[:3]))
+				raise OSError(_("La copia no pasó la comprobación: {problemas}").format(
+					problemas="; ".join(comprobacion.problemas[:3])))
 			if frase:
 				escrito = _cifrar(parcial, parcial_destino, frase, cancelado)
 				with open(parcial_destino, "rb+") as sincronizar:
 					os.fsync(sincronizar.fileno())
 				if _descifrar(parcial_destino, frase, None, cancelado) != escrito:
-					raise OSError("La copia cifrada no se ha podido releer igual.")
+					raise OSError(_("La copia cifrada no se ha podido releer igual."))
 			final = _publicar(parcial_destino, final, resultado)
 	except BaseException:
 		parcial_destino.unlink(missing_ok=True)
@@ -970,8 +989,8 @@ def crear(destino: Path, *, colectores: Sequence[Colector] | None = None, progre
 	resultado.completa = not resultado.fallos
 	resultado.cifrada = bool(frase)
 	if mismo_disco_que_casa(destino):
-		resultado.notas.append("Esta copia está en el mismo disco que tus datos: no sobreviviría a perder el equipo. "
-			"Llévala a otro disco o a una carpeta en la nube.")
+		resultado.notas.append(_("Esta copia está en el mismo disco que tus datos: no sobreviviría a perder el equipo. "
+			"Llévala a otro disco o a una carpeta en la nube."))
 	if progreso is not None:
 		progreso(total, total, "")
 	log.info("Copia de seguridad en %s: %s archivos, %s bytes, %s fallos", final, resultado.archivos, resultado.bytes, len(resultado.fallos))
@@ -992,7 +1011,7 @@ def leer_manifiesto(ruta: Path, frase: str | None = None) -> dict[str, Any]:
 	with abierta(ruta, frase) as llana, zipfile.ZipFile(llana) as archivo:
 		manifiesto = json.loads(archivo.read(MANIFIESTO).decode("utf-8"))
 	if not isinstance(manifiesto, dict) or manifiesto.get("formato") != FORMATO:
-		raise ValueError(f"{Path(ruta).name} no es una copia de Ctrl+IA.")
+		raise ValueError(_("{nombre} no es una copia de Ctrl+IA.").format(nombre=Path(ruta).name))
 	return manifiesto
 
 
@@ -1011,9 +1030,10 @@ def comprobar(ruta: Path, cancelado: Cancelado | None = None, frase: str | None 
 	except InterruptedError:
 		raise
 	except ErrorFrase as error:
-		comprobacion = Comprobacion(False, pide_frase=True, problemas=[PROBLEMAS_FRASE.get(str(error), str(error))])
+		problema = PROBLEMAS_FRASE.get(str(error))
+		comprobacion = Comprobacion(False, pide_frase=True, problemas=[_(problema) if problema else str(error)])
 	except (OSError, zipfile.BadZipFile, zlib.error, ValueError, EOFError) as error:
-		comprobacion = Comprobacion(False, problemas=[f"No se ha podido leer: {error}"])
+		comprobacion = Comprobacion(False, problemas=[_("No se ha podido leer: {error}").format(error=error)])
 	comprobacion.cifrada = True
 	return comprobacion
 
@@ -1024,34 +1044,35 @@ def _comprobar_llana(ruta: Path, cancelado: Cancelado | None = None) -> Comproba
 		with zipfile.ZipFile(ruta) as archivo:
 			try:
 				if archivo.getinfo(MANIFIESTO).file_size > MAX_MANIFIESTO:
-					comprobacion.problemas.append("Su manifiesto es demasiado grande: no es una copia de Ctrl+IA.")
+					comprobacion.problemas.append(_("Su manifiesto es demasiado grande: no es una copia de Ctrl+IA."))
 					return comprobacion
 				manifiesto = json.loads(archivo.read(MANIFIESTO).decode("utf-8"))
 			except KeyError:
-				comprobacion.problemas.append("No tiene manifiesto: no es una copia de Ctrl+IA.")
+				comprobacion.problemas.append(_("No tiene manifiesto: no es una copia de Ctrl+IA."))
 				return comprobacion
 			if (not isinstance(manifiesto, dict) or manifiesto.get("formato") != FORMATO
 					or not isinstance(manifiesto.get("archivos", []), list)):
-				comprobacion.problemas.append("No es una copia de Ctrl+IA.")
+				comprobacion.problemas.append(_("No es una copia de Ctrl+IA."))
 				return comprobacion
 			comprobacion.manifiesto = manifiesto
 			if int(manifiesto.get("version", 0)) > VERSION_FORMATO:
-				comprobacion.problemas.append("La hizo una versión posterior de Ctrl+IA.")
+				comprobacion.problemas.append(_("La hizo una versión posterior de Ctrl+IA."))
 				return comprobacion
 			nombres = set(archivo.namelist())
 			listados = {n for n in manifiesto.get("inservibles") or [] if isinstance(n, str)}
 			for entrada in manifiesto.get("archivos", []):
 				_cancelada(cancelado)
 				if not isinstance(entrada, dict) or not isinstance(entrada.get("ruta"), str):
-					comprobacion.problemas.append("Su manifiesto tiene una entrada que no es un archivo.")
+					comprobacion.problemas.append(_("Su manifiesto tiene una entrada que no es un archivo."))
 					continue
 				nombre = entrada["ruta"]
 				listados.add(nombre)
 				if not nombre_seguro(nombre):
-					comprobacion.problemas.append(f"Nombre peligroso en la copia: {nombre}")
+					comprobacion.problemas.append(_("Nombre peligroso en la copia: {nombre}").format(nombre=nombre))
 					continue
 				if nombre not in nombres:
-					comprobacion.problemas.append(f"Falta: {nombre}")
+					# Traductores: falta este archivo en la copia.
+					comprobacion.problemas.append(_("Falta: {nombre}").format(nombre=nombre))
 					continue
 				suma = hashlib.sha256()
 				tamano = 0
@@ -1061,16 +1082,17 @@ def _comprobar_llana(ruta: Path, cancelado: Cancelado | None = None) -> Comproba
 						tamano += len(trozo)
 						_cancelada(cancelado)
 				if tamano != entrada.get("tamano") or suma.hexdigest() != entrada.get("sha256"):
-					comprobacion.problemas.append(f"Dañado: {nombre}")
+					# Traductores: este archivo de la copia está dañado.
+					comprobacion.problemas.append(_("Dañado: {nombre}").format(nombre=nombre))
 					continue
 				comprobacion.archivos += 1
 			for nombre in sorted(nombres - listados - {MANIFIESTO})[:20]:
-				comprobacion.problemas.append(f"No está en el manifiesto: {nombre}")
+				comprobacion.problemas.append(_("No está en el manifiesto: {nombre}").format(nombre=nombre))
 	except InterruptedError:
 		raise  # una cancelación, no un daño (también es un OSError)
 	except (OSError, zipfile.BadZipFile, zlib.error, ValueError, TypeError, EOFError, RuntimeError, NotImplementedError) as error:
 		# zlib.error: datos comprimidos dañados. RuntimeError: una entrada cifrada. NotImplementedError: compresión desconocida.
-		comprobacion.problemas.append(f"No se ha podido leer: {error}")
+		comprobacion.problemas.append(_("No se ha podido leer: {error}").format(error=error))
 		return comprobacion
 	comprobacion.correcta = not comprobacion.problemas
 	return comprobacion
@@ -1078,22 +1100,21 @@ def _comprobar_llana(ruta: Path, cancelado: Cancelado | None = None) -> Comproba
 
 # ── Textos ───────────────────────────────────────────────────────────────────
 
-def _plural(cuantos: int, singular: str, plural: str) -> str:
-	return f"{cuantos} {singular if cuantos == 1 else plural}"
-
-
 def resumen(resultado: ResultadoCopia) -> str:
 	"""Lo que se dice al acabar una copia."""
-	texto = (f"Copiados {_plural(resultado.archivos, 'archivo', 'archivos')} ({tamano_legible(resultado.bytes)}, "
-		f"{tamano_legible(resultado.bytes_archivo)} comprimidos) de {', '.join(resultado.agentes) or 'nada'} en "
-		f"{resultado.ruta.name if resultado.ruta else '?'}.")
+	# Traductores: {agentes} es la lista de agentes copiados («Ctrl+IA, Claude Code») y {archivo}, el nombre de la copia.
+	texto = ngettext("Copiados {n} archivo ({tamano}, {comprimido} comprimidos) de {agentes} en {archivo}.",
+		"Copiados {n} archivos ({tamano}, {comprimido} comprimidos) de {agentes} en {archivo}.", resultado.archivos).format(
+			n=resultado.archivos, tamano=tamano_legible(resultado.bytes), comprimido=tamano_legible(resultado.bytes_archivo),
+			agentes=", ".join(resultado.agentes) or _("nada"), archivo=resultado.ruta.name if resultado.ruta else "?")
 	if resultado.fallos:
-		texto += (f" No se {'ha' if len(resultado.fallos) == 1 else 'han'} podido copiar "
-			f"{_plural(len(resultado.fallos), 'elemento', 'elementos')}: la copia está incompleta y su manifiesto dice cuáles.")
+		fallos = len(resultado.fallos)
+		texto += " " + ngettext("No se ha podido copiar {n} elemento: la copia está incompleta y su manifiesto dice cuáles.",
+			"No se han podido copiar {n} elementos: la copia está incompleta y su manifiesto dice cuáles.", fallos).format(n=fallos)
 	if resultado.cifrada:
-		texto += " Va cifrada con tu frase. Sin ella no se puede abrir: guárdala bien."
+		texto += " " + _("Va cifrada con tu frase. Sin ella no se puede abrir: guárdala bien.")
 	else:
-		texto += " No va cifrada y lleva tus conversaciones: guárdala en un sitio privado."
+		texto += " " + _("No va cifrada y lleva tus conversaciones: guárdala en un sitio privado.")
 	for nota in resultado.notas:
 		texto += " " + nota
 	return texto
@@ -1104,20 +1125,27 @@ def texto_comprobacion(ruta: Path, comprobacion: Comprobacion) -> str:
 	nombre = Path(ruta).name
 	manifiesto = comprobacion.manifiesto or {}
 	if comprobacion.correcta:
-		equipo = (manifiesto.get("equipo") or {}).get("nombre", "un equipo desconocido")
-		texto = f"{nombre} está entera: coinciden sus {_plural(comprobacion.archivos, 'archivo', 'archivos')}. La hizo {equipo}"
+		equipo = (manifiesto.get("equipo") or {}).get("nombre", _("un equipo desconocido"))
+		texto = ngettext("{nombre} está entera: coinciden sus {n} archivo.", "{nombre} está entera: coinciden sus {n} archivos.",
+			comprobacion.archivos).format(nombre=nombre, n=comprobacion.archivos)
 		momento = _instante(manifiesto.get("creada"))
-		texto += f" el {momento.astimezone():%d/%m/%Y a las %H:%M}." if momento else "."
+		if momento:
+			local = momento.astimezone()
+			texto += " " + _("La hizo {equipo} el {fecha} a las {hora}.").format(equipo=equipo, fecha=f"{local:%d/%m/%Y}",
+				hora=f"{local:%H:%M}")
+		else:
+			texto += " " + _("La hizo {equipo}.").format(equipo=equipo)
 		if comprobacion.cifrada:
-			texto += " Va cifrada."
+			texto += " " + _("Va cifrada.")
 		if manifiesto.get("completa") is False:
-			fallos = manifiesto.get("fallos") or []
-			texto += f" Está incompleta: al hacerla no se pudieron copiar {_plural(len(fallos), 'elemento', 'elementos')}."
+			fallos = len(manifiesto.get("fallos") or [])
+			texto += " " + ngettext("Está incompleta: al hacerla no se pudo copiar {n} elemento.",
+				"Está incompleta: al hacerla no se pudieron copiar {n} elementos.", fallos).format(n=fallos)
 		return texto
 	vistos = comprobacion.problemas[:10]
 	mas = len(comprobacion.problemas) - len(vistos)
-	texto = f"{nombre} tiene problemas:\n" + "\n".join(vistos)
-	return texto + f"\n... y {mas} más." if mas > 0 else texto
+	texto = _("{nombre} tiene problemas:").format(nombre=nombre) + "\n" + "\n".join(vistos)
+	return texto + "\n" + _("... y {n} más.").format(n=mas) if mas > 0 else texto
 
 
 def texto_ultima_copia(estado: dict[str, Any] | None = None) -> str:
@@ -1125,12 +1153,13 @@ def texto_ultima_copia(estado: dict[str, Any] | None = None) -> str:
 	estado = cargar_estado() if estado is None else estado
 	momento = _instante(estado.get("ultima_fecha"))
 	if momento is None:
-		return "Todavía no se ha hecho ninguna copia aquí."
-	texto = (f"Última copia: {momento.astimezone():%d/%m/%Y a las %H:%M}, {tamano_legible(int(estado.get('ultima_bytes') or 0))}, "
-		f"en {estado.get('carpeta', '?')}")
+		return _("Todavía no se ha hecho ninguna copia aquí.")
+	local = momento.astimezone()
+	datos = {"fecha": f"{local:%d/%m/%Y}", "hora": f"{local:%H:%M}", "tamano": tamano_legible(int(estado.get("ultima_bytes") or 0)),
+		"carpeta": estado.get("carpeta", "?")}
 	if estado.get("ultima_completa") is False:
-		texto += " (incompleta)"
-	return texto + "."
+		return _("Última copia: {fecha} a las {hora}, {tamano}, en {carpeta} (incompleta).").format(**datos)
+	return _("Última copia: {fecha} a las {hora}, {tamano}, en {carpeta}.").format(**datos)
 
 
 # ── Lo que se recuerda ───────────────────────────────────────────────────────
@@ -1191,7 +1220,8 @@ def registrar(resultado: ResultadoCopia) -> None:
 # ── Copias programadas ─────────────────────────────────────────
 
 FRECUENCIAS = ("no", "diaria", "semanal")
-NOMBRES_FRECUENCIA = {"no": "No hacer copias programadas", "diaria": "Cada día", "semanal": "Cada semana"}
+#: Se traducen al mostrarlos, con ``_()``.
+NOMBRES_FRECUENCIA = {"no": N_("No hacer copias programadas"), "diaria": N_("Cada día"), "semanal": N_("Cada semana")}
 _PERIODOS = {"diaria": 24 * 3600, "semanal": 7 * 24 * 3600}
 CONSERVAR_DE_FABRICA = 5
 MAX_CONSERVAR = 100
@@ -1304,8 +1334,12 @@ def texto_fallo(estado: dict[str, Any] | None = None) -> str:
 	if not isinstance(fallo, dict):
 		return ""
 	momento = _instante(fallo.get("fecha"))
-	cuando = f" el {momento.astimezone():%d/%m/%Y a las %H:%M}" if momento else ""
-	return f"La última copia programada falló{cuando}: {fallo.get('motivo', 'motivo desconocido')}"
+	motivo = fallo.get("motivo", _("motivo desconocido"))
+	if momento:
+		local = momento.astimezone()
+		return _("La última copia programada falló el {fecha} a las {hora}: {motivo}").format(fecha=f"{local:%d/%m/%Y}",
+			hora=f"{local:%H:%M}", motivo=motivo)
+	return _("La última copia programada falló: {motivo}").format(motivo=motivo)
 
 
 def _hecha_por(ruta: Path) -> str | None:
@@ -1385,20 +1419,21 @@ def recortar(carpeta: Path, conservar: int, equipo: str, nueva: Path) -> list[Pa
 def problema_carpeta_programa(carpeta: str) -> str | None:
 	"""Por qué una carpeta no vale para las copias programadas, o ``None``."""
 	if not carpeta:
-		return "Elige una carpeta para las copias."
+		return _("Elige una carpeta para las copias.")
 	ruta = Path(carpeta)
 	if not ruta.is_dir():
-		return f"{carpeta} no es una carpeta que exista."
+		return _("{ruta} no es una carpeta que exista.").format(ruta=carpeta)
 	for raiz in raices_copiadas():
 		if _dentro(ruta, raiz):
-			return f"{carpeta} está dentro de {raiz}, que entra en la copia. Elige una carpeta fuera, mejor en otro disco."
+			return _("{ruta} está dentro de {carpeta}, que entra en la copia. Elige una carpeta fuera, mejor en otro disco.").format(
+				ruta=carpeta, carpeta=raiz)
 	return None
 
 
 def aviso_carpeta_programa(carpeta: str) -> str | None:
 	"""Algo que decir (sin impedirlo) sobre la carpeta elegida."""
 	if carpeta and Path(carpeta).is_dir() and mismo_disco_que_casa(Path(carpeta)):
-		return f"{carpeta} está en el mismo disco que tus datos: sus copias no sobrevivirían a perder el equipo."
+		return _("{ruta} está en el mismo disco que tus datos: sus copias no sobrevivirían a perder el equipo.").format(ruta=carpeta)
 	return None
 
 
@@ -1419,8 +1454,8 @@ def ejecutar_programada(cancelado: Cancelado | None = None, colectores: Sequence
 		frase = cargar_frase()
 		if not frase:
 			# Nunca sin cifrar en silencio: la persona eligió cifrar.
-			raise ValueError("La frase de las copias programadas ya no está en este equipo. Vuelve a escribirla en "
-				"Herramientas, Copias de seguridad, «Programar copias».")
+			raise ValueError(_("La frase de las copias programadas ya no está en este equipo. Vuelve a escribirla en "
+				"Herramientas, Copias de seguridad, «Programar copias»."))
 	resultado = crear(Path(programa.carpeta), cancelado=cancelado, colectores=colectores, ahora=ahora, progreso=progreso, frase=frase)
 	registrar(resultado)
 	if resultado.ruta is not None:
@@ -1429,7 +1464,9 @@ def ejecutar_programada(cancelado: Cancelado | None = None, colectores: Sequence
 	if resultado.completa and resultado.ruta is not None:
 		quitadas = recortar(Path(programa.carpeta), programa.conservar, identidad_equipo()["id"], resultado.ruta)
 		if quitadas:
-			resultado.notas.append(f"Se han borrado {_plural(len(quitadas), 'copia antigua', 'copias antiguas')}; quedan {programa.conservar}.")
+			resultado.notas.append(ngettext("Se ha borrado {n} copia antigua; quedan {quedan}.",
+				"Se han borrado {n} copias antiguas; quedan {quedan}.", len(quitadas)).format(n=len(quitadas),
+					quedan=programa.conservar))
 	return resultado
 
 
@@ -1456,7 +1493,7 @@ def _dpapi(datos: bytes, proteger: bool) -> bytes:
 	kernel32.LocalFree.restype = ctypes.c_void_p
 	sin_interfaz = 0x1  # CRYPTPROTECT_UI_FORBIDDEN
 	if not funcion(ctypes.byref(origen), None, None, None, None, sin_interfaz, ctypes.byref(resultado)):
-		raise OSError(ctypes.get_last_error(), "Windows no ha podido proteger la frase")
+		raise OSError(ctypes.get_last_error(), _("Windows no ha podido proteger la frase"))
 	try:
 		return ctypes.string_at(resultado.pbData, resultado.cbData)
 	finally:
@@ -1517,7 +1554,9 @@ _MAX_CHAT_GEMINI = 256 * 1024 * 1024
 
 #: Situación de una sesión de la copia respecto a este equipo.
 EN_EL_EQUIPO, YA_RESTAURADA, FALTA = "en_el_equipo", "ya_restaurada", "falta"
-NOMBRES_SITUACION = {EN_EL_EQUIPO: "Sigue en este equipo", YA_RESTAURADA: "Ya restaurada", FALTA: "No está en este equipo"}
+#: Se traducen al mostrarlos, con ``_()``.
+NOMBRES_SITUACION = {EN_EL_EQUIPO: N_("Sigue en este equipo"), YA_RESTAURADA: N_("Ya restaurada"),
+	FALTA: N_("No está en este equipo")}
 
 
 @dataclass(slots=True)
@@ -1635,7 +1674,7 @@ class CopiaAbierta:
 				self.manifiesto = self._leer_manifiesto(archivo)
 				self._extraer(archivo, carpeta, progreso)
 		except (zipfile.BadZipFile, zlib.error, EOFError, KeyError, UnicodeDecodeError, json.JSONDecodeError) as error:
-			raise ValueError(f"{self.ruta.name} no es una copia de Ctrl+IA o está dañada.") from error
+			raise ValueError(_("{nombre} no es una copia de Ctrl+IA o está dañada.").format(nombre=self.ruta.name)) from error
 		finally:
 			if llana != self.ruta:
 				# Lo sin cifrar se queda en disco el mínimo tiempo posible.
@@ -1645,12 +1684,12 @@ class CopiaAbierta:
 	@staticmethod
 	def _leer_manifiesto(archivo: zipfile.ZipFile) -> dict[str, Any]:
 		if archivo.getinfo(MANIFIESTO).file_size > MAX_MANIFIESTO:
-			raise ValueError("El manifiesto de esa copia es demasiado grande.")
+			raise ValueError(_("El manifiesto de esa copia es demasiado grande."))
 		manifiesto = json.loads(archivo.read(MANIFIESTO).decode("utf-8"))
 		if not isinstance(manifiesto, dict) or manifiesto.get("formato") != FORMATO or not isinstance(manifiesto.get("archivos"), list):
-			raise ValueError("Ese archivo no es una copia de Ctrl+IA.")
+			raise ValueError(_("Ese archivo no es una copia de Ctrl+IA."))
 		if int(manifiesto.get("version", 0)) > VERSION_FORMATO:
-			raise ValueError("Esa copia la hizo una versión posterior de Ctrl+IA: actualízala para restaurarla.")
+			raise ValueError(_("Esa copia la hizo una versión posterior de Ctrl+IA: actualízala para restaurarla."))
 		return manifiesto
 
 	def _extraer(self, archivo: zipfile.ZipFile, carpeta: Path, progreso: Progreso | None) -> None:
@@ -1667,7 +1706,7 @@ class CopiaAbierta:
 			tamano, suma_esperada = entrada.get("tamano"), entrada.get("sha256")
 			if (not _partes_seguras(nombre) or info is None or info.is_dir() or modos_stat.S_ISLNK(info.external_attr >> 16)
 					or type(tamano) is not int or tamano < 0 or info.file_size != tamano or not isinstance(suma_esperada, str)):
-				self.notas.append(f"Se ha saltado una entrada no válida: {nombre}")
+				self.notas.append(_("Se ha saltado una entrada no válida: {nombre}").format(nombre=nombre))
 				continue
 			destino = carpeta / f"{numero:07d}{Path(nombre).suffix[:10]}"
 			suma = hashlib.sha256()
@@ -1682,7 +1721,7 @@ class CopiaAbierta:
 					salida.write(trozo)
 			if escritos != tamano or suma.hexdigest() != suma_esperada:
 				destino.unlink(missing_ok=True)
-				self.notas.append(f"Está dañado y se ha saltado: {nombre}")
+				self.notas.append(_("Está dañado y se ha saltado: {nombre}").format(nombre=nombre))
 				continue
 			modificado = _instante(entrada.get("modificado"))
 			if modificado is not None:
@@ -1726,7 +1765,7 @@ class CopiaAbierta:
 					extra = _objeto_json(datos.get("extra"))
 					importada = extra.get("importada") if isinstance(extra.get("importada"), dict) else {}
 					sesiones.append(SesionEnCopia(
-						clave=clave, proveedor=str(datos.get("proveedor") or "otro"), titulo=str(datos.get("titulo") or "Sesión sin título"),
+						clave=clave, proveedor=str(datos.get("proveedor") or "otro"), titulo=str(datos.get("titulo") or _("Sesión sin título")),
 						tipo="ctrlia", carpeta=str(datos.get("carpeta") or ""), origen=str(importada.get("origen") or "propia"),
 						creada=float(datos.get("creada") or 0), actividad=float(datos.get("actividad") or 0),
 						modelo=str(datos.get("modelo") or ""), identidad=str(importada.get("identidad") or ""),
@@ -1738,7 +1777,7 @@ class CopiaAbierta:
 					grupos.setdefault(str(fila["clave"]), []).append(str(fila["nombre"]))
 		except sqlite3.Error:
 			log.warning("No se pudo leer la base de Ctrl+IA de la copia", exc_info=True)
-			self.notas.append("No se ha podido leer la base de datos de Ctrl+IA de esta copia.")
+			self.notas.append(_("No se ha podido leer la base de datos de Ctrl+IA de esta copia."))
 		return sesiones, ids_propios, metadatos, grupos
 
 	@contextlib.contextmanager
@@ -1770,14 +1809,14 @@ class CopiaAbierta:
 				continue
 			datos, _mtime = historial_claude._datos_transcript(ruta, con_cola=True)
 			if datos is None:
-				self.notas.append(f"No se ha podido leer una conversación de Claude Code: {nombre}")
+				self.notas.append(_("No se ha podido leer una conversación de Claude Code: {nombre}").format(nombre=nombre))
 				continue
 			de_escritorio = escritorio.get(identificador)
 			if de_escritorio is None and (datos.entrada.startswith("sdk") or datos.entrada == "claude-desktop" or not datos.primer_mensaje):
 				continue  # igual que en la lista: órdenes «claude -p» de otros programas o sesiones vacías
 			actividad = self._modificados.get(nombre, 0.0)
 			sesion = SesionEnCopia(
-				clave=f"claude:{identificador}", proveedor="claude", titulo=datos.titulo or "Sesión de Claude", tipo="claude",
+				clave=f"claude:{identificador}", proveedor="claude", titulo=datos.titulo or _("Sesión de Claude"), tipo="claude",
 				carpeta=datos.carpeta, origen="terminal" if datos.entrada == "cli" else "otra", creada=datos.creada or actividad,
 				actividad=actividad, ruta=ruta,
 			)
@@ -1801,13 +1840,13 @@ class CopiaAbierta:
 			try:
 				meta = json.loads(ruta.read_text(encoding="utf-8"))["metadatos"]
 				sesiones[identificador] = SesionEnCopia(
-					clave=f"claude:{identificador}", proveedor="claude", titulo=str(meta.get("titulo") or "Sesión de Claude"),
+					clave=f"claude:{identificador}", proveedor="claude", titulo=str(meta.get("titulo") or _("Sesión de Claude")),
 					tipo="claude", carpeta=str(meta.get("carpeta") or ""), origen=str(meta.get("origen") or "otra"),
 					creada=float(meta.get("creada") or 0), actividad=float(meta.get("actividad") or 0), ruta=transcripcion,
 				)
 			except (OSError, ValueError, KeyError, TypeError, AttributeError):
 				log.debug("Registro conservado ilegible en la copia: %s", nombre, exc_info=True)
-				self.notas.append(f"No se ha podido leer un chat conservado: {nombre}")
+				self.notas.append(_("No se ha podido leer un chat conservado: {nombre}").format(nombre=nombre))
 		return list(sesiones.values())
 
 	def _sesiones_codex(self, ids_propios: set[tuple[str, str]]) -> list[SesionEnCopia]:
@@ -1871,7 +1910,7 @@ class CopiaAbierta:
 			identificador = hilo["id"].lower()
 			if ("codex", identificador) in ids_propios or identificador in sesiones or identificador not in con_mensajes:
 				continue
-			titulo = hilo["titulo"] or "Hilo de Codex"
+			titulo = hilo["titulo"] or _("Hilo de Codex")
 			sesiones[identificador] = SesionEnCopia(clave=f"codex:{identificador}", proveedor="codex", titulo=titulo[:120],
 				tipo="codex_bd", carpeta=hilo["carpeta"], origen="codex", creada=hilo["creado"] or hilo["actualizado"],
 				actividad=hilo["actualizado"], ruta=historia)
@@ -1889,7 +1928,7 @@ class CopiaAbierta:
 				continue
 			actividad = _fecha(datos.get("lastUpdated")) or self._modificados.get(nombre, 0.0)
 			sesiones[identificador] = SesionEnCopia(clave=f"gemini:{identificador}", proveedor="gemini",
-				titulo=" ".join(mensajes[0]["texto"].split())[:120] or "Chat de Gemini", tipo="gemini", origen="gemini",
+				titulo=" ".join(mensajes[0]["texto"].split())[:120] or _("Chat de Gemini"), tipo="gemini", origen="gemini",
 				creada=_fecha(datos.get("startTime")) or actividad, actividad=actividad, ruta=ruta)
 		return list(sesiones.values())
 
@@ -2056,19 +2095,23 @@ def resumen_restauracion(resultado: ResultadoRestauracion) -> str:
 	"""Lo que se dice al acabar de restaurar."""
 	partes = []
 	if resultado.nuevas:
-		partes.append(_plural(resultado.nuevas, "sesión restaurada", "sesiones restauradas"))
+		partes.append(ngettext("{n} sesión restaurada", "{n} sesiones restauradas", resultado.nuevas).format(n=resultado.nuevas))
 		if resultado.ocultas:
-			partes.append(f"{resultado.ocultas} de ellas ocultas, como estaban (Ver, Mostrar, Ocultas)")
+			partes.append(ngettext("{n} de ellas ocultas, como estaban (Ver, Mostrar, Ocultas)",
+				"{n} de ellas ocultas, como estaban (Ver, Mostrar, Ocultas)", resultado.ocultas).format(n=resultado.ocultas))
 	if resultado.actualizadas:
-		partes.append(_plural(resultado.actualizadas, "sesión actualizada", "sesiones actualizadas"))
+		partes.append(ngettext("{n} sesión actualizada", "{n} sesiones actualizadas", resultado.actualizadas).format(
+			n=resultado.actualizadas))
 	if resultado.sin_cambios:
-		partes.append(f"{resultado.sin_cambios} sin cambios")
+		partes.append(ngettext("{n} sin cambios", "{n} sin cambios", resultado.sin_cambios).format(n=resultado.sin_cambios))
 	if resultado.fallidas:
-		partes.append(f"{len(resultado.fallidas)} no se han podido leer")
+		# Traductores: sesiones de la copia que no se han podido leer.
+		partes.append(ngettext("{n} no se han podido leer", "{n} no se han podido leer", len(resultado.fallidas)).format(
+			n=len(resultado.fallidas)))
 	if not partes:
-		texto = "No se ha restaurado nada."
+		texto = _("No se ha restaurado nada.")
 	else:
-		texto = ("Restauración terminada: " + ", ".join(partes) + ". Están en la lista de sesiones como importadas, solo para "
-			"leer (Ver, Mostrar, Importadas de otro equipo).")
+		texto = _("Restauración terminada: {partes}. Están en la lista de sesiones como importadas, solo para "
+			"leer (Ver, Mostrar, Importadas de otro equipo).").format(partes=", ".join(partes))
 	notas = list(dict.fromkeys(resultado.notas))
 	return texto + (" " + " ".join(notas[:5]) if notas else "")

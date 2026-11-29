@@ -62,148 +62,168 @@ INTERVALO_BUZON_MS = 700
 # Tabla de menús: (identificador, etiqueta con atajo, ayuda, método).
 # «-» es un separador; ("submenu", etiqueta, método que crea el submenú).
 MENUS: list[tuple[str, list[tuple]]] = [
-	(_("&Archivo"), [
-		("nueva", _("&Nueva sesión...\tCtrl+N"), _("Empieza una conversación nueva con un agente en una carpeta."), "accion_nueva_sesion"),
-		("continuar", _("&Continuar aquí...\tCtrl+Shift+N"), _("Crea una copia de la sesión elegida en Ctrl+IA para seguir conversando."), "accion_continuar_aqui"),
-		("nueva_desde_mensaje", _("Nueva sesión a partir del mensa&je...\tCtrl+Alt+N"), _("Empieza otra sesión con el mensaje elegido (o lo que hayas seleccionado de él) como punto de partida, para explorar esa idea aparte."), "accion_nueva_desde_mensaje"),
-		("bifurcar", _("Bifurcar desde el mensaje..."), _("Empieza una sesión nueva que recuerda la conversación solo hasta el mensaje elegido, incluido. La original no cambia (Claude Code y Codex)."), "accion_bifurcar_desde_mensaje"),
-		("reintentar", _("Reintentar desde tu mensaje..."), _("Empieza una sesión nueva que recuerda la conversación hasta justo antes de tu mensaje elegido, y te lo deja en el cuadro de respuesta para cambiarlo y enviarlo. La original no cambia (Claude Code y Codex)."), "accion_reintentar_desde_mensaje"),
-		("clonar", _("Clonar un repositorio de &GitHub..."), _("Descarga un repositorio de GitHub y empieza una sesión en él."), "accion_clonar_github"),
+	(N_("&Archivo"), [
+		("nueva", N_("&Nueva sesión...\tCtrl+N"), N_("Empieza una conversación nueva con un agente en una carpeta."), "accion_nueva_sesion"),
+		("continuar", N_("&Continuar aquí...\tCtrl+Shift+N"), N_("Crea una copia de la sesión elegida en Ctrl+IA para seguir conversando."), "accion_continuar_aqui"),
+		("nueva_desde_mensaje", N_("Nueva sesión a partir del mensa&je...\tCtrl+Alt+N"), N_("Empieza otra sesión con el mensaje elegido (o lo que hayas seleccionado de él) como punto de partida, para explorar esa idea aparte."), "accion_nueva_desde_mensaje"),
+		("bifurcar", N_("Bifurcar desde el mensaje..."), N_("Empieza una sesión nueva que recuerda la conversación solo hasta el mensaje elegido, incluido. La original no cambia (Claude Code y Codex)."), "accion_bifurcar_desde_mensaje"),
+		("reintentar", N_("Reintentar desde tu mensaje..."), N_("Empieza una sesión nueva que recuerda la conversación hasta justo antes de tu mensaje elegido, y te lo deja en el cuadro de respuesta para cambiarlo y enviarlo. La original no cambia (Claude Code y Codex)."), "accion_reintentar_desde_mensaje"),
+		("clonar", N_("Clonar un repositorio de &GitHub..."), N_("Descarga un repositorio de GitHub y empieza una sesión en él."), "accion_clonar_github"),
 		("-",),
-		("exportar", _("&Exportar la sesión...\tCtrl+E"), _("Guarda la conversación en Markdown, HTML o texto."), "accion_exportar"),
-		("exportar_varias", _("Exportar &varias sesiones..."), _("Guarda las sesiones que elijas, un grupo o todas: en un archivo para leerlas en otro equipo o cada una en su propio archivo (Markdown, HTML o texto) dentro de una carpeta."), "accion_exportar_varias"),
-		("importar", _("I&mportar sesiones..."), _("Trae las sesiones de un archivo exportado en otro equipo, o conversaciones de BasiliskLLM (.bskc), para leerlas, buscar en ellas y seguirlas."), "accion_importar"),
-		("borrar_importadas", _("Borrar las sesiones im&portadas..."), _("Quita de Ctrl+IA todas las copias importadas de otros equipos."), "accion_borrar_importadas"),
-		("carpeta", _("Abrir la carpeta en el E&xplorador\tCtrl+Shift+E"), _("Abre en el Explorador de Windows la carpeta de trabajo de la sesión."), "accion_abrir_explorador"),
-		("abrir_app", _("Abrir en la app del &agente\tCtrl+O"), _("Abre la sesión en la app de escritorio de Claude o de Codex, o la carpeta en Antigravity. Las sesiones de Ctrl+IA también: la app de Claude las importa la primera vez."), "accion_abrir_en_agente"),
-		("abrir_ide", _("Abrir la carpeta en Antigravity &IDE\tCtrl+Shift+G"), _("Abre la carpeta de la sesión en el editor Antigravity IDE de Google."), "accion_abrir_en_antigravity"),
-		("editor", _("Abrir la carpeta en el editor de có&digo"), _("Abre la carpeta en el editor configurado en Preferencias."), "accion_abrir_en_editor"),
+		("exportar", N_("&Exportar la sesión...\tCtrl+E"), N_("Guarda la conversación en Markdown, HTML o texto."), "accion_exportar"),
+		("exportar_varias", N_("Exportar &varias sesiones..."), N_("Guarda las sesiones que elijas, un grupo o todas: en un archivo para leerlas en otro equipo o cada una en su propio archivo (Markdown, HTML o texto) dentro de una carpeta."), "accion_exportar_varias"),
+		("importar", N_("I&mportar sesiones..."), N_("Trae las sesiones de un archivo exportado en otro equipo, o conversaciones de BasiliskLLM (.bskc) o de VoLlama (.json), para leerlas, buscar en ellas y seguirlas."), "accion_importar"),
+		("borrar_importadas", N_("Borrar las sesiones im&portadas..."), N_("Quita de Ctrl+IA todas las copias importadas de otros equipos."), "accion_borrar_importadas"),
+		("carpeta", N_("Abrir la carpeta en el E&xplorador\tCtrl+Shift+E"), N_("Abre en el Explorador de Windows la carpeta de trabajo de la sesión."), "accion_abrir_explorador"),
+		("abrir_app", N_("Abrir en la app del &agente\tCtrl+O"), N_("Abre la sesión en la app de escritorio de Claude o de Codex, o la carpeta en Antigravity. Las sesiones de Ctrl+IA también: la app de Claude las importa la primera vez."), "accion_abrir_en_agente"),
+		("abrir_ide", N_("Abrir la carpeta en Antigravity &IDE\tCtrl+Shift+G"), N_("Abre la carpeta de la sesión en el editor Antigravity IDE de Google."), "accion_abrir_en_antigravity"),
+		("editor", N_("Abrir la carpeta en el editor de có&digo"), N_("Abre la carpeta en el editor configurado en Preferencias."), "accion_abrir_en_editor"),
 		("-",),
-		("salir", _("&Salir"), _("Cierra Ctrl+IA. Si hay agentes trabajando, se te pedirá confirmación."), "salir"),
+		("salir", N_("&Salir"), N_("Cierra Ctrl+IA. Si hay agentes trabajando, se te pedirá confirmación."), "salir"),
 	]),
-	(_("&Sesión"), [
-		("enviar", _("&Enviar\tCtrl+Enter"), _("Envía lo que has escrito. Si el agente está trabajando, queda en cola."), "accion_enviar"),
-		("enviar_ahora", _("Enviar &ahora\tCtrl+Shift+Enter"), _("Interrumpe al agente y le pasa tu mensaje en este mismo momento."), "accion_enviar_ahora"),
-		("anadir_turno", _("Añadir al tur&no en marcha\tCtrl+Alt+Enter"), _("Mete tu mensaje en lo que está haciendo el agente sin detenerlo (Codex y Claude Code). Si no le llega, vuelve al cuadro de respuesta; si no confirma que lo tiene, se queda en la lista marcado «Sin confirmar» y nunca se reenvía solo."), "accion_anadir_al_turno"),
-		("detener", _("&Detener\tCtrl+."), _("Detiene lo que esté haciendo el agente. Los mensajes en cola vuelven al cuadro de respuesta."), "accion_detener"),
-		("responder", _("&Responder al agente...\tCtrl+Shift+A"), _("Abre la petición de permiso o la pregunta pendiente del agente."), "accion_responder"),
-		("actividad", _("Actividad en segundo plano...\tCtrl+Alt+A"), _("Los subagentes y las órdenes que trabajan junto a la conversación, en vivo: qué hace cada uno, sus pasos y su resultado. Desde ahí puedes detener uno."), "accion_actividad"),
-		("preguntar_aparte", _("Preguntar aparte...\tCtrl+Alt+S"), _("Una pregunta rápida sobre la sesión que no se añade a ella, incluso mientras el agente trabaja (Claude Code y Codex)."), "accion_preguntar_aparte"),
-		("compactar", _("Compactar la conversación\tCtrl+Alt+K"), _("Pide al agente que resuma la conversación para liberar contexto (Claude Code y Codex)."), "accion_compactar"),
+	(N_("&Sesión"), [
+		("enviar", N_("&Enviar\tCtrl+Enter"), N_("Envía lo que has escrito. Si el agente está trabajando, queda en cola."), "accion_enviar"),
+		("enviar_ahora", N_("Enviar &ahora\tCtrl+Shift+Enter"), N_("Interrumpe al agente y le pasa tu mensaje en este mismo momento."), "accion_enviar_ahora"),
+		("anadir_turno", N_("Añadir al tur&no en marcha\tCtrl+Alt+Enter"), N_("Mete tu mensaje en lo que está haciendo el agente sin detenerlo (Codex y Claude Code). Si no le llega, vuelve al cuadro de respuesta; si no confirma que lo tiene, se queda en la lista marcado «Sin confirmar» y nunca se reenvía solo."), "accion_anadir_al_turno"),
+		("detener", N_("&Detener\tCtrl+."), N_("Detiene lo que esté haciendo el agente. Los mensajes en cola vuelven al cuadro de respuesta."), "accion_detener"),
+		("responder", N_("&Responder al agente...\tCtrl+Shift+A"), N_("Abre la petición de permiso o la pregunta pendiente del agente."), "accion_responder"),
+		("actividad", N_("Actividad en segundo plano...\tCtrl+Alt+A"), N_("Los subagentes y las órdenes que trabajan junto a la conversación, en vivo: qué hace cada uno, sus pasos y su resultado. Desde ahí puedes detener uno."), "accion_actividad"),
+		("preguntar_aparte", N_("Preguntar aparte...\tCtrl+Alt+S"), N_("Una pregunta rápida sobre la sesión que no se añade a ella, incluso mientras el agente trabaja (Claude Code y Codex)."), "accion_preguntar_aparte"),
+		("compactar", N_("Compactar la conversación\tCtrl+Alt+K"), N_("Pide al agente que resuma la conversación para liberar contexto (Claude Code y Codex)."), "accion_compactar"),
 		("-",),
-		("comando", _("Insertar un &comando o habilidad...\tCtrl+/"), _("Elige un comando de barra del agente (como /compact) para insertarlo."), "accion_comando"),
-		("adjuntar", _("Ad&juntar archivos...\tCtrl+Shift+F"), _("Adjunta archivos o imágenes al próximo mensaje."), "accion_adjuntar"),
-		("pegar_adjunto", _("Adjuntar lo copiado (imagen o archi&vos)\tCtrl+Alt+V"), _("Adjunta al próximo mensaje la imagen o los archivos que hayas copiado, aunque lo copiado traiga también texto."), "accion_pegar_adjunto"),
-		("plantillas", _("&Plantillas de mensajes...\tCtrl+Shift+P"), _("Mensajes guardados para reutilizar."), "accion_plantillas"),
-		("reenviar", _("Enviar la respuesta a otra sesión...\tCtrl+Alt+R"), _("Pasa la respuesta elegida, o la última del agente, a otra sesión de Ctrl+IA de cualquier agente o a una nueva, para que la revise o la conteste. Puedes cambiarla antes de enviarla y arrancar con ella una conversación automática."), "accion_reenviar"),
-		("conversacion_sesiones", _("Conversación automática entre sesiones...\tCtrl+Alt+Shift+R"), _("Dos sesiones de Ctrl+IA, de cualquier agente, se hablan solas unos turnos: la abierta recibe la tarea y cada respuesta pasa a la otra. Los permisos y las preguntas te siguen llegando a ti."), "accion_conversacion_sesiones"),
-		("revisar_relevo", _("Revisar el relevo de la conversación...\tCtrl+Alt+Shift+E"), _("Con «Aprobar cada relevo a mano»: enseña la respuesta que espera para pasar a la otra sesión, para seguir, cambiarla o parar."), "accion_revisar_relevo"),
-		("detener_conversacion_sesiones", _("Detener la conversación entre sesiones"), _("Para la conversación automática: la respuesta del turno en marcha ya no se pasa a la otra sesión. Control+punto en una de las dos también la detiene."), "accion_detener_conversacion_sesiones"),
-		("ver_conversacion_sesiones", _("Ver la conversación entre sesiones\tCtrl+Alt+Shift+C"), _("Muestra la conversación automática, en marcha o la última, también la de antes de cerrar Ctrl+IA, con las respuestas de las dos sesiones intercaladas y quién dice qué."), "accion_ver_conversacion_sesiones"),
-		("conversaciones_guardadas", _("Conversaciones entre sesiones guardadas..."), _("Todas las conversaciones automáticas guardadas: para volver a leerlas o borrarlas."), "accion_conversaciones_guardadas"),
-		("citar", _("Citar el mensaje o el fra&gmento en la respuesta\tCtrl+R"), _("Añade al cuadro de respuesta, como cita, el mensaje elegido o lo seleccionado en el panel de lectura, para contestar punto por punto."), "accion_citar"),
-		("deshacer_archivos", _("Deshacer los cam&bios de archivos desde el mensaje...\tCtrl+Alt+Z"), _("Devuelve los archivos de la carpeta a como estaban antes de tu mensaje elegido (o del último tuyo): enseña antes qué pasará con cada archivo. Con el agente parado."), "accion_deshacer_archivos"),
-		("rehacer_archivos", _("Rehacer los cambios de archivos deshechos...\tCtrl+Alt+Shift+Z"), _("Vuelve a poner los cambios del último deshacer de la sesión, como los dejó el agente."), "accion_rehacer_archivos"),
+		("comando", N_("Insertar un &comando o habilidad...\tCtrl+/"), N_("Elige un comando de barra del agente (como /compact) para insertarlo."), "accion_comando"),
+		("adjuntar", N_("Ad&juntar archivos...\tCtrl+Shift+F"), N_("Adjunta archivos o imágenes al próximo mensaje."), "accion_adjuntar"),
+		("pegar_adjunto", N_("Adjuntar lo copiado (imagen o archi&vos)\tCtrl+Alt+V"), N_("Adjunta al próximo mensaje la imagen o los archivos que hayas copiado, aunque lo copiado traiga también texto."), "accion_pegar_adjunto"),
+		("plantillas", N_("&Plantillas de mensajes...\tCtrl+Shift+P"), N_("Mensajes guardados para reutilizar."), "accion_plantillas"),
+		("reenviar", N_("Enviar la respuesta a otra sesión...\tCtrl+Alt+R"), N_("Pasa la respuesta elegida, o la última del agente, a otra sesión de Ctrl+IA de cualquier agente o a una nueva, para que la revise o la conteste. Puedes cambiarla antes de enviarla y arrancar con ella una conversación automática."), "accion_reenviar"),
+		("conversacion_sesiones", N_("Conversación automática entre sesiones...\tCtrl+Alt+Shift+R"), N_("Dos sesiones de Ctrl+IA, de cualquier agente, se hablan solas unos turnos: la abierta recibe la tarea y cada respuesta pasa a la otra. Los permisos y las preguntas te siguen llegando a ti."), "accion_conversacion_sesiones"),
+		("revisar_relevo", N_("Revisar el relevo de la conversación...\tCtrl+Alt+Shift+E"), N_("Con «Aprobar cada relevo a mano»: enseña la respuesta que espera para pasar a la otra sesión, para seguir, cambiarla o parar."), "accion_revisar_relevo"),
+		("detener_conversacion_sesiones", N_("Detener la conversación entre sesiones"), N_("Para la conversación automática: la respuesta del turno en marcha ya no se pasa a la otra sesión. Control+punto en una de las dos también la detiene."), "accion_detener_conversacion_sesiones"),
+		("ver_conversacion_sesiones", N_("Ver la conversación entre sesiones\tCtrl+Alt+Shift+C"), N_("Muestra la conversación automática, en marcha o la última, también la de antes de cerrar Ctrl+IA, con las respuestas de las dos sesiones intercaladas y quién dice qué."), "accion_ver_conversacion_sesiones"),
+		("conversaciones_guardadas", N_("Conversaciones entre sesiones guardadas..."), N_("Todas las conversaciones automáticas guardadas: para volver a leerlas o borrarlas."), "accion_conversaciones_guardadas"),
+		("citar", N_("Citar el mensaje o el fra&gmento en la respuesta\tCtrl+R"), N_("Añade al cuadro de respuesta, como cita, el mensaje elegido o lo seleccionado en el panel de lectura, para contestar punto por punto."), "accion_citar"),
+		("deshacer_archivos", N_("Deshacer los cam&bios de archivos desde el mensaje...\tCtrl+Alt+Z"), N_("Devuelve los archivos de la carpeta a como estaban antes de tu mensaje elegido (o del último tuyo): enseña antes qué pasará con cada archivo. Con el agente parado."), "accion_deshacer_archivos"),
+		("rehacer_archivos", N_("Rehacer los cambios de archivos deshechos...\tCtrl+Alt+Shift+Z"), N_("Vuelve a poner los cambios del último deshacer de la sesión, como los dejó el agente."), "accion_rehacer_archivos"),
 		("-",),
-		("ajustes", _("&Opciones de la sesión...\tCtrl+Shift+O"), _("Cambia el título, el modelo, el esfuerzo y el modo de permisos de la sesión."), "accion_ajustes_sesion"),
-		("permisos", _("Permisos de &la sesión...\tCtrl+Shift+M"), _("Lo que el agente puede hacer sin preguntarte en esta sesión: verlo y quitarlo."), "accion_permisos_sesion"),
-		("estado_turno", _("Estado del &turno\tCtrl+Shift+T"), _("Dice qué está haciendo el agente y desde cuándo."), "accion_estado_turno"),
-		("uso", _("&Uso y límites...\tCtrl+Shift+U"), _("Cuánto contexto y cuánto de tu límite se ha usado."), "accion_uso"),
-		("propiedades", _("Propiedade&s...\tAlt+Enter"), _("Todos los datos de la sesión: agente, carpeta, identificadores, fechas."), "accion_propiedades"),
-		("submenu", _("PR y co&mprobaciones"), "crear_menu_pr"),
-		("herramientas_agente", _("&Herramientas del agente...\tCtrl+Alt+H"), _("Los servidores MCP y conectores, complementos, habilidades y herramientas que tiene cargados el agente en esta sesión, con su estado."), "accion_herramientas_agente"),
-		("servidores_mcp", _("Servidores MCP de la sesión...\tCtrl+Alt+M"), _("El estado de ahora de los servidores MCP y conectores de Claude Code en esta sesión y por qué falla cada uno: reconectarlos, activarlos o desactivarlos e iniciar sesión en ellos."), "accion_servidores_mcp"),
-		("control_remoto", _("Seguir en claude.ai (control remoto)..."), _("Activa o quita el control remoto de Claude Code: la sesión se puede seguir y continuar también desde claude.ai o la app del móvil."), "accion_control_remoto"),
-		("memoria",_("Lo que el agente sabe de t&i...\tCtrl+Shift+K"), _("Instrucciones y memoria que lee el agente: CLAUDE.md, AGENTS.md, GEMINI.md..."), "accion_memoria"),
+		("ajustes", N_("&Opciones de la sesión...\tCtrl+Shift+O"), N_("Cambia el título, el modelo, el esfuerzo y el modo de permisos de la sesión."), "accion_ajustes_sesion"),
+		("permisos", N_("Permisos de &la sesión...\tCtrl+Shift+M"), N_("Lo que el agente puede hacer sin preguntarte en esta sesión: verlo y quitarlo."), "accion_permisos_sesion"),
+		("estado_turno", N_("Estado del &turno\tCtrl+Shift+T"), N_("Dice qué está haciendo el agente y desde cuándo."), "accion_estado_turno"),
+		("uso", N_("&Uso y límites...\tCtrl+Shift+U"), N_("Cuánto contexto y cuánto de tu límite se ha usado."), "accion_uso"),
+		("propiedades", N_("Propiedade&s...\tAlt+Enter"), N_("Todos los datos de la sesión: agente, carpeta, identificadores, fechas."), "accion_propiedades"),
+		("submenu", N_("PR y co&mprobaciones"), "crear_menu_pr"),
+		("herramientas_agente", N_("&Herramientas del agente...\tCtrl+Alt+H"), N_("Los servidores MCP y conectores, complementos, habilidades y herramientas que tiene cargados el agente en esta sesión, con su estado."), "accion_herramientas_agente"),
+		("servidores_mcp", N_("Servidores MCP de la sesión...\tCtrl+Alt+M"), N_("El estado de ahora de los servidores MCP y conectores de Claude Code en esta sesión y por qué falla cada uno: reconectarlos, activarlos o desactivarlos e iniciar sesión en ellos."), "accion_servidores_mcp"),
+		("control_remoto", N_("Seguir en claude.ai (control remoto)..."), N_("Activa o quita el control remoto de Claude Code: la sesión se puede seguir y continuar también desde claude.ai o la app del móvil."), "accion_control_remoto"),
+		("memoria",N_("Lo que el agente sabe de t&i...\tCtrl+Shift+K"), N_("Instrucciones y memoria que lee el agente: CLAUDE.md, AGENTS.md, GEMINI.md..."), "accion_memoria"),
 	]),
-	(_("&Ver"), [
-		("ir_sesiones", _("Ir a la lista de &sesiones\tAlt+1"), _("Lleva el foco a la lista de sesiones."), "ir_a_sesiones"),
-		("ir_mensajes", _("Ir a la lista de &mensajes\tAlt+2"), _("Lleva el foco a los mensajes de la sesión abierta."), "ir_a_mensajes"),
-		("ir_respuesta", _("Ir al cuadro de &respuesta\tAlt+3"), _("Lleva el foco al cuadro donde escribes al agente."), "ir_a_respuesta"),
-		("leer_estado", _("Leer la &barra de estado\tAlt+4"), _("Dice el estado de la sesión, el agente y el uso de contexto."), "leer_barra_estado"),
-		("ir_visor", _("Volver al visor del mensaje\tAlt+6"), _("Vuelve al visor del último mensaje que abriste, si sigue abierto: para leerlo mientras escribes tu respuesta."), "accion_ir_al_visor"),
-		("submenu", _("Distrib&ución de la ventana"), "crear_menu_disposicion"),
-		("submenu", _("Vista de los mensajes"), "crear_menu_vistas_mensajes"),
+	(N_("&Ver"), [
+		("ir_sesiones", N_("Ir a la lista de &sesiones\tAlt+1"), N_("Lleva el foco a la lista de sesiones."), "ir_a_sesiones"),
+		("ir_mensajes", N_("Ir a la lista de &mensajes\tAlt+2"), N_("Lleva el foco a los mensajes de la sesión abierta."), "ir_a_mensajes"),
+		("ir_respuesta", N_("Ir al cuadro de &respuesta\tAlt+3"), N_("Lleva el foco al cuadro donde escribes al agente."), "ir_a_respuesta"),
+		("leer_estado", N_("Leer la &barra de estado\tAlt+4"), N_("Dice el estado de la sesión, el agente y el uso de contexto."), "leer_barra_estado"),
+		("ir_visor", N_("Volver al visor del mensaje\tAlt+6"), N_("Vuelve al visor del último mensaje que abriste, si sigue abierto: para leerlo mientras escribes tu respuesta."), "accion_ir_al_visor"),
+		("submenu", N_("Distrib&ución de la ventana"), "crear_menu_disposicion"),
+		("submenu", N_("Vista de los mensajes"), "crear_menu_vistas_mensajes"),
 		("-",),
-		("submenu", _("M&ostrar"), "crear_menu_vistas"),
-		("submenu", _("Or&denar por"), "crear_menu_orden"),
-		("columnas", _("&Columnas de la lista..."), _("Elige qué columnas tiene la lista de sesiones y en qué orden."), "accion_columnas"),
-		("filtrar", _("&Filtrar o buscar...\tCtrl+F"), _("En la lista de sesiones filtra por texto; en los mensajes busca dentro de la sesión."), "accion_buscar"),
-		("siguiente", _("Buscar si&guiente\tF3"), _("Siguiente mensaje que contiene el texto buscado."), "accion_buscar_siguiente"),
-		("anterior", _("Buscar a&nterior\tShift+F3"), _("Mensaje anterior que contiene el texto buscado."), "accion_buscar_anterior"),
-		("buscar_todo", _("Buscar en &todas las sesiones...\tCtrl+Shift+S"), _("Busca un texto en los mensajes de todas las sesiones."), "accion_buscar_todo"),
-		("leer_conversacion", _("Leer la conversación entera como una página\tCtrl+Alt+L"), _("Abre toda la conversación en una página: cada mensaje es un encabezado, para saltar de uno a otro."), "accion_leer_conversacion"),
-		("respuesta_siguiente", _("Ir a la respuesta siguiente del agente\tF12"), _("Lleva el foco a la siguiente respuesta del agente en la lista de mensajes."), "accion_respuesta_siguiente"),
-		("respuesta_anterior", _("Ir a la respuesta anterior del agente\tShift+F12"), _("Lleva el foco a la respuesta anterior del agente en la lista de mensajes."), "accion_respuesta_anterior"),
-		("leer_ultima", _("Leer la última respuesta\tCtrl+Alt+U"), _("Lee la última respuesta del agente sin moverte de donde estás."), "accion_leer_ultima_respuesta"),
-		("copiar_ultima", _("Copiar la última respuesta\tCtrl+Alt+C"), _("Copia al portapapeles la última respuesta del agente."), "accion_copiar_ultima_respuesta"),
-		("cargar_anteriores", _("Cargar mensa&jes anteriores\tAlt+Home"), _("En una sesión larga, pone en la lista el siguiente grupo de mensajes más antiguos sin mover el foco."), "accion_cargar_anteriores"),
-		("cargar_todos", _("Cargar todos los mensajes de la sesión"), _("Pone en la lista toda la conversación de la sesión abierta."), "accion_cargar_todos"),
-		("favorito_mensaje", _("Marcar el mensaje como favorito o quitarlo\tCtrl+Alt+F"), _("Marca el mensaje elegido como favorito para volver a él enseguida (Alt+flecha arriba y Alt+flecha abajo en la lista de mensajes) o, si ya lo era, lo quita."), "accion_favorito_mensaje"),
-		("nota_favorito", _("Escribir una nota en el favorito...\tCtrl+Alt+Shift+N"), _("Pone, cambia o quita (vacía) una nota corta en el mensaje favorito elegido, para recordar por qué lo marcaste. Si el mensaje aún no es favorito, lo marca con la nota."), "accion_nota_favorito"),
-		("favoritos", _("Mensajes favoritos...\tCtrl+Alt+Shift+F"), _("Todos los mensajes favoritos de todas las sesiones: Intro lleva al mensaje en su sesión."), "accion_mensajes_favoritos"),
+		("submenu", N_("M&ostrar"), "crear_menu_vistas"),
+		("submenu", N_("Or&denar por"), "crear_menu_orden"),
+		("columnas", N_("&Columnas de la lista..."), N_("Elige qué columnas tiene la lista de sesiones y en qué orden."), "accion_columnas"),
+		("filtrar", N_("&Filtrar o buscar...\tCtrl+F"), N_("En la lista de sesiones filtra por texto; en los mensajes busca dentro de la sesión."), "accion_buscar"),
+		("siguiente", N_("Buscar si&guiente\tF3"), N_("Siguiente mensaje que contiene el texto buscado."), "accion_buscar_siguiente"),
+		("anterior", N_("Buscar a&nterior\tShift+F3"), N_("Mensaje anterior que contiene el texto buscado."), "accion_buscar_anterior"),
+		("buscar_todo", N_("Buscar en &todas las sesiones...\tCtrl+Shift+S"), N_("Busca un texto en los mensajes de todas las sesiones."), "accion_buscar_todo"),
+		("leer_conversacion", N_("Leer la conversación entera como una página\tCtrl+Alt+L"), N_("Abre toda la conversación en una página: cada mensaje es un encabezado, para saltar de uno a otro."), "accion_leer_conversacion"),
+		("respuesta_siguiente", N_("Ir a la respuesta siguiente del agente\tF12"), N_("Lleva el foco a la siguiente respuesta del agente en la lista de mensajes."), "accion_respuesta_siguiente"),
+		("respuesta_anterior", N_("Ir a la respuesta anterior del agente\tShift+F12"), N_("Lleva el foco a la respuesta anterior del agente en la lista de mensajes."), "accion_respuesta_anterior"),
+		("leer_ultima", N_("Leer la última respuesta\tCtrl+Alt+U"), N_("Lee la última respuesta del agente sin moverte de donde estás."), "accion_leer_ultima_respuesta"),
+		("copiar_ultima", N_("Copiar la última respuesta\tCtrl+Alt+C"), N_("Copia al portapapeles la última respuesta del agente."), "accion_copiar_ultima_respuesta"),
+		("cargar_anteriores", N_("Cargar mensa&jes anteriores\tAlt+Home"), N_("En una sesión larga, pone en la lista el siguiente grupo de mensajes más antiguos sin mover el foco."), "accion_cargar_anteriores"),
+		("cargar_todos", N_("Cargar todos los mensajes de la sesión"), N_("Pone en la lista toda la conversación de la sesión abierta."), "accion_cargar_todos"),
+		("favorito_mensaje", N_("Marcar el mensaje como favorito o quitarlo\tCtrl+Alt+F"), N_("Marca el mensaje elegido como favorito para volver a él enseguida (Alt+flecha arriba y Alt+flecha abajo en la lista de mensajes) o, si ya lo era, lo quita."), "accion_favorito_mensaje"),
+		("nota_favorito", N_("Escribir una nota en el favorito...\tCtrl+Alt+Shift+N"), N_("Pone, cambia o quita (vacía) una nota corta en el mensaje favorito elegido, para recordar por qué lo marcaste. Si el mensaje aún no es favorito, lo marca con la nota."), "accion_nota_favorito"),
+		("favoritos", N_("Mensajes favoritos...\tCtrl+Alt+Shift+F"), N_("Todos los mensajes favoritos de todas las sesiones: Intro lleva al mensaje en su sesión."), "accion_mensajes_favoritos"),
 		("-",),
-		("listas", _("L&istas de la sesión...\tCtrl+Shift+I"), _("Bloques de código, enlaces, archivos cambiados, órdenes, tareas, subagentes y hallazgos de revisión de la sesión."), "accion_listas"),
-		("tareas", _("Tareas del agente...\tCtrl+Shift+J"), _("La lista de tareas del agente con su progreso: pendientes, en curso y hechas."), "accion_tareas"),
-		("enlaces", _("&Enlaces...\tCtrl+L"), _("Enlaces que aparecen en la sesión."), "accion_enlaces"),
-		("codigo", _("Blo&ques de código...\tCtrl+Shift+B"), _("Bloques de código de la sesión."), "accion_bloques"),
-		("archivos", _("&Archivos cambiados...\tCtrl+Shift+D"), _("Archivos que el agente ha creado o modificado, con sus cambios."), "accion_archivos"),
-		("copiar_codigo", _("Copiar el &último bloque de código\tCtrl+Shift+C"), _("Copia al portapapeles el último bloque de código de la sesión."), "accion_copiar_ultimo_bloque"),
-		("herramientas", _("Mostrar las &herramientas\tCtrl+T"), _("Muestra u oculta en los mensajes las acciones del agente (leer, editar, ejecutar)."), "accion_alternar_herramientas"),
-		("actualizar", _("Actuali&zar\tF5"), _("Vuelve a leer y ordenar la lista de sesiones."), "accion_actualizar"),
+		("listas", N_("L&istas de la sesión...\tCtrl+Shift+I"), N_("Bloques de código, enlaces, archivos cambiados, órdenes, tareas, subagentes y hallazgos de revisión de la sesión."), "accion_listas"),
+		("tareas", N_("Tareas del agente...\tCtrl+Shift+J"), N_("La lista de tareas del agente con su progreso: pendientes, en curso y hechas."), "accion_tareas"),
+		("enlaces", N_("&Enlaces...\tCtrl+L"), N_("Enlaces que aparecen en la sesión."), "accion_enlaces"),
+		("codigo", N_("Blo&ques de código...\tCtrl+Shift+B"), N_("Bloques de código de la sesión."), "accion_bloques"),
+		("archivos", N_("&Archivos cambiados...\tCtrl+Shift+D"), N_("Archivos que el agente ha creado o modificado, con sus cambios."), "accion_archivos"),
+		("copiar_codigo", N_("Copiar el &último bloque de código\tCtrl+Shift+C"), N_("Copia al portapapeles el último bloque de código de la sesión."), "accion_copiar_ultimo_bloque"),
+		("herramientas", N_("Mostrar las &herramientas\tCtrl+T"), N_("Muestra u oculta en los mensajes las acciones del agente (leer, editar, ejecutar)."), "accion_alternar_herramientas"),
+		("actualizar", N_("Actuali&zar\tF5"), N_("Vuelve a leer y ordenar la lista de sesiones."), "accion_actualizar"),
 		("-",),
-		("repetir", _("Re&petir el último aviso\tCtrl+Shift+R"), _("Vuelve a decir el último aviso de Ctrl+IA."), "accion_repetir_aviso"),
-		("historial_avisos", _("Historial de a&visos...\tCtrl+Shift+H"), _("Lista de los últimos avisos, con su hora."), "accion_historial_avisos"),
-		("silenciar", _("Si&lenciar la voz de Ctrl+IA\tCtrl+Shift+V"), _("Activa o desactiva los anuncios hablados de Ctrl+IA (tu lector sigue funcionando)."), "accion_silenciar"),
+		("repetir", N_("Re&petir el último aviso\tCtrl+Shift+R"), N_("Vuelve a decir el último aviso de Ctrl+IA."), "accion_repetir_aviso"),
+		("historial_avisos", N_("Historial de a&visos...\tCtrl+Shift+H"), N_("Lista de los últimos avisos, con su hora."), "accion_historial_avisos"),
+		("silenciar", N_("Si&lenciar la voz de Ctrl+IA\tCtrl+Shift+V"), N_("Activa o desactiva los anuncios hablados de Ctrl+IA (tu lector sigue funcionando)."), "accion_silenciar"),
 	]),
-	(_("&Organizar"), [
-		("renombrar", _("&Renombrar...\tF2"), _("Cambia el título de la sesión (solo en Ctrl+IA)."), "accion_renombrar"),
-		("favorita", _("Marcar como &favorita\tCtrl+Shift+X"), _("Marca o desmarca la sesión como favorita."), "accion_favorita"),
-		("ocultar", _("&Ocultar"), _("Quita la sesión de la lista sin borrar nada (tecla Suprimir)."), "accion_ocultar"),
-		("mostrar_oculta", _("&Volver a mostrar"), _("Devuelve a la lista una sesión oculta."), "accion_mostrar_oculta"),
-		("borrar", _("&Borrar para siempre"), _("Borra una sesión de Ctrl+IA y todos sus mensajes (Mayúsculas+Suprimir)."), "accion_borrar"),
+	(N_("&Organizar"), [
+		("renombrar", N_("&Renombrar...\tF2"), N_("Cambia el título de la sesión (solo en Ctrl+IA)."), "accion_renombrar"),
+		("favorita", N_("Marcar como &favorita\tCtrl+Shift+X"), N_("Marca o desmarca la sesión como favorita."), "accion_favorita"),
+		("ocultar", N_("&Ocultar"), N_("Quita la sesión de la lista sin borrar nada (tecla Suprimir)."), "accion_ocultar"),
+		("mostrar_oculta", N_("&Volver a mostrar"), N_("Devuelve a la lista una sesión oculta."), "accion_mostrar_oculta"),
+		("borrar", N_("&Borrar para siempre"), N_("Borra una sesión de Ctrl+IA y todos sus mensajes (Mayúsculas+Suprimir)."), "accion_borrar"),
 		("-",),
-		("terminada", _("Dar por &terminada o volver a activar\tCtrl+D"), _("Una sesión terminada deja de salir en «Te necesitan» y «Trabajando». Vuelve a activarse sola si tiene actividad nueva."), "accion_terminada"),
-		("leida", _("Marcar como &leída o no leída\tCtrl+Q"), _("Quita la marca de respuesta nueva de la sesión o, si no la tenía, se la pone para acordarte de leerla."), "accion_marcar_leida"),
-		("todas_leidas", _("Marcar todas como l&eídas\tCtrl+Shift+Q"), _("Quita la marca de respuesta nueva de todas las sesiones."), "accion_marcar_todas_leidas"),
+		("terminada", N_("Dar por &terminada o volver a activar\tCtrl+D"), N_("Una sesión terminada deja de salir en «Te necesitan» y «Trabajando». Vuelve a activarse sola si tiene actividad nueva."), "accion_terminada"),
+		("leida", N_("Marcar como &leída o no leída\tCtrl+Q"), N_("Quita la marca de respuesta nueva de la sesión o, si no la tenía, se la pone para acordarte de leerla."), "accion_marcar_leida"),
+		("todas_leidas", N_("Marcar todas como l&eídas\tCtrl+Shift+Q"), N_("Quita la marca de respuesta nueva de todas las sesiones."), "accion_marcar_todas_leidas"),
 		("-",),
-		("al_grupo", _("&Añadir a un grupo...\tCtrl+G"), _("Pone la sesión en un grupo para encontrarla rápido."), "accion_anadir_a_grupo"),
-		("sacar_grupo", _("&Quitar de un grupo..."), _("Saca la sesión de uno de sus grupos."), "accion_quitar_de_grupo"),
-		("mover_grupo", _("&Mover a otro grupo..."), _("Saca la sesión de uno de sus grupos y la mete en otro en un solo paso."), "accion_mover_a_grupo"),
-		("grupos", _("&Grupos...\tCtrl+Shift+L"), _("Lista de grupos: ábrelos para ver y trabajar sus sesiones, y créalos, edítalos, ordénalos o expórtalos."), "accion_gestionar_grupos"),
+		("al_grupo", N_("&Añadir a un grupo...\tCtrl+G"), N_("Pone la sesión en un grupo para encontrarla rápido."), "accion_anadir_a_grupo"),
+		("sacar_grupo", N_("&Quitar de un grupo..."), N_("Saca la sesión de uno de sus grupos."), "accion_quitar_de_grupo"),
+		("mover_grupo", N_("&Mover a otro grupo..."), N_("Saca la sesión de uno de sus grupos y la mete en otro en un solo paso."), "accion_mover_a_grupo"),
+		("grupos", N_("&Grupos...\tCtrl+Shift+L"), N_("Lista de grupos: ábrelos para ver y trabajar sus sesiones, y créalos, edítalos, ordénalos o expórtalos."), "accion_gestionar_grupos"),
 	]),
-	(_("&Herramientas"), [
-		("agentes", _("&Agentes instalados..."), _("Comprueba qué agentes tienes, instálalos e inicia sesión."), "accion_agentes"),
-		("config_agentes", _("Configuración de los agen&tes...\tCtrl+Shift+W"), _("Cambia las opciones propias de Claude Code, Codex, Gemini CLI y Antigravity (sus settings.json y config.toml) de forma accesible."), "accion_config_agentes"),
-		("reglas", _("&Reglas de permisos de Antigravity..."), _("Qué puede hacer Antigravity sin preguntar."), "accion_reglas_antigravity"),
-		("acp_propios", _("Agentes A&CP personalizados..."), _("Añade otros agentes compatibles con el protocolo ACP indicando la orden que los arranca."), "accion_acp_personalizados"),
-		("gestor_skills", _("Gestor de s&kills...\tCtrl+Alt+G"), _("Tu catálogo de skills (habilidades con su SKILL.md): añádelas desde sus carpetas, créalas, clasifícalas por categorías y edítalas, para elegir después cuáles usa cada sesión."), "accion_gestor_skills"),
-		("equipos_ssh", _("&Equipos por SSH..."),_("Añade un Mac o un equipo Linux al que entras por SSH para que los agentes trabajen allí."), "accion_equipos_ssh"),
-		("limites", _("Lí&mites de uso de tus cuentas...\tCtrl+Shift+Y"), _("Pregunta a Claude Code, Codex y Antigravity cuánto llevas gastado del límite de 5 horas y del semanal, sin enviar mensajes ni gastar cuota."), "accion_limites"),
-		("informe", _("&Informe de sesiones...\tCtrl+I"), _("Todas las sesiones con su tamaño, sus mensajes y los totales, para decidir qué ocultar o archivar."), "accion_informe"),
-		("submenu", _("Copias de seg&uridad"), "crear_menu_copias"),
+	(N_("&Herramientas"), [
+		("agentes", N_("&Agentes instalados..."), N_("Comprueba qué agentes tienes, instálalos e inicia sesión."), "accion_agentes"),
+		("config_agentes", N_("Configuración de los agen&tes...\tCtrl+Shift+W"), N_("Cambia las opciones propias de Claude Code, Codex, Gemini CLI y Antigravity (sus settings.json y config.toml) de forma accesible."), "accion_config_agentes"),
+		("reglas", N_("&Reglas de permisos de Antigravity..."), N_("Qué puede hacer Antigravity sin preguntar."), "accion_reglas_antigravity"),
+		("acp_propios", N_("Agentes A&CP personalizados..."), N_("Añade otros agentes compatibles con el protocolo ACP indicando la orden que los arranca."), "accion_acp_personalizados"),
+		("gestor_skills", N_("Gestor de s&kills...\tCtrl+Alt+G"), N_("Tu catálogo de skills (habilidades con su SKILL.md): añádelas desde sus carpetas, créalas, clasifícalas por categorías y edítalas, para elegir después cuáles usa cada sesión."), "accion_gestor_skills"),
+		("equipos_ssh", N_("&Equipos por SSH..."),N_("Añade un Mac o un equipo Linux al que entras por SSH para que los agentes trabajen allí."), "accion_equipos_ssh"),
+		("limites", N_("Lí&mites de uso de tus cuentas...\tCtrl+Shift+Y"), N_("Pregunta a Claude Code, Codex y Antigravity cuánto llevas gastado del límite de 5 horas y del semanal, sin enviar mensajes ni gastar cuota."), "accion_limites"),
+		("informe", N_("&Informe de sesiones...\tCtrl+I"), N_("Todas las sesiones con su tamaño, sus mensajes y los totales, para decidir qué ocultar o archivar."), "accion_informe"),
+		("submenu", N_("Copias de seg&uridad"), "crear_menu_copias"),
 		("-",),
-		("preferencias", _("&Preferencias...\tCtrl+,"), _("Configura Ctrl+IA."), "accion_preferencias"),
-		("atajos_teclado", _("Atajos de tec&lado..."), _("Elige tus propias teclas para cualquier acción de los menús: cámbialas, quítalas o vuelve a las de fábrica. Valen al momento."), "accion_atajos_teclado"),
-		("sonidos", _("S&onidos..."), _("Prueba cada sonido, actívalo o desactívalo y abre la carpeta de tus sonidos propios."), "accion_sonidos"),
-		("sonidos_activos", _("Sonidos acti&vados\tF9"), _("Activa o desactiva todos los sonidos de Ctrl+IA."), "accion_alternar_sonidos"),
-		("datos", _("Abrir la carpeta de &datos"), _("Carpeta donde Ctrl+IA guarda tu configuración y tus sesiones."), "accion_carpeta_datos"),
-		("registros", _("Abrir la carpeta de re&gistros"), _("Carpeta con los registros de funcionamiento (útiles si algo falla)."), "accion_carpeta_registros"),
-		("diagnostico", _("Crear un paquete de diagnó&stico..."), _("Prepara un archivo con los registros, sin datos personales, para enviarlo si algo falla."), "accion_diagnostico"),
+		("preferencias", N_("&Preferencias...\tCtrl+,"), N_("Configura Ctrl+IA."), "accion_preferencias"),
+		("atajos_teclado", N_("Atajos de tec&lado..."), N_("Elige tus propias teclas para cualquier acción de los menús: cámbialas, quítalas o vuelve a las de fábrica. Valen al momento."), "accion_atajos_teclado"),
+		("sonidos", N_("S&onidos..."), N_("Prueba cada sonido, actívalo o desactívalo y abre la carpeta de tus sonidos propios."), "accion_sonidos"),
+		("sonidos_activos", N_("Sonidos acti&vados\tF9"), N_("Activa o desactiva todos los sonidos de Ctrl+IA."), "accion_alternar_sonidos"),
+		("datos", N_("Abrir la carpeta de &datos"), N_("Carpeta donde Ctrl+IA guarda tu configuración y tus sesiones."), "accion_carpeta_datos"),
+		("registros", N_("Abrir la carpeta de re&gistros"), N_("Carpeta con los registros de funcionamiento (útiles si algo falla)."), "accion_carpeta_registros"),
+		("diagnostico", N_("Crear un paquete de diagnó&stico..."), N_("Prepara un archivo con los registros, sin datos personales, para enviarlo si algo falla."), "accion_diagnostico"),
 	]),
-	(_("Ay&uda"), [
-		("manual", _("&Manual de usuario\tF1"), _("Abre el manual completo de Ctrl+IA."), "accion_manual"),
-		("teclas", _("&Lista de teclas\tCtrl+F1"), _("Todos los atajos de teclado de Ctrl+IA."), "accion_teclas"),
-		("buscar_accion", _("Busca&r una acción...\tCtrl+Shift+F10"), _("Escribe parte del nombre de cualquier acción del programa, o su tecla, y ejecútala con Intro."), "accion_buscar_accion"),
-		("novedades", _("&Novedades de la versión"), _("Qué ha cambiado en esta versión."), "accion_novedades"),
-		("ayuda_control", _("Ayuda del control &enfocado\tCtrl+H"), _("Explica para qué sirve el control donde está el foco."), "accion_ayuda_control"),
+	(N_("Ay&uda"), [
+		("manual", N_("&Manual de usuario\tF1"), N_("Abre el manual completo de Ctrl+IA."), "accion_manual"),
+		("teclas", N_("&Lista de teclas\tCtrl+F1"), N_("Todos los atajos de teclado de Ctrl+IA."), "accion_teclas"),
+		("buscar_accion", N_("Busca&r una acción...\tCtrl+Shift+F10"), N_("Escribe parte del nombre de cualquier acción del programa, o su tecla, y ejecútala con Intro."), "accion_buscar_accion"),
+		("novedades", N_("&Novedades de la versión"), N_("Qué ha cambiado en esta versión."), "accion_novedades"),
+		("ayuda_control", N_("Ayuda del control &enfocado\tCtrl+H"), N_("Explica para qué sirve el control donde está el foco."), "accion_ayuda_control"),
 		("-",),
-		("informar_fallo", _("&Informar de un fallo..."), _("Prepara un informe con lo que ha pasado y los datos del programa, sin datos personales, para copiarlo o abrir una incidencia en GitHub."), "accion_informar_fallo"),
-		("actualizaciones", _("&Buscar actualizaciones..."), _("Comprueba si hay una versión nueva de Ctrl+IA."), "accion_buscar_actualizaciones"),
-		("cafe", _("Invítame a un &café si te gusta mi trabajo"), _("Abre la página de donaciones de PayPal en el navegador."), "accion_invitar_cafe"),
-		("acerca", _("&Acerca de Ctrl+IA..."), _("Versión y datos del programa."), "accion_acerca_de"),
+		("informar_fallo", N_("&Informar de un fallo..."), N_("Prepara un informe con lo que ha pasado y los datos del programa, sin datos personales, para copiarlo o abrir una incidencia en GitHub."), "accion_informar_fallo"),
+		("actualizaciones", N_("&Buscar actualizaciones..."), N_("Comprueba si hay una versión nueva de Ctrl+IA."), "accion_buscar_actualizaciones"),
+		("cafe", N_("Invítame a un &café si te gusta mi trabajo"), N_("Abre la página de donaciones de PayPal en el navegador."), "accion_invitar_cafe"),
+		("acerca", N_("&Acerca de Ctrl+IA..."), N_("Versión y datos del programa."), "accion_acerca_de"),
 	]),
 ]
+
+
+def menus_traducidos() -> list[tuple[str, list[tuple]]]:
+	"""``MENUS`` con los títulos, las etiquetas y las ayudas traducidos al idioma de la interfaz.
+
+	``MENUS`` guarda los textos marcados con ``N_`` (se evalúa al importar); se traducen aquí, al crear los menús.
+	"""
+	traducidos: list[tuple[str, list[tuple]]] = []
+	for titulo, elementos in MENUS:
+		lista: list[tuple] = []
+		for elemento in elementos:
+			if elemento[0] == "-":
+				lista.append(elemento)
+			elif elemento[0] == "submenu":
+				lista.append((elemento[0], _(elemento[1]), *elemento[2:]))
+			else:
+				clave, etiqueta, ayuda, metodo = elemento
+				lista.append((clave, _(etiqueta), _(ayuda), metodo))
+		traducidos.append((_(titulo), lista))
+	return traducidos
 
 
 class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConversacion, MixinAvanzado, MixinPR, MixinCopias,
@@ -220,6 +240,8 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 		# True tras «Reiniciar ahora» del actualizador: el cierre no pregunta nada.
 		self._salir_sin_preguntar = False
 		self._saliendo = False
+		#: Llamadas diferidas pendientes (``mas_tarde``): se detienen al cerrar.
+		self._mas_tarde: list[wx.CallLater] = []
 		self._rect_normal: wx.Rect | None = None
 		self.tareas = tareas.GestorTareas(max_hilos=4, nombre="ctrlia", ejecutor_interfaz=tareas.ejecutor_wx)
 		self.almacen = almacen or Almacen()
@@ -283,7 +305,7 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 		self._elementos_menu: dict[str, wx.MenuItem] = {}
 		#: Etiqueta de fábrica de cada orden (con su tecla tras el tabulador).
 		self._etiquetas_menu: dict[str, str] = {}
-		for titulo, elementos in MENUS:
+		for titulo, elementos in menus_traducidos():
 			menu = wx.Menu()
 			for elemento in elementos:
 				if elemento[0] == "-":
@@ -336,10 +358,10 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 			tecla = tecla_de_etiqueta(item.GetItemLabel())
 			if tecla and item.GetId() not in propios:
 				ocupadas[tecla] = nombre_de_etiqueta(item.GetItemLabel())
-		self.mapa_teclas = MapaTeclas(comandos_de_menus(MENUS), ocupadas=ocupadas)
+		self.mapa_teclas = MapaTeclas(comandos_de_menus(menus_traducidos()), ocupadas=ocupadas)
 		if self.mapa_teclas.aviso:
 			aviso = self.mapa_teclas.aviso
-			wx.CallLater(2000, lambda: self and avisos.notificar(aviso, _("Atajos de teclado"), self))
+			self.mas_tarde(2000, avisos.notificar, aviso, _("Atajos de teclado"), self)
 		self.aplicar_teclas()
 
 	def aplicar_teclas(self) -> None:
@@ -563,6 +585,26 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 
 		self.tareas.enviar(trabajo, *argumentos, al_terminar=terminado, al_fallar=fallo, clave_unica=clave)
 
+	def mas_tarde(self, ms: int, funcion: Callable[..., Any], *argumentos: Any) -> wx.CallLater:
+		"""``wx.CallLater`` que no hace nada si la ventana ya se ha cerrado o se está cerrando.
+
+		Se guarda para detenerlo al cerrar (``_al_cerrar``): una llamada diferida a un método de una ventana
+		destruida falla, o trabaja sobre datos ya cerrados.
+		"""
+		def llamar() -> None:
+			if not self:
+				return  # la ventana ya no existe
+			if llamada in self._mas_tarde:
+				self._mas_tarde.remove(llamada)
+			if self._saliendo:
+				return
+			funcion(*argumentos)
+
+		self._mas_tarde = [pendiente for pendiente in self._mas_tarde if pendiente.IsRunning()]
+		llamada = wx.CallLater(ms, llamar)
+		self._mas_tarde.append(llamada)
+		return llamada
+
 	def poner_estado(self, texto: str, campo: int = 0) -> None:
 		if self and not self._saliendo:
 			self.SetStatusText(texto, campo)
@@ -589,7 +631,9 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 
 	def ir_a_respuesta(self) -> None:
 		self.respuesta.SetFocus()
-		self.respuesta.SetInsertionPointEnd()
+		# Un mensaje sugerido por el agente se queda seleccionado entero: escribir lo sustituye.
+		if not self.seleccionar_sugerencia():
+			self.respuesta.SetInsertionPointEnd()
 
 	def preferencias_lectura(self):
 		"""Qué se dice al recorrer columnas (se lee de Preferencias en cada anuncio)."""
@@ -610,7 +654,7 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 		self._temporizador_copias.Start(INTERVALO_COPIAS_MS)
 		self._temporizador_trabajando.Start(1000)
 		self.iniciar_vigilancia_pr()
-		wx.CallLater(800, self.al_mostrar_por_primera_vez)
+		self.mas_tarde(800, self.al_mostrar_por_primera_vez)
 
 	def al_mostrar_por_primera_vez(self) -> None:
 		"""Comprobaciones que no deben retrasar la aparición de la ventana."""
@@ -760,6 +804,9 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 				self._temporizador_copias, self._temporizador_lectura, self._temporizador_palabras,
 				self._temporizador_trabajando, self._temporizador_dictado):
 			temporizador.Stop()
+		for llamada in self._mas_tarde:
+			llamada.Stop()
+		self._mas_tarde.clear()
 		self.poner_opcion("general.ultima_sesion", self.sesion_actual or "")
 		self._guardar_geometria()
 		try:

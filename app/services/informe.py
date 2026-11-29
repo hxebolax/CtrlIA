@@ -32,7 +32,7 @@ from typing import Any
 
 from app.services.almacen import Almacen
 from app.services.gestor import FilaSesion, MensajeVista
-from app.ui.comun import _, nombre_agente, nombre_estado
+from app.ui.comun import _, ngettext, nombre_agente, nombre_estado
 
 log = logging.getLogger(__name__)
 
@@ -276,7 +276,7 @@ def tamano_legible(octetos: int | None) -> str:
 	if octetos is None:
 		return _("No disponible")
 	if octetos < 1024:
-		return _("{n} bytes").format(n=octetos) if octetos != 1 else _("1 byte")
+		return ngettext("{n} byte", "{n} bytes", octetos).format(n=octetos)
 	valor = float(octetos)
 	for unidad in ("KB", "MB", "GB", "TB"):
 		valor /= 1024

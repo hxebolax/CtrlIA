@@ -593,7 +593,8 @@ def test_en_solo_lectura_no_hay_carpetas_que_escribir(entorno, tmp_path):
 	eventos.esperar(TipoEvento.FIN_TURNO)
 	assert "sandbox_workspace_write.writable_roots" not in peticiones(registro, "thread/start")[0]["params"]["config"]
 	assert "sandboxPolicy" not in peticiones(registro, "turn/start")[0]["params"]
-	assert "additionalContext" not in peticiones(registro, "turn/start")[0]["params"]
+	# Sin instrucciones propias solo va la nota de lo que Codex no tiene aquí (1.8.0).
+	assert set(peticiones(registro, "turn/start")[0]["params"]["additionalContext"]) == {"ctrlia_capacidades"}
 
 
 # ── 9. Servidores MCP ─────────────────────────────────────────────────────────

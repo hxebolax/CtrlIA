@@ -57,7 +57,7 @@ Arriba, Abajo, Izquierda y Derecha son las teclas de flecha. Aplicaciones es la 
 | Ctrl+Intro | Enviar el mensaje |
 | Ctrl+Mayús+Intro | Enviar ahora, interrumpiendo al agente |
 | Ctrl+Alt+Intro | Añadir el mensaje al turno en marcha sin detener al agente (Codex y Claude Code) |
-| Ctrl+. | Detener al agente (y la conversación automática entre sesiones, si la hay) |
+| Ctrl+. | Detener al agente (y la conversación automática entre sesiones, si la hay); si no trabaja y un mensaje espera a que se reinicie el límite de uso, ya no se vuelve a enviar |
 | Ctrl+Mayús+A | Responder al agente (permisos, preguntas y planes) |
 | Ctrl+/ | Insertar un comando o habilidad |
 | Ctrl+Mayús+F | Adjuntar archivos |
@@ -181,6 +181,7 @@ Es el cuadro que muestra completo el mensaje elegido, debajo de la lista de mens
 | Atajo | Acción |
 |---|---|
 | Intro | Empezar una línea nueva |
+| Mayús+Intro | Empezar una línea nueva (igual que Intro) |
 | Ctrl+Intro | Enviar |
 | Ctrl+Mayús+Intro | Enviar ahora, interrumpiendo al agente (con adjuntos, el mensaje queda en cola) |
 | Ctrl+Alt+Intro | Añadir al turno en marcha sin detener al agente; si no llega, el texto vuelve al cuadro; si no se confirma, se queda en la lista marcado «Sin confirmar» |
@@ -206,6 +207,10 @@ Valen en las listas de varias columnas de Ctrl+IA: sesiones, mensajes, agentes, 
 | Intro | Abrir o usar el elemento, si la lista tiene una acción principal |
 | Aplicaciones | Menú contextual del elemento |
 | Mayús+F10 | Menú contextual del elemento, igual que Aplicaciones |
+| Arriba o Inicio en la primera fila | Suena «Llegas al principio o al final de una lista» (una vez por pulsación) |
+| Abajo o Fin en la última fila | Suena «Llegas al principio o al final de una lista» (una vez por pulsación) |
+
+El sonido del principio y el final de la lista suena también con las flechas, Inicio y Fin del teclado numérico. No suena con Mayús, Ctrl ni Alt, ni en una lista vacía. Se desactiva en Herramientas, «Sonidos...».
 
 En el diálogo de las listas de la sesión, Ctrl+1 a Ctrl+9 y Ctrl+0 cambian de página en lugar de leer columnas.
 
@@ -248,7 +253,18 @@ Es el diálogo que se abre con Ctrl+Mayús+A cuando un agente te pide permiso, t
 
 En una pregunta con opciones, elige con las flechas; si el agente admite otra respuesta, basta con escribirla en el campo de debajo y queda elegida «Otra respuesta». Una pregunta sin opciones se contesta escribiendo en su campo.
 
-Cada botón de respuesta, también «Responder después», tiene su propia letra subrayada: pulsa Alt más esa letra para elegirlo. Alt+D lleva al detalle; Alt+M, al mensaje para el agente; Alt+Q, a «Qué cambiar del plan»; y, si el agente escribió algo justo antes de preguntar, Alt+E lleva a «Lo que el agente escribió antes».
+Cada botón de respuesta, también «Responder después», tiene su propia letra subrayada: pulsa Alt más esa letra para elegirlo (en un plan de Claude Code, también «Aprobar sin empezar todavía»; Intro sigue siendo «Seguir planificando»). Alt+D lleva al detalle; Alt+M, al mensaje para el agente; Alt+Q, a «Qué cambiar del plan»; y, si el agente escribió algo justo antes de preguntar, Alt+E lleva a «Lo que el agente escribió antes».
+
+## Créditos de uso
+
+Es la pregunta que sale al enviar un mensaje con Claude Code que se cobraría en créditos de uso (por ejemplo, con Fable por encima de lo que incluye tu plan).
+
+| Atajo | Acción |
+|---|---|
+| Intro | Cancelar: no enviar el mensaje (es el botón predeterminado y donde empieza el foco) |
+| Escape | Cancelar: no enviar el mensaje |
+
+Alt+M pulsa «Cambiar de modelo» (abre Opciones de la sesión) y Alt+C, «Cancelar». «Usar créditos de uso» no tiene letra a propósito: hay que ir a él con Tab.
 
 ## Permisos de la sesión
 

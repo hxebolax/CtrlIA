@@ -2,6 +2,35 @@
 
 Cada versión tiene su apartado, de la más reciente a la más antigua. Los cambios se cuentan con palabras de quien usa el programa: qué puedes hacer y dónde.
 
+## Versión 1.8.0 - 2026-11-29
+
+### Novedades
+
+- Ctrl+IA en inglés: todo el programa está ya traducido, con sus menús, diálogos, avisos, la voz y los mensajes de los agentes. Se elige en Preferencias, General, «Idioma de la interfaz» («Automático» sigue el idioma de Windows) y se aplica al reiniciar. El manual (F1), la lista de teclas (Ctrl+F1) y las novedades salen también en ese idioma, y lo que Ctrl+IA le dice al agente va en el idioma elegido, para que te conteste en él. Las acciones y los cambios de archivos de la lista de mensajes («Ejecutar orden», «Archivo modificado», «Resultado») se ven traducidos, también en tus conversaciones de antes.
+- Si un límite de uso de tu cuenta corta la respuesta de Claude Code o de Codex, Ctrl+IA guarda tu mensaje y lo vuelve a enviar solo cuando el límite se reinicia, y te dice a qué hora. Lo cancelas con Control+punto o enviando otra cosa en esa sesión. Se desactiva en Preferencias, Agentes.
+- Con Claude Code, Fable solo aparece en la lista de modelos si tu plan de Claude lo incluye (Max o Ultra). Si tu plan no lo incluye, Ctrl+IA no envía nada con Fable y te lo explica, en vez de dejar que cada mensaje se cobre en créditos de uso.
+- Si un turno con Fable empieza a cobrarse en créditos de uso, Ctrl+IA lo detiene y te avisa. Desde entonces te pregunta antes de cada mensaje con Fable si lo envías con créditos de uso, cambias de modelo o cancelas (lo que hace Intro). Los mensajes en cola, las preguntas aparte y las conversaciones entre sesiones nunca se mandan con créditos.
+- Nueva opción en Preferencias, Agentes: «Detener Claude cuando empiece a gastar créditos de uso», para hacer lo mismo con cualquier modelo.
+- En el plan de Claude hay una opción nueva, «Aprobar sin empezar todavía»: el plan queda aprobado pero Claude no cambia nada hasta que se lo pidas. En una conversación entre sesiones, la conversación espera a que decidas.
+- Mensajes sugeridos: con la opción nueva «Poner en el cuadro de respuesta el siguiente mensaje que sugiera Claude» (Preferencias, Agentes), lo que Claude Code sugiere decirle a continuación aparece seleccionado en el cuadro de respuesta vacío: escribe encima para cambiarlo o envíalo con Control+Intro.
+- Ctrl+IA les dice a Claude Code y a Codex lo que no tienen en Ctrl+IA (el uso del ordenador, el panel del navegador de sus aplicaciones, Codex Cloud) para que no te manden a activarlo, y a Claude, si Chrome está activado o cómo activarlo aquí.
+- Importar conversaciones de VoLlama: Archivo, «Importar sesiones...» abre también sus archivos .json. Cada una entra como sesión de solo lectura con el nombre del archivo como título, sus instrucciones, tus mensajes y las respuestas, y la sigues con «Continuar aquí» con el agente que quieras. El razonamiento y las herramientas no se traen, y se avisa.
+- Suena un golpecito suave al llegar al principio o al final de una lista con las flechas, Inicio o Fin, en la lista de sesiones, la de mensajes y las demás listas. Suena una vez por pulsación y se desactiva en Herramientas, «Sonidos...».
+- «Acerca de Ctrl+IA» dice de qué compilación es tu copia (por ejemplo, «Compilación: commit 1a2b3c4 de main, 2026-11-29»), y el informe de «Informar de un fallo» también lo lleva.
+- Con Ollama, los archivos de texto adjuntos se leen en cualquier codificación habitual: los guardados como «Unicode» (UTF-16) en el Bloc de notas ya no se rechazan por no ser texto, y los acentos y las eñes de los guardados con la codificación de Windows ya no salen estropeados.
+- «Límites de uso de tus cuentas» (Ctrl+Mayús+Y) dice, con Codex, cuántos reinicios guardados del límite tiene tu cuenta de ChatGPT y cuándo caduca el primero.
+
+### Arreglos
+
+- Ctrl+IA ya no se cierra de golpe en algunos equipos al arrancar tras una actualización. Pasaba al anotar en el registro de fallos un aviso de Windows que el propio sistema resuelve solo (el que se produce cuando el lector de pantalla consulta la ventana en mal momento).
+- Si la vista con formato del visor deja de funcionar (páginas en blanco y Escape que no cierra), Ctrl+IA lo nota en unos segundos, muestra lo mismo como texto y lo avisa. Hasta reiniciar Ctrl+IA, todo se abre como texto.
+- Al entrar en el visor con formato, el lector de pantalla ya no dice «wxWebView»: dice el título del documento.
+- Más seguridad al abrir los archivos que nombra una respuesta: ya no se abren con su programa los que acaban en un punto o un espacio («programa.exe.»), que Windows abriría igualmente como programas, ni otros tipos que se ejecutan al abrirlos (accesos a sitios web, temas de escritorio, conexiones a Escritorio remoto, aplicaciones de Java y scripts de Ruby, Perl, PHP o Bash, entre otros).
+- Mayús+Intro en el cuadro de respuesta ya no mete un carácter raro que le llegaba al agente: ahora empieza una línea nueva, igual que Intro.
+- Con «Dejar que Claude use Chrome» desactivada, Claude Code arranca de verdad sin Chrome, aunque su propia configuración lo tenga activado.
+- Los límites de Claude se llaman por su nombre: «el límite semanal de Fable» y «el límite de los créditos de uso», en vez de «la semana con el uso adicional» y «el uso adicional».
+- Al cerrar Ctrl+IA ya no se ejecutan tareas pendientes de la ventana que ya se estaba cerrando.
+
 ## Versión 1.7.2 - 2026-11-28
 
 ### Arreglos

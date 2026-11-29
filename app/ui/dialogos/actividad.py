@@ -33,7 +33,7 @@ log = logging.getLogger(__name__)
 
 #: Cada cuánto se pone al día (milisegundos).
 INTERVALO_MS = 1000
-COLUMNAS = [(_("Tarea"), 900)]
+COLUMNAS = [(N_("Tarea"), 900)]
 
 
 class DialogoActividad(wx.Dialog):
@@ -53,7 +53,7 @@ class DialogoActividad(wx.Dialog):
 		sizer = wx.BoxSizer(wx.VERTICAL)
 		self.etiqueta = wx.StaticText(panel, label=_("&Tareas:"))
 		sizer.Add(self.etiqueta, 0, wx.LEFT | wx.RIGHT | wx.TOP, 6)
-		self.lista = ListaAccesible(panel, _("Tareas"), COLUMNAS)
+		self.lista = ListaAccesible(panel, _("Tareas"), [(_(cabecera), ancho) for cabecera, ancho in COLUMNAS])
 		self.lista.SetHelpText(_(
 			"Subagentes y órdenes que trabajan junto a la conversación: primero las que siguen en marcha. Cada fila dice "
 			"qué es, su estado, sus cifras y lo que hace ahora. Se pone al día sola cada segundo sin moverte. Suprimir "

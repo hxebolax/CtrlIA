@@ -35,18 +35,23 @@ def _(texto: str) -> str:
 	return traducir(texto) if callable(traducir) else texto
 
 
+def N_(texto: str) -> str:  # noqa: N802 - nombre fijo que reconoce el extractor de cadenas
+	"""Marca un texto para extraerlo sin traducirlo todavía (se traduce al mostrarlo con ``_()``)."""
+	return texto
+
+
 _CB_GETDROPPEDSTATE = 0x0157
 
 # Etiquetas en español de los botones estándar.
 ETIQUETAS = {
-	wx.ID_OK: "&Aceptar",
-	wx.ID_CANCEL: "&Cancelar",
-	wx.ID_YES: "&Sí",
-	wx.ID_NO: "&No",
-	wx.ID_APPLY: "A&plicar",
-	wx.ID_CLOSE: "C&errar",
-	wx.ID_HELP: "A&yuda",
-	wx.ID_SAVE: "&Guardar",
+	wx.ID_OK: N_("&Aceptar"),
+	wx.ID_CANCEL: N_("&Cancelar"),
+	wx.ID_YES: N_("&Sí"),
+	wx.ID_NO: N_("&No"),
+	wx.ID_APPLY: N_("A&plicar"),
+	wx.ID_CLOSE: N_("C&errar"),
+	wx.ID_HELP: N_("A&yuda"),
+	wx.ID_SAVE: N_("&Guardar"),
 }
 
 
@@ -143,9 +148,12 @@ def crear_botonera(padre: wx.Window, banderas: int, predeterminado: int | None =
 	return sizer
 
 
-def _cuerpo_mensaje(padre: wx.Window, mensaje: str, nombre: str) -> wx.Window:
-	"""StaticText si el mensaje es corto; campo de solo lectura si es largo o multilínea."""
-	if "\n" in mensaje or len(mensaje) > 200:
+def _cuerpo_mensaje(padre: wx.Window, mensaje: str, nombre: str, estatico: bool = False) -> wx.Window:
+	"""StaticText si el mensaje es corto; campo de solo lectura si es largo o multilínea.
+
+	:param estatico: siempre StaticText (el foco va a un botón y el lector lee el texto del diálogo al abrirlo).
+	"""
+	if not estatico and ("\n" in mensaje or len(mensaje) > 200):
 		campo = wx.TextCtrl(
 			padre, value=mensaje, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_WORDWRAP,
 			size=(460, 180), name=nombre,
@@ -173,6 +181,7 @@ class DialogoMensaje(wx.Dialog):
 		predeterminado: int | None = None,
 		opciones: Sequence[str] = (),
 		icono: int = 0,
+		cancelar_predeterminado: bool = False,
 	) -> None:
 		super().__init__(padre, title=titulo or " ", style=wx.DEFAULT_DIALOG_STYLE, name=titulo or _("Mensaje"))
 		panel = wx.Panel(self)
@@ -182,21 +191,25 @@ class DialogoMensaje(wx.Dialog):
 			arte = {wx.ICON_ERROR: wx.ART_ERROR, wx.ICON_WARNING: wx.ART_WARNING,
 					wx.ICON_QUESTION: wx.ART_QUESTION}.get(icono, wx.ART_INFORMATION)
 			fila.Add(wx.StaticBitmap(panel, bitmap=wx.ArtProvider.GetBitmap(arte, wx.ART_MESSAGE_BOX)), 0, wx.ALL, 10)
-		self.cuerpo = _cuerpo_mensaje(panel, mensaje, titulo or _("Mensaje"))
+		# Con el foco en «Cancelar», el texto es estático: el lector lo lee con el diálogo al abrirse.
+		self.cuerpo = _cuerpo_mensaje(panel, mensaje, titulo or _("Mensaje"), estatico=cancelar_predeterminado)
 		fila.Add(self.cuerpo, 1, wx.EXPAND | wx.ALL, 10)
 		sizer.Add(fila, 1, wx.EXPAND)
 
 		self.ids_opciones: list[int] = []
+		self.boton_cancelar: wx.Button | None = None
 		if opciones:
 			botonera = wx.BoxSizer(wx.HORIZONTAL)
 			for indice, etiqueta in enumerate(opciones):
 				boton = wx.Button(panel, wx.ID_ANY, etiqueta)
 				self.ids_opciones.append(boton.GetId())
 				boton.Bind(wx.EVT_BUTTON, lambda _e, i=boton.GetId(): self.EndModal(i))
-				if indice == 0:
+				if indice == 0 and not cancelar_predeterminado:
 					boton.SetDefault()
 				botonera.Add(boton, 0, wx.ALL, 5)
-			cancelar = wx.Button(panel, wx.ID_CANCEL, _(ETIQUETAS[wx.ID_CANCEL]))
+			cancelar = self.boton_cancelar = wx.Button(panel, wx.ID_CANCEL, _(ETIQUETAS[wx.ID_CANCEL]))
+			if cancelar_predeterminado:
+				cancelar.SetDefault()
 			botonera.Add(cancelar, 0, wx.ALL, 5)
 			sizer.Add(botonera, 0, wx.ALIGN_RIGHT | wx.ALL, 5)
 		else:
@@ -212,6 +225,8 @@ class DialogoMensaje(wx.Dialog):
 
 		id_escape = wx.ID_CANCEL if (opciones or banderas & wx.CANCEL) else (wx.ID_NO if banderas & wx.NO else wx.ID_OK)
 		foco = self.cuerpo if isinstance(self.cuerpo, wx.TextCtrl) else None
+		if cancelar_predeterminado and self.boton_cancelar is not None:
+			foco = self.boton_cancelar
 		preparar_dialogo(self, id_escape=id_escape, foco_inicial=foco, ayudas_genericas=False)
 		self.CentreOnParent()
 
@@ -253,9 +268,15 @@ def confirmar(
 	return _mostrar(dialogo)
 
 
-def elegir_opcion(padre: wx.Window | None, mensaje: str, titulo: str, opciones: Sequence[str]) -> int | None:
-	"""Botones que dicen la acción («&Impulsar», «&Citar»...). Devuelve el índice o ``None`` si se cancela."""
-	dialogo = DialogoMensaje(padre, mensaje, titulo, opciones=opciones, icono=wx.ICON_QUESTION)
+def elegir_opcion(padre: wx.Window | None, mensaje: str, titulo: str, opciones: Sequence[str],
+		cancelar_predeterminado: bool = False) -> int | None:
+	"""Botones que dicen la acción («&Impulsar», «&Citar»...). Devuelve el índice o ``None`` si se cancela.
+
+	:param cancelar_predeterminado: «Cancelar» es el botón de Intro y tiene el foco (decisiones que cuestan
+		dinero o no se deshacen); si no, lo es la primera opción.
+	"""
+	dialogo = DialogoMensaje(padre, mensaje, titulo, opciones=opciones, icono=wx.ICON_QUESTION,
+		cancelar_predeterminado=cancelar_predeterminado)
 	ids = list(dialogo.ids_opciones)
 	resultado = _mostrar(dialogo)
 	return ids.index(resultado) if resultado in ids else None

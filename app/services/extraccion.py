@@ -69,6 +69,9 @@ ROLES_CON_RUTAS = ROLES_CON_CODIGO
 
 #: Prefijos de los mensajes de herramienta que ejecutan una orden de consola.
 _PREFIJOS_ORDEN = ("Ejecutar orden", "Ejecutar:")
+#: Herramientas de órdenes de consola del historial de Claude Code: se reconocen por su nombre, porque el
+#: verbo del texto («Ejecutar:») sale en el idioma de la interfaz.
+_HERRAMIENTAS_ORDEN = frozenset({"Bash", "PowerShell"})
 
 #: Prefijos de los mensajes de herramienta que crean o editan un archivo
 #: (Claude en vivo dice «Editar archivo: ruta»; el historial, «Editar: ruta»).
@@ -492,7 +495,8 @@ def _rutas_de_texto(texto: str) -> list[tuple[int, str, str, int]]:
 		elif recortar:
 			bruta = limpiar_url(bruta)
 		ruta, linea = separar_linea(bruta)
-		ruta = ruta.rstrip(".,;:")
+		# También el espacio: Windows quita puntos y espacios finales al abrir («a.exe .» es «a.exe»).
+		ruta = ruta.rstrip(".,;: ")
 		if len(ruta) > 3:
 			encontrados.append((posicion, ruta, etiqueta, linea))
 
@@ -574,10 +578,14 @@ _RE_CABECERA_TROZO = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(
 #: «Menos» e «Igual»: el sintetizador las pronuncia como palabras (una
 #: abreviatura como «Añ» o «Qu» se deletrearía o sonaría rara), se oyen con
 #: cualquier nivel de puntuación y recuerdan a los signos + y − del diff.
+#: Cada clase, con sus frases: (palabras con número, palabras sin número, cortas con número, cortas sin número).
 _MARCAS_LINEA = {
-	"+": ("añadida", "Más"),
-	"-": ("quitada", "Menos"),
-	" ": ("sin cambios", "Igual"),
+	"+": (N_("Línea {numero}, añadida: {contenido}"), N_("Añadida: {contenido}"),
+		N_("Más {numero}: {contenido}"), N_("Más: {contenido}")),
+	"-": (N_("Línea {numero}, quitada: {contenido}"), N_("Quitada: {contenido}"),
+		N_("Menos {numero}: {contenido}"), N_("Menos: {contenido}")),
+	" ": (N_("Línea {numero}, sin cambios: {contenido}"), N_("Sin cambios: {contenido}"),
+		N_("Igual {numero}: {contenido}"), N_("Igual: {contenido}")),
 }
 
 
@@ -637,33 +645,37 @@ def contar_lineas_diff(diff: str) -> tuple[int, int]:
 
 
 def _texto_linea(marca: str, contenido: str, numero: int | None, cortas: bool) -> str:
-	palabra, corta = _MARCAS_LINEA[marca]
+	con_numero, sin_numero, corta_con_numero, corta_sin_numero = _MARCAS_LINEA[marca]
 	if not contenido.strip():
-		contenido = "en blanco" if cortas else "línea en blanco"
+		contenido = _("en blanco") if cortas else _("línea en blanco")
 	if cortas:
-		return f"{corta} {numero}: {contenido}" if numero is not None else f"{corta}: {contenido}"
-	if numero is not None:
-		return f"Línea {numero}, {palabra}: {contenido}"
-	return f"{palabra.capitalize()}: {contenido}"
+		plantilla = corta_con_numero if numero is not None else corta_sin_numero
+	else:
+		plantilla = con_numero if numero is not None else sin_numero
+	return _(plantilla).format(numero=numero, contenido=contenido)
 
 
 def _texto_cabecera_trozo(inicio: int, cuantas: int, contexto: str, cortas: bool) -> str:
 	inicio = max(inicio, 1)
 	if cuantas > 1:
-		rango = f"líneas {inicio} a {inicio + cuantas - 1}"
-		texto = rango.capitalize() if cortas else "Cambio en las " + rango
+		fin = inicio + cuantas - 1
+		texto = (_("Líneas {inicio} a {fin}") if cortas else _("Cambio en las líneas {inicio} a {fin}")).format(
+			inicio=inicio, fin=fin)
 	else:
-		rango = f"línea {inicio}"
-		texto = rango.capitalize() if cortas else "Cambio en la " + rango
+		texto = (_("Línea {inicio}") if cortas else _("Cambio en la línea {inicio}")).format(inicio=inicio)
 	contexto = contexto.strip()
-	return texto + (f", en {contexto}:" if contexto else ":")
+	if not contexto:
+		return texto + ":"
+	# Traductores: {rango} es «Cambio en la línea 12» o «Líneas 12 a 19»; {contexto}, la función o
+	# sección del archivo que da la cabecera @@ del diff.
+	return _("{rango}, en {contexto}:").format(rango=texto, contexto=contexto)
 
 
 def _texto_cabecera_archivo(linea: str) -> str:
 	ruta = linea[4:].strip()
 	if linea.startswith("---"):
-		return "Antes: " + ("no existía" if ruta == "/dev/null" else ruta)
-	return "Después: " + ("borrado" if ruta == "/dev/null" else ruta)
+		return _("Antes: {ruta}").format(ruta=_("no existía") if ruta == "/dev/null" else ruta)
+	return _("Después: {ruta}").format(ruta=_("borrado") if ruta == "/dev/null" else ruta)
 
 
 def _diff_por_parejas(diff: str) -> str:
@@ -745,8 +757,8 @@ def diff_legible(diff: str, estilo: str = "palabras") -> str:
 		elif clase == "nota":
 			nota = linea.lstrip("\\ ").strip()
 			if nota.lower() == "no newline at end of file":
-				nota = "sin salto de línea al final del archivo"
-			salida.append("Nota: " + nota)
+				nota = _("sin salto de línea al final del archivo")
+			salida.append(_("Nota: {nota}").format(nota=nota))
 		elif clase == "cabecera":
 			salida.append(_texto_cabecera_archivo(linea))
 		elif clase == "otra":
@@ -766,7 +778,7 @@ def texto_cambio(cambio: Cambio, estilo: str = "palabras") -> str:
 	texto = diff_legible(cambio.diff, estilo)
 	if not cambio.movido_desde:
 		return texto
-	return "Renombrado desde: " + cambio.movido_desde + ("\n" + texto if texto else "")
+	return _("Renombrado desde: {ruta}").format(ruta=cambio.movido_desde) + ("\n" + texto if texto else "")
 
 
 def _ruta_tras_dos_puntos(texto: str) -> str:
@@ -930,7 +942,7 @@ def ordenes_detalladas(mensajes: Sequence[MensajeVista]) -> list[Orden]:
 		if mensaje.rol != "herramienta":
 			continue
 		texto = (mensaje.texto or "").strip()
-		if not texto.startswith(_PREFIJOS_ORDEN):
+		if not (texto.startswith(_PREFIJOS_ORDEN) or mensaje.herramienta in _HERRAMIENTAS_ORDEN):
 			continue
 		orden = _orden_del_detalle(mensaje.detalle or "")
 		if not orden:
@@ -1050,7 +1062,11 @@ def tareas_de_pasos(pasos: Iterable[Any], indice: int = -1) -> list[Tarea]:
 
 def nombre_estado(estado: str) -> str:
 	"""Cómo se dice un estado de tarea."""
-	return {"hecha": "Hecha", "en_curso": "En curso"}.get(estado, "Pendiente")
+	if estado == "hecha":
+		return pgettext("estado de una tarea", "Hecha")
+	if estado == "en_curso":
+		return pgettext("estado de una tarea", "En curso")
+	return pgettext("estado de una tarea", "Pendiente")
 
 
 def resumen_tareas(lista: Sequence[Tarea]) -> str:
@@ -1060,11 +1076,11 @@ def resumen_tareas(lista: Sequence[Tarea]) -> str:
 	total = len(lista)
 	hechas = sum(1 for tarea in lista if tarea.estado == "hecha")
 	if hechas == total:
-		return "Todas las tareas hechas ({n}).".format(n=total) if total > 1 else "La tarea está hecha."
+		return ngettext("La tarea está hecha.", "Todas las tareas hechas ({n}).", total).format(n=total)
 	for posicion, tarea in enumerate(lista, start=1):
 		if tarea.estado == "en_curso":
-			return "Tarea {p} de {t}: {texto}. {h} hechas.".format(p=posicion, t=total, texto=tarea.texto.rstrip("."), h=hechas)
-	return "{h} de {t} tareas hechas.".format(h=hechas, t=total)
+			return _("Tarea {p} de {t}: {texto}. {h} hechas.").format(p=posicion, t=total, texto=tarea.texto.rstrip("."), h=hechas)
+	return _("{h} de {t} tareas hechas.").format(h=hechas, t=total)
 
 
 def anuncio_cambio_tareas(antes: Sequence[Tarea], despues: Sequence[Tarea]) -> str:
@@ -1083,8 +1099,9 @@ def anuncio_cambio_tareas(antes: Sequence[Tarea], despues: Sequence[Tarea]) -> s
 	total = len(despues)
 	hechas = sum(1 for tarea in despues if tarea.estado == "hecha")
 	textos = "; ".join(tarea.texto.rstrip(".") for tarea in nuevas)
-	prefijo = "Hecha" if len(nuevas) == 1 else "Hechas"
-	return "{p}: {t}. {h} de {n}.".format(p=prefijo, t=textos, h=hechas, n=total)
+	# Traductores: {t} son las tareas recién hechas, separadas por «; »; {h} de {n}, las hechas del total.
+	return ngettext("Hecha: {t}. {h} de {n}.", "Hechas: {t}. {h} de {n}.", len(nuevas)).format(
+		t=textos, h=hechas, n=total)
 
 
 # ── Subagentes ──────────────────────────────────────────────────────────────────
@@ -1112,7 +1129,7 @@ def subagentes(mensajes: Sequence[MensajeVista]) -> list[Subagente]:
 			if salida.startswith(_LANZADO_EN_FONDO):
 				# Subagente en segundo plano: su respuesta llega después y está en su transcript.
 				estado, salida = "en_segundo_plano", ""
-			resultado.append(Subagente(descripcion or "Subagente", tipo, instrucciones, salida, estado, indice,
+			resultado.append(Subagente(descripcion or _("Subagente"), tipo, instrucciones, salida, estado, indice,
 				str(mensaje.id or "")))
 		except Exception:  # noqa: BLE001 - una forma rara nunca debe romper las listas
 			log.debug("Mensaje de subagente que no se entiende", exc_info=True)
@@ -1228,12 +1245,16 @@ def hallazgos(mensajes: Sequence[MensajeVista]) -> list[Hallazgo]:
 
 
 def nombre_veredicto(veredicto: str) -> str:
-	return {"confirmado": "Confirmado", "posible": "Posible"}.get(veredicto, veredicto.capitalize() if veredicto else "")
+	nombres = {"confirmado": pgettext("veredicto de un hallazgo", "Confirmado"),
+		"posible": pgettext("veredicto de un hallazgo", "Posible")}
+	return nombres.get(veredicto, veredicto.capitalize() if veredicto else "")
 
 
 def nombre_resultado(resultado: str) -> str:
-	return {"corregido": "Corregido", "omitido": "Omitido", "sin_cambios": "No hacía falta"}.get(
-		resultado, resultado.capitalize() if resultado else "")
+	nombres = {"corregido": pgettext("resultado de un hallazgo", "Corregido"),
+		"omitido": pgettext("resultado de un hallazgo", "Omitido"),
+		"sin_cambios": pgettext("resultado de un hallazgo", "No hacía falta")}
+	return nombres.get(resultado, resultado.capitalize() if resultado else "")
 
 
 def resumen_hallazgos(lista: Sequence[Hallazgo]) -> str:
@@ -1242,11 +1263,13 @@ def resumen_hallazgos(lista: Sequence[Hallazgo]) -> str:
 		return ""
 	confirmados = sum(1 for hallazgo in lista if hallazgo.veredicto == "confirmado")
 	corregidos = sum(1 for hallazgo in lista if hallazgo.resultado == "corregido")
-	texto = "Revisión: {n} hallazgo{s}".format(n=len(lista), s="" if len(lista) == 1 else "s")
+	# Traductores: comienzo de «Revisión: 5 hallazgos, 2 confirmados, 1 corregido.»; los trozos siguientes
+	# empiezan por coma y el punto final se añade aparte.
+	texto = ngettext("Revisión: {n} hallazgo", "Revisión: {n} hallazgos", len(lista)).format(n=len(lista))
 	if confirmados:
-		texto += ", {c} confirmado{s}".format(c=confirmados, s="" if confirmados == 1 else "s")
+		texto += ngettext(", {c} confirmado", ", {c} confirmados", confirmados).format(c=confirmados)
 	if corregidos:
-		texto += ", {c} corregido{s}".format(c=corregidos, s="" if corregidos == 1 else "s")
+		texto += ngettext(", {c} corregido", ", {c} corregidos", corregidos).format(c=corregidos)
 	return texto + "."
 
 
@@ -1284,10 +1307,10 @@ def _primera_linea_util(texto: str) -> str:
 
 def _texto_estado_decision(estado: str, tipo: str) -> str:
 	if estado == "pendiente":
-		return "Por aprobar" if tipo == "plan" else "Por responder"
+		return _("Por aprobar") if tipo == "plan" else _("Por responder")
 	if estado == "retirada":
-		return "Retirada por el agente"
-	return "Sin respuesta"
+		return _("Retirada por el agente")
+	return _("Sin respuesta")
 
 
 def _respuestas_a_preguntas(entrada: dict[str, Any], respuesta: dict[str, Any]) -> list[tuple[dict[str, Any], str]]:
@@ -1312,43 +1335,45 @@ def _decision_de(entrada: dict[str, Any], indice: int) -> Decision | None:
 	partes: list[str] = []
 	if tipo == "plan":
 		plan = _texto(entrada.get("plan")) or _texto(entrada.get("detalle"))
-		pregunta = _primera_linea_util(plan) or _texto(entrada.get("titulo")) or "Plan"
+		pregunta = _primera_linea_util(plan) or _texto(entrada.get("titulo")) or _("Plan")
 		if estado == "respondida":
-			resumen = etiqueta or ("Aprobado" if dijo_si else "Rechazado")
+			resumen = etiqueta or (_("Aprobado") if dijo_si else _("Rechazado"))
 		else:
 			resumen = _texto_estado_decision(estado, tipo)
-		partes += ["# " + (_texto(entrada.get("titulo")) or "Plan que propuso el agente"), "", "## El plan", "", plan or "(sin texto)"]
-		partes += ["", "## Tu respuesta", "", resumen + "."]
+		partes += ["# " + (_texto(entrada.get("titulo")) or _("Plan que propuso el agente")), "", "## " + _("El plan"), "",
+			plan or _("(sin texto)")]
+		partes += ["", "## " + _("Tu respuesta"), "", resumen + "."]
 	else:
 		pares = _respuestas_a_preguntas(entrada, respuesta)
 		textos = [_texto(p.get("texto")) or _texto(p.get("encabezado")) for p, _r in pares]
-		pregunta = " ".join(t for t in textos if t) or _texto(entrada.get("titulo")) or "Pregunta"
+		pregunta = " ".join(t for t in textos if t) or _texto(entrada.get("titulo")) or _("Pregunta")
 		if estado == "respondida" and dijo_si:
 			elegidas = [r for _p, r in pares if r]
-			resumen = "; ".join(elegidas) or nota or etiqueta or "Respondida"
+			resumen = "; ".join(elegidas) or nota or etiqueta or _("Respondida")
 		elif estado == "respondida":
-			resumen = "No la respondiste" + (f" ({etiqueta})" if etiqueta else "")
+			resumen = _("No la respondiste ({etiqueta})").format(etiqueta=etiqueta) if etiqueta else _("No la respondiste")
 		else:
 			resumen = _texto_estado_decision(estado, tipo)
-		partes += ["# " + (_texto(entrada.get("titulo")) or "Pregunta del agente"), ""]
+		partes += ["# " + (_texto(entrada.get("titulo")) or _("Pregunta del agente")), ""]
 		for numero, (datos_pregunta, elegida) in enumerate(pares, start=1):
 			encabezado = _texto(datos_pregunta.get("encabezado"))
-			partes.append("## " + (f"Pregunta {numero}: {encabezado}" if encabezado else f"Pregunta {numero}"))
+			partes.append("## " + (_("Pregunta {numero}: {encabezado}").format(numero=numero, encabezado=encabezado)
+				if encabezado else _("Pregunta {numero}").format(numero=numero)))
 			partes += ["", _texto(datos_pregunta.get("texto")), ""]
 			opciones = [str(o) for o in datos_pregunta.get("opciones") or [] if str(o).strip()]
 			if opciones:
-				partes += ["Opciones: " + "; ".join(opciones) + ".", ""]
+				partes += [_("Opciones: {opciones}.").format(opciones="; ".join(opciones)), ""]
 			if estado == "respondida" and dijo_si:
-				partes += ["Tu respuesta: " + (elegida or "(ninguna)") + ".", ""]
+				partes += [_("Tu respuesta: {respuesta}.").format(respuesta=elegida or _("(ninguna)")), ""]
 		if not pares:
 			partes += [_texto(entrada.get("detalle")) or pregunta, ""]
 		if not (estado == "respondida" and dijo_si and pares):
-			partes += ["## Tu respuesta", "", resumen + ".", ""]
+			partes += ["## " + _("Tu respuesta"), "", resumen + ".", ""]
 	if nota and estado == "respondida":
-		partes += ["", "## Lo que le escribiste", "", nota]
+		partes += ["", "## " + _("Lo que le escribiste"), "", nota]
 	contexto = _texto(entrada.get("contexto"))
 	if contexto:
-		partes += ["", "## Lo que el agente escribió antes", "", contexto]
+		partes += ["", "## " + _("Lo que el agente escribió antes"), "", contexto]
 	fecha = entrada.get("fecha")
 	return Decision(tipo, pregunta, resumen, estado, indice, "\n".join(partes).strip() + "\n",
 		float(fecha) if isinstance(fecha, (int, float)) else 0.0)
@@ -1464,7 +1489,7 @@ def errores(mensajes: Sequence[MensajeVista]) -> list[Fallo]:
 			entrada, salida, error = separar_resultado(mensaje.detalle or "")
 			if error is not True:
 				continue
-			titulo = _linea_con_texto(mensaje.texto) or mensaje.herramienta or "Herramienta"
+			titulo = _linea_con_texto(mensaje.texto) or mensaje.herramienta or _("Herramienta")
 			resultado.append(Fallo(titulo[:300], "herramienta", entrada.strip("\n"), salida.strip("\n"), indice,
 				mensaje.herramienta or ""))
 		except Exception:  # noqa: BLE001 - una forma rara nunca debe romper las listas
@@ -1969,7 +1994,7 @@ def archivos_leidos(mensajes: Sequence[MensajeVista]) -> list[Lectura]:
 				for ruta in rutas:
 					anadir(ruta, mensaje.herramienta or "Leer", indice, linea)
 				continue
-			if texto.startswith(_PREFIJOS_ORDEN):
+			if texto.startswith(_PREFIJOS_ORDEN) or mensaje.herramienta in _HERRAMIENTAS_ORDEN:
 				orden = _orden_del_detalle(mensaje.detalle or "") or texto.partition(": ")[2].strip()
 				for ruta, programa in _lecturas_de_orden(orden):
 					anadir(ruta, programa, indice)
@@ -2006,11 +2031,12 @@ def mensajes_usuario(mensajes: Sequence[MensajeVista]) -> list[MensajeUsuario]:
 # --------------------------------------------------------------------------
 
 #: Decisiones de la revisión automática (``revision_automatica["estado"]``), en palabras.
+#: Marcadas con ``N_``: se traducen al mostrarlas (``Aprobacion.nombre_estado``).
 NOMBRES_APROBACION = {
-	"approved": "Permitida",
-	"denied": "No permitida",
-	"timedOut": "Sin decidir a tiempo",
-	"aborted": "Detenida",
+	"approved": N_("Permitida"),
+	"denied": N_("No permitida"),
+	"timedOut": N_("Sin decidir a tiempo"),
+	"aborted": N_("Detenida"),
 }
 
 
@@ -2035,7 +2061,10 @@ class Aprobacion:
 
 	@property
 	def nombre_estado(self) -> str:
-		return NOMBRES_APROBACION.get(self.estado, self.estado or "Desconocida")
+		nombre = NOMBRES_APROBACION.get(self.estado)
+		if nombre:
+			return _(nombre)
+		return self.estado or pgettext("decisión de la revisión automática", "Desconocida")
 
 
 def aprobaciones(mensajes: Sequence[MensajeVista]) -> list[Aprobacion]:
@@ -2076,16 +2105,19 @@ def resumen_aprobaciones(mensajes_o_aprobaciones: Sequence[Any]) -> str:
 		lista = aprobaciones(mensajes_o_aprobaciones)
 	cuenta = recuento_aprobaciones(lista)
 	partes = []
-	for estado, singular, plural in (
-		("approved", "{n} permitida automáticamente", "{n} permitidas automáticamente"),
-		("denied", "{n} no permitida", "{n} no permitidas"),
-		("timedOut", "{n} sin decidir a tiempo", "{n} sin decidir a tiempo"),
-		("aborted", "{n} detenida", "{n} detenidas"),
-	):
-		veces = cuenta.pop(estado, 0)
-		if veces:
-			partes.append((singular if veces == 1 else plural).format(n=veces))
+	veces = cuenta.pop("approved", 0)
+	if veces:
+		partes.append(ngettext("{n} permitida automáticamente", "{n} permitidas automáticamente", veces).format(n=veces))
+	veces = cuenta.pop("denied", 0)
+	if veces:
+		partes.append(ngettext("{n} no permitida", "{n} no permitidas", veces).format(n=veces))
+	veces = cuenta.pop("timedOut", 0)
+	if veces:
+		partes.append(ngettext("{n} sin decidir a tiempo", "{n} sin decidir a tiempo", veces).format(n=veces))
+	veces = cuenta.pop("aborted", 0)
+	if veces:
+		partes.append(ngettext("{n} detenida", "{n} detenidas", veces).format(n=veces))
 	otras = sum(cuenta.values())
 	if otras:
-		partes.append(("{n} con otra decisión" if otras == 1 else "{n} con otras decisiones").format(n=otras))
+		partes.append(ngettext("{n} con otra decisión", "{n} con otras decisiones", otras).format(n=otras))
 	return ", ".join(partes)

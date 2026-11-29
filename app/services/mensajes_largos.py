@@ -76,7 +76,11 @@ def guardar(texto: str) -> Path:
 
 
 def mensaje_para(texto: str, ruta: Path | str) -> str:
-	"""Lo que se envía a Codex en lugar de un mensaje demasiado largo (lo dice Ctrl+IA, no la persona)."""
+	"""Lo que se envía a Codex en lugar de un mensaje demasiado largo (lo dice Ctrl+IA, no la persona).
+
+	No se traduce: :func:`ruta_de` y :func:`caracteres_de` reconocen este texto exacto al leer el hilo de Codex,
+	también el de conversaciones guardadas con otro idioma de la interfaz.
+	"""
 	return (
 		f"{APERTURA} El mensaje de la persona es demasiado largo para enviarlo directamente "
 		f"({_miles(len(texto))} caracteres), así que se ha guardado en un archivo temporal que se borrará al "
@@ -130,8 +134,8 @@ def texto_visible(texto: str) -> str:
 		return texto
 	numero = caracteres_de(texto)
 	if numero is None:
-		return "(enviado como archivo)"
-	return "(enviado como archivo, %s caracteres)" % _miles(numero)
+		return _("(enviado como archivo)")
+	return ngettext("(enviado como archivo, {n} carácter)", "(enviado como archivo, {n} caracteres)", numero).format(n=_miles(numero))
 
 
 def borrar(rutas: Iterable[Path | str]) -> None:

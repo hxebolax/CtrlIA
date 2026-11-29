@@ -38,6 +38,7 @@ import html
 import json
 import logging
 import re
+import time
 from collections.abc import Callable
 from urllib.parse import unquote
 
@@ -81,15 +82,31 @@ _abiertos: dict[str, VisorAyuda] = {}
 #: y la tecla en minúscula, o su nombre: Escape, F3...).
 TECLAS_VISOR: dict[str, str] = {
 	"Escape": "cerrar",
-	"Alt+c": "cerrar",
 	"Ctrl+f": "buscar",
-	"Alt+b": "buscar",
 	"F3": "siguiente",
-	"Alt+i": "siguiente",
 	"Ctrl+h": "ayuda",
 }
 #: Prefijo de las direcciones con las que la página avisa al visor si no puede usar ``postMessage``.
 ESQUEMA_ORDEN = "ctrlia:"
+#: Botones del visor y su orden. Su Alt+letra sale de la etiqueta traducida (en inglés no es la misma letra).
+ETIQUETAS_BOTONES: tuple[tuple[str, str], ...] = (
+	(N_("&Buscar... (Ctrl+F)"), "buscar"),
+	(N_("Buscar s&iguiente (F3)"), "siguiente"),
+	(N_("&Cerrar"), "cerrar"),
+)
+
+
+def teclas_de_botones() -> dict[str, str]:
+	"""«Alt+letra» → orden de cada botón, con la letra de su etiqueta en el idioma de la interfaz.
+
+	La página con formato se queda con las teclas: sin esto, Alt+letra no llegaría a los botones.
+	"""
+	teclas: dict[str, str] = {}
+	for etiqueta, orden in ETIQUETAS_BOTONES:
+		letra = re.search(r"&(\w)", _(etiqueta).replace("&&", ""))
+		if letra:
+			teclas["Alt+" + letra.group(1).lower()] = orden
+	return teclas
 #: Nombre del canal de mensajes de la página (``window.chrome.webview``).
 CANAL_MENSAJES = "ctrlia"
 #: Órdenes que usan el texto seleccionado. En el modo HTML, la selección del modo exploración de
@@ -143,11 +160,98 @@ _GUION_TECLAS = """
 })();
 """
 
+#: Guion de la página que manda un latido al visor por el canal de mensajes: al cargar y
+#: cada ``INTERVALO_LATIDO_MS``. Si el proceso de WebView2 se cae, dejan de llegar.
+_GUION_LATIDO = """
+(function () {
+  function latido() {
+    try { window.chrome.webview.postMessage(JSON.stringify({latido: true})); } catch (error) { }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", latido);
+  } else {
+    latido();
+  }
+  setInterval(latido, %d);
+})();
+"""
+#: Cada cuánto manda la página su latido.
+INTERVALO_LATIDO_MS = 2000
+
+# La vista con formato se ha roto en esta ejecución (el proceso de WebView2 dejó de
+# responder): desde entonces todo se abre como texto hasta reiniciar Ctrl+IA.
+_estado_html = {"roto": False}
+
+
+def marcar_html_roto() -> None:
+	"""La vista con formato deja de usarse hasta reiniciar Ctrl+IA."""
+	if not _estado_html["roto"]:
+		log.warning("La vista con formato (WebView2) ha dejado de responder; se usa el modo texto hasta reiniciar.")
+	_estado_html["roto"] = True
+
+
+def html_roto() -> bool:
+	return bool(_estado_html["roto"])
+
+
+class VigilantePagina:
+	"""Decide, sin wx, si la página del visor ha dejado de dar señales de vida.
+
+	Se llama a ``comprobar`` cada segundo con ``time.monotonic()``:
+
+	- Hasta el primer latido: rota si pasan ``ESPERA_CARGA`` segundos desde que se cargó
+	  (``ESPERA_NAVEGADA`` si el motor ya confirmó la navegación) con la ventana a la vista.
+	- Tras el primer latido: rota si se calla ``SILENCIO_MAXIMO`` segundos con la ventana
+	  activa (sin foco, el motor puede frenar los temporizadores de la página: no cuenta).
+	- Un salto del reloj de más de ``SALTO_MAXIMO`` entre dos comprobaciones es una pausa
+	  del equipo (suspensión, hibernación): no cuenta y se vuelve a empezar a contar.
+	"""
+
+	ESPERA_CARGA = 10.0
+	ESPERA_NAVEGADA = 30.0
+	SILENCIO_MAXIMO = 30.0
+	SALTO_MAXIMO = 5.0
+
+	def __init__(self, ahora: float) -> None:
+		self.desde = ahora
+		self.ultima_comprobacion = ahora
+		self.con_latido = False
+		self.navegada = False
+		self.rota = False
+
+	def latido(self, ahora: float) -> None:
+		self.con_latido = True
+		self.desde = ahora
+
+	def navegacion_confirmada(self) -> None:
+		self.navegada = True
+
+	def comprobar(self, ahora: float, visible: bool = True, activa: bool = True) -> bool:
+		"""``True`` si la página se da por rota (y lo sigue estando)."""
+		if self.rota:
+			return True
+		salto = ahora - self.ultima_comprobacion
+		self.ultima_comprobacion = ahora
+		if salto < 0 or salto > self.SALTO_MAXIMO:
+			self.desde = ahora
+			return False
+		if not visible or (self.con_latido and not activa):
+			self.desde = ahora
+			return False
+		if self.con_latido:
+			limite = self.SILENCIO_MAXIMO
+		else:
+			limite = self.ESPERA_NAVEGADA if self.navegada else self.ESPERA_CARGA
+		self.rota = ahora - self.desde > limite
+		return self.rota
+
 
 # ── Conversión de Markdown ───────────────────────────────────────────────────
 
 def html_disponible() -> bool:
-	"""True si se puede usar el modo HTML (``markdown`` y Edge disponibles)."""
+	"""True si se puede usar el modo HTML (``markdown`` y Edge disponibles, y no se ha roto)."""
+	if html_roto():
+		return False
 	try:
 		import markdown  # noqa: F401
 		import wx.html2
@@ -177,11 +281,19 @@ def bajar_encabezados(cuerpo: str) -> str:
 	return _RE_ENCABEZADO_HTML.sub(lambda m: f"<{m.group(1)}h{min(int(m.group(2)) + 1, 6)}", cuerpo)
 
 
+def _idioma_pagina() -> str:
+	"""Atributo ``lang`` de las páginas del visor: el idioma de la interfaz («es», «en»...)."""
+	from app.core import i18n
+
+	return html.escape((i18n.idioma_actual() or i18n.IDIOMA_BASE).replace("_", "-"))
+
+
 def markdown_a_html(texto: str, titulo: str, teclas: dict[str, str] | None = None, por_mensaje: bool = True,
-		autor: str = "") -> str:
+		autor: str = "", latido: bool = False) -> str:
 	"""Página HTML completa y bien estructurada (idioma, título, encabezados, tablas).
 
 	:param teclas: si se da, la página recoge esas teclas y se las pasa al visor.
+	:param latido: la página manda un latido por el canal de mensajes (solo con ``por_mensaje``).
 	:param autor: quién escribió el mensaje. Va como encabezado 1 y los del mensaje bajan
 		un nivel: la tecla H lleva al principio y el esquema dice quién habla
 		y luego las secciones del mensaje. Sin él, si la página no trae un encabezado 1, se
@@ -195,8 +307,11 @@ def markdown_a_html(texto: str, titulo: str, teclas: dict[str, str] | None = Non
 	elif "<h1" not in cuerpo:
 		cuerpo = f"<h1>{html.escape(titulo)}</h1>\n{cuerpo}"
 	guion = f"<script>{guion_teclas(teclas, por_mensaje)}</script>\n" if teclas else ""
+	if latido and por_mensaje:
+		guion += f"<script>{_GUION_LATIDO % INTERVALO_LATIDO_MS}</script>\n"
 	return (
-		'<!DOCTYPE html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n'
+		# El idioma de la interfaz: el lector de pantalla elige con él la voz y las reglas de lectura.
+		f'<!DOCTYPE html>\n<html lang="{_idioma_pagina()}">\n<head>\n<meta charset="utf-8">\n'
 		f"<title>{html.escape(titulo)}</title>\n<style>{_estilo()}</style>\n{guion}</head>\n"
 		f"<body>\n<main>\n{cuerpo}\n</main>\n</body>\n</html>\n"
 	)
@@ -341,7 +456,7 @@ class VisorAyuda(wx.Dialog):
 		self.markdown = markdown
 		self.autor = autor
 		self.acciones = dict(acciones or {})
-		self.teclas = {**TECLAS_VISOR, **{k: v for k, v in (teclas or {}).items() if v in self.acciones}}
+		self.teclas = {**TECLAS_VISOR, **teclas_de_botones(), **{k: v for k, v in (teclas or {}).items() if v in self.acciones}}
 		self.ayuda = ayuda or _(
 			"Contenido del documento. Escape o Alt+C cierran el visor; Control+F busca y F3 busca el siguiente."
 		)
@@ -354,19 +469,28 @@ class VisorAyuda(wx.Dialog):
 		self.secciones: wx.ListBox | None = None
 		self.contenido: wx.TextCtrl | None = None
 		self._posiciones: list[int] = []
+		#: Vigila que la página siga viva (solo en el modo HTML con canal de mensajes).
+		self._vigilante: VigilantePagina | None = None
+		self._reloj: wx.Timer | None = None
 		raiz = wx.BoxSizer(wx.VERTICAL)
+		# El contenido va en su propio sizer: si la vista con formato se rompe, se cambia
+		# por el modo texto en el mismo sitio, delante de los botones.
+		self._cuerpo = wx.BoxSizer(wx.VERTICAL)
+		raiz.Add(self._cuerpo, 1, wx.EXPAND)
 		if self.modo == "html":
 			try:
-				self._crear_html(raiz)
+				self._crear_html(self._cuerpo)
 			except Exception:
 				log.exception("No se pudo crear la vista HTML; se usa el modo texto")
+				self._quitar_web()
 				self.modo = "texto"
 		if self.modo == "texto":
-			self._crear_texto(raiz)
+			self._crear_texto(self._cuerpo)
 		raiz.Add(self._crear_botones(), 0, wx.EXPAND | wx.ALL, 6)
 		self.SetSizer(raiz)
 		self.Bind(wx.EVT_CHAR_HOOK, self._al_pulsar)
 		self.Bind(wx.EVT_CLOSE, self._al_cerrar)
+		self.Bind(wx.EVT_WINDOW_DESTROY, self._al_destruir)
 		self.CentreOnParent()
 		wx.CallAfter(self.enfocar_contenido)
 
@@ -377,6 +501,8 @@ class VisorAyuda(wx.Dialog):
 
 		self.web = wx.html2.WebView.New(self, backend=wx.html2.WebViewBackendEdge)
 		self.web.SetName(self.titulo)
+		# Sin etiqueta, wx titula la ventana «wxWebView» y el lector lo dice al entrar.
+		self.web.SetLabel(self.titulo)
 		self.web.SetHelpText(self.ayuda)
 		self.web.Bind(wx.html2.EVT_WEBVIEW_NAVIGATING, self._al_navegar)
 		por_mensaje = False
@@ -386,9 +512,72 @@ class VisorAyuda(wx.Dialog):
 			log.debug("No se pudo crear el canal de mensajes del visor", exc_info=True)
 		if por_mensaje:
 			self.web.Bind(wx.html2.EVT_WEBVIEW_SCRIPT_MESSAGE_RECEIVED, lambda evento: self._orden_de_pagina(evento.GetString()))
+			self.web.Bind(wx.html2.EVT_WEBVIEW_LOADED, self._al_cargar_pagina)
 		self.web.SetPage(markdown_a_html(self.markdown, self.titulo, teclas=self.teclas, por_mensaje=por_mensaje,
-			autor=self.autor), "")
+			autor=self.autor, latido=por_mensaje), "")
 		raiz.Add(self.web, 1, wx.EXPAND | wx.ALL, 6)
+		if por_mensaje:
+			# Sin canal de mensajes no llegan latidos: no se puede vigilar.
+			self._vigilante = VigilantePagina(time.monotonic())
+			self._reloj = wx.Timer(self)
+			self.Bind(wx.EVT_TIMER, self._al_reloj, self._reloj)
+			self._reloj.Start(1000)
+
+	def _quitar_web(self) -> None:
+		"""Quita la vista con formato (y su vigilancia) del visor."""
+		self._parar_reloj()
+		self._vigilante = None
+		if self.web is not None:
+			web, self.web = self.web, None
+			self._cuerpo.Detach(web)
+			web.Destroy()
+		self._cuerpo.Clear(delete_windows=True)
+
+	def _parar_reloj(self) -> None:
+		reloj, self._reloj = self._reloj, None
+		if reloj is not None:
+			reloj.Stop()
+
+	def pasar_a_texto(self) -> None:
+		"""La página dejó de responder: se muestra lo mismo como texto y se avisa una vez."""
+		if not self or self._cerrado or self.modo != "html":
+			return
+		marcar_html_roto()
+		tenia_foco = self.IsActive()
+		self._quitar_web()
+		self.modo = "texto"
+		antes = set(self.GetChildren())
+		self._crear_texto(self._cuerpo)
+		# Los controles nuevos van delante de los botones también al tabular.
+		for control in [c for c in self.GetChildren() if c not in antes]:
+			control.MoveBeforeInTabOrder(self._primer_boton)
+		self.Layout()
+		from app.ui import avisos
+
+		avisos.anunciar(_("La vista con formato ha dejado de funcionar. Se muestra como texto hasta que reinicies "
+			"Ctrl+IA."), interrumpir=True)
+		if tenia_foco and self.contenido is not None:
+			self.contenido.SetFocus()
+
+	def _al_cargar_pagina(self, evento) -> None:
+		if self._vigilante is not None:
+			self._vigilante.navegacion_confirmada()
+		evento.Skip()
+
+	def _al_reloj(self, evento: wx.TimerEvent) -> None:
+		if self._vigilante is None or not self or self._cerrado:
+			self._parar_reloj()
+			return
+		if self._vigilante.comprobar(time.monotonic(), visible=self.IsShown() and not self.IsIconized(),
+				activa=self.IsActive()):
+			self._parar_reloj()
+			# Fuera del evento del reloj: el visor cambia de controles.
+			wx.CallAfter(self.pasar_a_texto)
+
+	def _al_destruir(self, evento: wx.WindowDestroyEvent) -> None:
+		if evento.GetEventObject() is self:
+			self._parar_reloj()
+		evento.Skip()
 
 	def _crear_texto(self, raiz: wx.BoxSizer) -> None:
 		texto, encabezados = markdown_a_texto(self.markdown)
@@ -418,12 +607,13 @@ class VisorAyuda(wx.Dialog):
 
 	def _crear_botones(self) -> wx.BoxSizer:
 		fila = wx.BoxSizer(wx.HORIZONTAL)
-		buscar = wx.Button(self, label=_("&Buscar... (Ctrl+F)"))
-		siguiente = wx.Button(self, label=_("Buscar s&iguiente (F3)"))
-		cerrar = wx.Button(self, wx.ID_CLOSE, _("&Cerrar"))
+		buscar = wx.Button(self, label=_(ETIQUETAS_BOTONES[0][0]))
+		siguiente = wx.Button(self, label=_(ETIQUETAS_BOTONES[1][0]))
+		cerrar = wx.Button(self, wx.ID_CLOSE, _(ETIQUETAS_BOTONES[2][0]))
 		buscar.Bind(wx.EVT_BUTTON, lambda evento: self.pedir_busqueda())
 		siguiente.Bind(wx.EVT_BUTTON, lambda evento: self.buscar_siguiente())
 		cerrar.Bind(wx.EVT_BUTTON, lambda evento: self.Close())
+		self._primer_boton = buscar
 		fila.Add(buscar, 0, wx.RIGHT, 6)
 		fila.Add(siguiente, 0, wx.RIGHT, 6)
 		fila.AddStretchSpacer()
@@ -545,6 +735,10 @@ class VisorAyuda(wx.Dialog):
 		except ValueError:
 			log.debug("Mensaje del visor no válido: %r", (texto or "")[:200])
 			return
+		if isinstance(datos, dict) and datos.get("latido") is True:
+			if self._vigilante is not None:
+				self._vigilante.latido(time.monotonic())
+			return
 		if not isinstance(datos, dict) or not isinstance(datos.get("orden"), str):
 			return
 		seleccion = datos.get("seleccion") if isinstance(datos.get("seleccion"), str) else ""
@@ -601,6 +795,7 @@ class VisorAyuda(wx.Dialog):
 			# Escape puede llegar dos veces (de la página y de la ventana): se cierra una.
 			return
 		self._cerrado = True
+		self._parar_reloj()
 		_abiertos.pop(self.titulo, None)
 		if self.IsModal():
 			self.EndModal(wx.ID_CLOSE)

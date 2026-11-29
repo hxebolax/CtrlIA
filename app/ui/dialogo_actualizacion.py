@@ -47,11 +47,16 @@ def _(texto: str) -> str:
 	return traducir(texto) if callable(traducir) else texto
 
 
+def N_(texto: str) -> str:  # noqa: N802 - nombre fijo que reconoce el extractor de cadenas
+	"""Marca un texto para extraerlo sin traducirlo todavía (se traduce al mostrarlo con ``_()``)."""
+	return texto
+
+
 _NOMBRES_FASE = {
-	"descarga": "Descargando",
-	"verificacion": "Verificando el paquete",
-	"extraccion": "Descomprimiendo",
-	"preparacion": "Preparando la instalación",
+	"descarga": N_("Descargando"),
+	"verificacion": N_("Verificando el paquete"),
+	"extraccion": N_("Descomprimiendo"),
+	"preparacion": N_("Preparando la instalación"),
 }
 # Porcentajes de la descarga que se anuncian por voz (hitos, no cada cambio).
 _HITOS_VOZ = (25, 50, 75, 100)
@@ -226,13 +231,13 @@ class DialogoActualizacion(wx.Dialog):
 	def _crear_controles(self) -> None:
 		info, config = self.info, self.config
 		principal = wx.BoxSizer(wx.VERTICAL)
-		fecha = _(", publicada el %s") % info.fecha if info.fecha else ""
+		# Traductores: va pegado tras el número de la versión nueva («Versión nueva: 1.8.0, publicada el ...»).
+		fecha = _(", publicada el {fecha}").format(fecha=info.fecha) if info.fecha else ""
 		self.resumen = wx.StaticText(
 			self,
 			label=_(
-				"Hay una versión nueva de %(app)s.\nVersión instalada: %(actual)s.\nVersión nueva: %(nueva)s%(fecha)s."
-			)
-			% {"app": config.nombre_visible, "actual": config.version_actual, "nueva": info.version, "fecha": fecha},
+				"Hay una versión nueva de {app}.\nVersión instalada: {actual}.\nVersión nueva: {nueva}{fecha}."
+			).format(app=config.nombre_visible, actual=config.version_actual, nueva=info.version, fecha=fecha),
 		)
 		principal.Add(self.resumen, 0, wx.ALL | wx.EXPAND, 10)
 
@@ -409,7 +414,7 @@ class DialogoActualizacion(wx.Dialog):
 			self._fase = fase
 			self._ultimo_hito = -1
 			self._ultimo_hito_voz = 0
-			self._poner_estado(_("%s...") % nombre, voz=fase != "descarga")
+			self._poner_estado(_("{fase}...").format(fase=nombre), voz=fase != "descarga")
 		if fase == "descarga":
 			# El texto cambia cada 10 %; la voz solo en los hitos (25, 50, 75, 100).
 			decena = porcentaje // 10 * 10
@@ -422,11 +427,7 @@ class DialogoActualizacion(wx.Dialog):
 				megas = hecho / (1024 * 1024)
 				total_megas = total / (1024 * 1024)
 				mostrado = hito_voz if decir else decena
-				texto = _("Descargando: %(p)d %% (%(h).1f de %(t).1f MB)") % {
-					"p": mostrado,
-					"h": megas,
-					"t": total_megas,
-				}
+				texto = _("Descargando: {p} % ({h:.1f} de {t:.1f} MB)").format(p=int(mostrado), h=megas, t=total_megas)
 				self._poner_estado(texto, voz=decir)
 
 	def _al_fallar(self, mensaje: str, cancelado: bool = False) -> None:
@@ -450,7 +451,7 @@ class DialogoActualizacion(wx.Dialog):
 		version = self.info.version
 		self.barra.SetValue(100)
 		# Sin voz: la pregunta que se abre a continuación ya lo dice.
-		self._poner_estado(_("La versión %s está descargada y lista.") % version)
+		self._poner_estado(_("La versión {version} está descargada y lista.").format(version=version))
 		reiniciar = self._preguntar(self, version, self._contar_ocupadas())
 		if not reiniciar:
 			log.info("La persona aplaza la instalación de la versión %s", version)
@@ -470,8 +471,8 @@ class DialogoActualizacion(wx.Dialog):
 			return
 		actualizador.anotar_registro(self.config, f"La persona elige Reiniciar ahora: se cierra para instalar {version}")
 		self._poner_estado(
-			_("Cerrando %(app)s para instalar la versión %(v)s. Se volverá a abrir sola en unos segundos.")
-			% {"app": self.config.nombre_visible, "v": version},
+			_("Cerrando {app} para instalar la versión {v}. Se volverá a abrir sola en unos segundos.").format(
+				app=self.config.nombre_visible, v=version),
 			voz=True,
 		)
 		self._terminar(self.RESULTADO_ACTUALIZAR, wx.ID_OK)
@@ -549,7 +550,7 @@ def anadir_menu_ayuda(
 ) -> wx.MenuItem:
 	"""Añade «Buscar &actualizaciones...» al menú Ayuda y lo conecta."""
 	elemento = menu_ayuda.Append(
-		wx.ID_ANY, _("Buscar &actualizaciones..."), _("Comprueba si hay una versión nueva de %s.") % config.nombre_visible
+		wx.ID_ANY, _("Buscar &actualizaciones..."), _("Comprueba si hay una versión nueva de {app}.").format(app=config.nombre_visible)
 	)
 	ventana.Bind(wx.EVT_MENU, lambda _evento: comprobar_manualmente(ventana, config, anunciar), elemento)
 	return elemento
@@ -627,7 +628,7 @@ class ComprobadorPeriodico:
 			self.al_encontrar(info)
 
 	def _mostrar(self, info: actualizador.InfoActualizacion) -> None:
-		_decir(self.anunciar, _("Hay una versión nueva de %(app)s: la %(v)s.") % {"app": self.config.nombre_visible, "v": info.version})
+		_decir(self.anunciar, _("Hay una versión nueva de {app}: la {v}.").format(app=self.config.nombre_visible, v=info.version))
 		self._dialogo_abierto = True
 		try:
 			mostrar_dialogo(self.ventana, self.config, info, self.anunciar)
@@ -661,6 +662,6 @@ def al_arrancar(ventana: wx.Window, config: actualizador.Configuracion, anunciar
 	def confirmar() -> None:
 		actualizador.confirmar_arranque(config, tras_actualizar)
 		if tras_actualizar:
-			_decir(anunciar, _("%(app)s se ha actualizado a la versión %(v)s.") % {"app": config.nombre_visible, "v": config.version_actual})
+			_decir(anunciar, _("{app} se ha actualizado a la versión {v}.").format(app=config.nombre_visible, v=config.version_actual))
 
 	wx.CallLater(actualizador.RETRASO_CONFIRMACION * 1000, confirmar)

@@ -225,15 +225,15 @@ def se_puede_retomar(identificador: str, raiz: Path | None = None) -> bool:
 def texto_de_aviso(conversacion: dict[str, Any]) -> str:
 	"""Explicación para la lista de mensajes de una conversación que no se puede leer."""
 	if conversacion.get("origen") == ORIGEN_CLI:
-		texto = ("Esta conversación es de Antigravity CLI, que guarda los mensajes en un formato que otros programas "
+		texto = _("Esta conversación es de Antigravity CLI, que guarda los mensajes en un formato que otros programas "
 			"no pueden leer. Para seguirla en Ctrl+IA, pulsa Control+Mayúsculas+N (Continuar aquí): Antigravity "
 			"recuerda toda la conversación.")
 	else:
-		texto = ("Esta conversación pertenece a la app de escritorio de Antigravity, que no permite leerla desde "
+		texto = _("Esta conversación pertenece a la app de escritorio de Antigravity, que no permite leerla desde "
 			"otros programas. Pulsa Control+O para abrir la carpeta en Antigravity y continuarla allí.")
 	datos = []
 	if conversacion.get("carpeta"):
-		datos.append("Carpeta: %s." % conversacion["carpeta"])
+		datos.append(_("Carpeta: {carpeta}.").format(carpeta=conversacion["carpeta"]))
 	if conversacion.get("pasos"):
-		datos.append("Pasos del agente: %d." % conversacion["pasos"])
+		datos.append(_("Pasos del agente: {pasos}.").format(pasos=conversacion["pasos"]))
 	return texto + (" " + " ".join(datos) if datos else "")

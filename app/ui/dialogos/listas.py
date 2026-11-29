@@ -84,7 +84,7 @@ from app.ui.accesibilidad import voz
 from app.ui.accesibilidad.dialogos import enfocar, mostrar_error, preparar_dialogo
 from app.ui.accesibilidad.lista import ListaAccesible
 from app.ui.accesibilidad.teclado import vincular_menu_contextual
-from app.ui.comun import _, primera_linea
+from app.ui.comun import _, ngettext, primera_linea
 from app.ui.visor_ayuda import mostrar_documento
 
 log = logging.getLogger(__name__)
@@ -126,6 +126,9 @@ EXTENSIONES_PELIGROSAS = frozenset({
 	".inf", ".scf", ".msc", ".jar", ".py", ".pyw", ".pyz", ".pyc", ".appref-ms", ".application", ".gadget",
 	".vb", ".sct", ".chm", ".sys", ".dll", ".ocx", ".drv", ".appx", ".msix", ".appinstaller", ".settingcontent-ms",
 	".library-ms", ".search-ms", ".diagcab", ".xll", ".sh",
+	".website", ".wsc", ".cjs", ".hlp", ".appxbundle", ".msixbundle", ".xla", ".xlam", ".wsb", ".rdp", ".psc1",
+	".jnlp", ".mde", ".ade", ".accde", ".searchconnector-ms", ".theme", ".themepack", ".deskthemepack", ".ins",
+	".isp", ".msh", ".msh1", ".msh2", ".mshxml", ".pyo", ".rb", ".pl", ".php", ".bash",
 })
 
 #: Extensión sugerida al guardar un bloque según su lenguaje.
@@ -180,9 +183,19 @@ def copiar_al_portapapeles(texto: str) -> bool:
 	return copiar_texto(texto)
 
 
-def es_peligroso(ruta: Path) -> bool:
+def extension_real(ruta: Path | str) -> str:
+	"""Extensión con la que Windows abriría ``ruta``, en minúsculas (``""`` si no tiene).
+
+	Windows quita los puntos y los espacios del final al abrir un archivo: «a.exe.» y
+	«a.exe » abren «a.exe». Por eso se quitan antes de mirar la extensión.
+	"""
+	nombre = Path(ruta).name.rstrip(" .")
+	return os.path.splitext(nombre)[1].lower()
+
+
+def es_peligroso(ruta: Path | str) -> bool:
 	"""Si abrir ``ruta`` con su programa la ejecutaría (programas, scripts, accesos directos)."""
-	return ruta.suffix.lower() in EXTENSIONES_PELIGROSAS
+	return extension_real(ruta) in EXTENSIONES_PELIGROSAS
 
 
 def es_ruta_de_red(ruta: str) -> bool:
@@ -537,11 +550,12 @@ def _texto_cambios_git(cambio: servicio_git.CambioGit) -> str:
 	if cambio.anadidas is None or cambio.quitadas is None:
 		texto = _("archivo nuevo, binario") if cambio.nuevo else _("binario")
 	elif cambio.nuevo:
-		texto = _("archivo nuevo, 1 línea") if cambio.anadidas == 1 else _("archivo nuevo, {n} líneas").format(n=cambio.anadidas)
+		texto = ngettext("archivo nuevo, {n} línea", "archivo nuevo, {n} líneas", cambio.anadidas).format(n=cambio.anadidas)
 	else:
-		anadidas = _("1 línea añadida") if cambio.anadidas == 1 else _("{n} líneas añadidas").format(n=cambio.anadidas)
-		quitadas = _("1 quitada") if cambio.quitadas == 1 else _("{n} quitadas").format(n=cambio.quitadas)
-		texto = "{a}, {q}".format(a=anadidas, q=quitadas)
+		anadidas = ngettext("{n} línea añadida", "{n} líneas añadidas", cambio.anadidas).format(n=cambio.anadidas)
+		# Traductores: va detrás de «N líneas añadidas, »; se refiere a líneas.
+		quitadas = ngettext("{n} quitada", "{n} quitadas", cambio.quitadas).format(n=cambio.quitadas)
+		texto = _("{anadidas}, {quitadas}").format(anadidas=anadidas, quitadas=quitadas)
 	if cambio.movido_desde:
 		texto += ", " + _("antes {nombre}").format(nombre=cambio.movido_desde)
 	return texto
@@ -857,7 +871,7 @@ class DialogoListas(wx.Dialog):
 			from app.ui.lectura_listas import escribir_fecha
 
 			aprobacion: extraccion.Aprobacion = elemento
-			return [primera_linea(aprobacion.accion or aprobacion.texto, 300), _(aprobacion.nombre_estado),
+			return [primera_linea(aprobacion.accion or aprobacion.texto, 300), aprobacion.nombre_estado,
 				aprobacion.riesgo, escribir_fecha(aprobacion.fecha, self._opcion) if aprobacion.fecha else ""]
 		if clave == "git":
 			cambio_git: servicio_git.CambioGit = elemento
@@ -1041,7 +1055,7 @@ class DialogoListas(wx.Dialog):
 		clave = clave or self.pagina_actual()
 		total, visibles = len(self._base[clave]), len(self.datos[clave])
 		if not self._filtros.get(clave, "").strip():
-			return _("{n} elementos").format(n=total) if total != 1 else _("1 elemento")
+			return ngettext("{n} elemento", "{n} elementos", total).format(n=total)
 		if not visibles:
 			return _("Nada coincide; hay {m}").format(m=total)
 		return _("{n} de {m}").format(n=visibles, m=total)
@@ -1510,7 +1524,7 @@ class DialogoListas(wx.Dialog):
 		from app.ui.lectura_listas import escribir_fecha
 
 		partes = ["# " + (aprobacion.accion or _("Acción de Codex")), ""]
-		datos = [_("Decisión: {d}.").format(d=_(aprobacion.nombre_estado).lower())]
+		datos = [_("Decisión: {d}.").format(d=aprobacion.nombre_estado.lower())]
 		if aprobacion.riesgo:
 			datos.append(_("Riesgo: {r}.").format(r=aprobacion.riesgo))
 		if aprobacion.fecha:
@@ -1743,7 +1757,7 @@ class DialogoListas(wx.Dialog):
 			voz.hablar(_(
 				"Por seguridad, Ctrl+IA no abre programas, scripts ni accesos directos ({ext}): se ejecutarían. "
 				"Control+E lo abre en el editor y Control+Mayúsculas+E lo muestra en el Explorador."
-			).format(ext=camino.suffix.lower()))
+			).format(ext=extension_real(camino)))
 			return False
 		try:
 			os.startfile(camino)  # noqa: S606 - archivo elegido por el usuario; programas y scripts excluidos arriba

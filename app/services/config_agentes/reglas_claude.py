@@ -28,7 +28,7 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 #: Cada clase de regla, como la dice la lista.
-CLASES = (("allow", "Permitido sin preguntar"), ("ask", "Pregunta siempre"), ("deny", "Nunca permitido"))
+CLASES = (("allow", N_("Permitido sin preguntar")), ("ask", N_("Pregunta siempre")), ("deny", N_("Nunca permitido")))
 #: Un archivo de ajustes más grande no se lee: el de un proyecto es pequeño, y uno de un repositorio clonado podría ser cualquier cosa.
 TAMANO_MAXIMO = 1024 * 1024
 
@@ -37,7 +37,7 @@ TAMANO_MAXIMO = 1024 * 1024
 class ReglaClaude:
 	clase: str  # allow, ask o deny
 	regla: str
-	origen: str  # «tu usuario», «el proyecto, compartido»...
+	origen: str  # «tu usuario», «el proyecto, compartido»... (marcado con N_; se traduce al mostrarlo)
 	ruta: str
 	#: ``None``: depende de una confianza que no se ha podido comprobar.
 	aplicada: bool | None = True
@@ -65,12 +65,12 @@ def archivos_gestionados() -> list[Path]:
 
 def archivos_ajustes(carpeta: str) -> list[tuple[str, Path, bool]]:
 	"""``(de quién, ruta, ¿compartido del proyecto?)`` de cada archivo que puede valer en ``carpeta``."""
-	archivos = [("el administrador del equipo", ruta, False) for ruta in archivos_gestionados()]
-	archivos.append(("tu usuario (todas las carpetas)", _raiz_claude() / "settings.json", False))
+	archivos = [(N_("el administrador del equipo"), ruta, False) for ruta in archivos_gestionados()]
+	archivos.append((N_("tu usuario (todas las carpetas)"), _raiz_claude() / "settings.json", False))
 	if carpeta:
 		proyecto = Path(carpeta) / ".claude"
-		archivos.append(("el proyecto, compartido", proyecto / "settings.json", True))
-		archivos.append(("el proyecto, solo tú", proyecto / "settings.local.json", False))
+		archivos.append((N_("el proyecto, compartido"), proyecto / "settings.json", True))
+		archivos.append((N_("el proyecto, solo tú"), proyecto / "settings.local.json", False))
 	return archivos
 
 
@@ -139,29 +139,35 @@ def reglas_de(carpeta: str) -> tuple[list[ReglaClaude], list[str]]:
 def describir(reglas: list[ReglaClaude], ilegibles: list[str], describir_regla) -> str:
 	"""El texto que muestra «Permisos de la sesión», una regla por línea."""
 	lineas = [
-		"De la propia configuración de Claude Code. Valen en todas las sesiones de Claude en esta carpeta: aquí, "
+		_("De la propia configuración de Claude Code. Valen en todas las sesiones de Claude en esta carpeta: aquí, "
 		"en la app de escritorio y en la terminal. Ctrl+IA solo las lee; se cambian en Herramientas, «Configuración "
-		"de los agentes», o en Claude Code con /permissions.",
+		"de los agentes», o en Claude Code con /permissions."),
 	]
 	aplicadas = [r for r in reglas if r.aplicada is True]
 	if not aplicadas:
-		lineas.append("La configuración de Claude Code no permite nada más en esta carpeta.")
+		lineas.append(_("La configuración de Claude Code no permite nada más en esta carpeta."))
 	for clase, nombre in CLASES:
 		for regla in (r for r in aplicadas if r.clase == clase):
-			lineas.append(f"{nombre}: {describir_regla(regla.regla)}. Regla: {regla.regla}. De {regla.origen}, {regla.ruta}.")
+			# Traductores: {clase} es «Permitido sin preguntar», «Pregunta siempre» o «Nunca permitido»;
+			# {origen}, de quién es el archivo («tu usuario (todas las carpetas)»...).
+			lineas.append(_("{clase}: {descripcion}. Regla: {regla}. De {origen}, {ruta}.").format(
+				clase=_(nombre), descripcion=describir_regla(regla.regla), regla=regla.regla, origen=_(regla.origen),
+				ruta=regla.ruta))
 	esperando = [r for r in reglas if r.aplicada is False]
 	if esperando:
-		lineas.append(
+		lineas.append(_(
 			"No cuentan hasta que esta carpeta sea de confianza en Claude Code (abre una consola en esta carpeta, "
 			"escribe claude y responde que sí cuando pregunte si confías en sus archivos): las reglas «permitir» "
-			f"del archivo compartido del proyecto, {esperando[0].ruta}:")
-		lineas.extend(f"{describir_regla(r.regla)}. Regla: {r.regla}." for r in esperando)
+			"del archivo compartido del proyecto, {ruta}:").format(ruta=esperando[0].ruta))
+		lineas.extend(_("{descripcion}. Regla: {regla}.").format(descripcion=describir_regla(r.regla), regla=r.regla)
+			for r in esperando)
 	dudosas = [r for r in reglas if r.aplicada is None]
 	if dudosas:
-		lineas.append(
+		lineas.append(_(
 			"Solo cuentan si esta carpeta es de confianza en Claude Code, y no se ha podido comprobar: las reglas "
-			f"«permitir» del archivo compartido del proyecto, {dudosas[0].ruta}:")
-		lineas.extend(f"{describir_regla(r.regla)}. Regla: {r.regla}." for r in dudosas)
+			"«permitir» del archivo compartido del proyecto, {ruta}:").format(ruta=dudosas[0].ruta))
+		lineas.extend(_("{descripcion}. Regla: {regla}.").format(descripcion=describir_regla(r.regla), regla=r.regla)
+			for r in dudosas)
 	for ruta in ilegibles:
-		lineas.append(f"No se ha podido leer {ruta}, así que sus reglas no salen aquí.")
+		lineas.append(_("No se ha podido leer {ruta}, así que sus reglas no salen aquí.").format(ruta=ruta))
 	return "\n".join(lineas)

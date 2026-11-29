@@ -160,13 +160,15 @@ def ruta_ajustes_cli() -> Path:
 
 def instalar_cli_orden() -> list[str]:
 	"""Orden que instala ``agy`` con el instalador oficial en una consola nueva."""
+	# Va entre comillas simples de PowerShell: una comilla de la traducción se duplica.
+	cerrar = _("Pulsa Intro para cerrar").replace("'", "''")
 	return [
 		"powershell.exe",
 		"-NoProfile",
 		"-ExecutionPolicy",
 		"Bypass",
 		"-Command",
-		f"irm {URL_INSTALADOR} | iex; Read-Host 'Pulsa Intro para cerrar'",
+		f"irm {URL_INSTALADOR} | iex; Read-Host '{cerrar}'",
 	]
 
 
@@ -381,7 +383,7 @@ def listar_conversaciones_escritorio(raiz: Path | None = None) -> list[dict[str,
 		brain = brains.get(identificador)
 		titulo = _titulo_de_brain(brain) if brain is not None else ""
 		if not titulo:
-			titulo = "Conversación de Antigravity del " + fecha.strftime("%d/%m/%Y %H:%M")
+			titulo = _("Conversación de Antigravity del {fecha}").format(fecha=fecha.strftime("%d/%m/%Y %H:%M"))
 		resultado.append({
 			"id": identificador,
 			"fecha": fecha,
@@ -411,30 +413,33 @@ def _leer_ajustes(ruta: Path) -> dict[str, Any]:
 	except FileNotFoundError:
 		return {}
 	except OSError as exc:
-		raise ErrorAjustesAntigravity(f"No se pudo leer el archivo de ajustes de Antigravity ({ruta}): {exc}") from exc
+		raise ErrorAjustesAntigravity(_("No se pudo leer el archivo de ajustes de Antigravity ({ruta}): {error}").format(
+			ruta=ruta, error=exc)) from exc
 	if not texto.strip():
 		return {}
 	try:
 		datos = json.loads(texto)
 	except ValueError as exc:
 		raise ErrorAjustesAntigravity(
-			f"El archivo de ajustes de Antigravity ({ruta}) está dañado o no es JSON válido. "
-			"No lo toco para no perder lo que contiene; corrígelo o bórralo y vuelve a intentarlo."
+			_("El archivo de ajustes de Antigravity ({ruta}) está dañado o no es JSON válido. "
+			"No lo toco para no perder lo que contiene; corrígelo o bórralo y vuelve a intentarlo.").format(ruta=ruta)
 		) from exc
 	if not isinstance(datos, dict):
 		raise ErrorAjustesAntigravity(
-			f"El archivo de ajustes de Antigravity ({ruta}) no tiene el formato esperado. No lo toco."
+			_("El archivo de ajustes de Antigravity ({ruta}) no tiene el formato esperado. No lo toco.").format(ruta=ruta)
 		)
 	permisos = datos.get("permissions")
 	if permisos is not None and not isinstance(permisos, dict):
 		raise ErrorAjustesAntigravity(
-			f"La sección de permisos del archivo de ajustes de Antigravity ({ruta}) no tiene el formato esperado. No la toco."
+			_("La sección de permisos del archivo de ajustes de Antigravity ({ruta}) no tiene el formato esperado. "
+			"No la toco.").format(ruta=ruta)
 		)
 	if isinstance(permisos, dict):
 		permitidas = permisos.get("allow")
 		if permitidas is not None and not (isinstance(permitidas, list) and all(isinstance(r, str) for r in permitidas)):
 			raise ErrorAjustesAntigravity(
-				f"La lista de reglas permitidas de Antigravity ({ruta}) no tiene el formato esperado. No la toco."
+				_("La lista de reglas permitidas de Antigravity ({ruta}) no tiene el formato esperado. No la "
+				"toco.").format(ruta=ruta)
 			)
 	return datos
 
@@ -445,7 +450,8 @@ def _escribir_ajustes(ruta: Path, datos: dict[str, Any]) -> None:
 		ruta.parent.mkdir(parents=True, exist_ok=True)
 		descriptor, temporal = tempfile.mkstemp(prefix=".settings-", suffix=".tmp", dir=str(ruta.parent))
 	except OSError as exc:
-		raise ErrorAjustesAntigravity(f"No se pudo guardar el archivo de ajustes de Antigravity ({ruta}): {exc}") from exc
+		raise ErrorAjustesAntigravity(_("No se pudo guardar el archivo de ajustes de Antigravity ({ruta}): {error}").format(
+			ruta=ruta, error=exc)) from exc
 	try:
 		with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as salida:
 			json.dump(datos, salida, ensure_ascii=False, indent=2)
@@ -458,13 +464,14 @@ def _escribir_ajustes(ruta: Path, datos: dict[str, Any]) -> None:
 			os.unlink(temporal)
 		except OSError:
 			log.debug("No se pudo borrar el temporal %s", temporal, exc_info=True)
-		raise ErrorAjustesAntigravity(f"No se pudo guardar el archivo de ajustes de Antigravity ({ruta}): {exc}") from exc
+		raise ErrorAjustesAntigravity(_("No se pudo guardar el archivo de ajustes de Antigravity ({ruta}): {error}").format(
+			ruta=ruta, error=exc)) from exc
 
 
 def _validar_regla(regla: str) -> str:
 	regla = (regla or "").strip()
 	if not regla or "\n" in regla or "\r" in regla:
-		raise ErrorAjustesAntigravity("La regla de permiso está vacía o no es válida.")
+		raise ErrorAjustesAntigravity(_("La regla de permiso está vacía o no es válida."))
 	return regla
 
 
@@ -555,7 +562,7 @@ def _parametro(parametros: dict[str, Any], *claves: str) -> str:
 
 def describir_herramienta(nombre: str, parametros: Any) -> str:
 	"""Frase en español de lo que hace una herramienta (para el lector de pantalla)."""
-	nombre = nombre or "herramienta"
+	nombre = nombre or _("herramienta")
 	parametros = parametros if isinstance(parametros, dict) else {}
 	clave = nombre.lower()
 	orden = _parametro(parametros, "command", "CommandLine", "cmd", "command_line")
@@ -564,24 +571,31 @@ def describir_herramienta(nombre: str, parametros: Any) -> str:
 	if "mcp" in clave and _parametro(parametros, "ToolName", "tool_name"):
 		servidor = _parametro(parametros, "ServerName", "server_name")
 		herramienta = _parametro(parametros, "ToolName", "tool_name")
-		return f"Usa la herramienta «{herramienta}» del servidor MCP «{servidor}»" if servidor \
-			else f"Usa la herramienta MCP «{herramienta}»"
+		if servidor:
+			return _("Usa la herramienta «{herramienta}» del servidor MCP «{servidor}»").format(
+				herramienta=herramienta, servidor=servidor)
+		return _("Usa la herramienta MCP «{herramienta}»").format(herramienta=herramienta)
 	if orden or any(p in clave for p in ("command", "shell", "terminal", "bash")):
-		return f"Ejecuta la orden «{_texto_corto(orden, 300)}»" if orden else "Ejecuta una orden"
+		return _("Ejecuta la orden «{orden}»").format(orden=_texto_corto(orden, 300)) if orden else _("Ejecuta una orden")
 	if any(p in clave for p in ("write", "edit", "replace", "create_file", "patch")):
-		return f"Modifica «{ruta}»" if ruta else "Modifica un archivo"
+		return _("Modifica «{ruta}»").format(ruta=ruta) if ruta else _("Modifica un archivo")
 	if any(p in clave for p in ("read", "view_file", "open_file")):
-		return f"Lee «{ruta}»" if ruta else "Lee un archivo"
+		return _("Lee «{ruta}»").format(ruta=ruta) if ruta else _("Lee un archivo")
 	if any(p in clave for p in ("list_dir", "list_directory", "ls")):
-		return f"Mira la carpeta «{ruta}»" if ruta else "Mira una carpeta"
+		return _("Mira la carpeta «{ruta}»").format(ruta=ruta) if ruta else _("Mira una carpeta")
 	if any(p in clave for p in ("search", "grep", "find", "glob")):
-		return f"Busca «{_texto_corto(consulta or ruta, 200)}»" if (consulta or ruta) else "Busca en el proyecto"
+		if consulta or ruta:
+			return _("Busca «{consulta}»").format(consulta=_texto_corto(consulta or ruta, 200))
+		return _("Busca en el proyecto")
 	if any(p in clave for p in ("fetch", "browser", "web")):
-		return f"Consulta «{_texto_corto(consulta, 200)}»" if consulta else "Consulta la web"
+		return _("Consulta «{consulta}»").format(consulta=_texto_corto(consulta, 200)) if consulta else _("Consulta la web")
 	extras = ", ".join(
 		f"{k}: {_texto_corto(v, 80)}" for k, v in list(parametros.items())[:3] if isinstance(v, (str, int, float, bool))
 	)
-	return f"Usa {nombre}" + (f" ({extras})" if extras else "")
+	if extras:
+		# Traductores: {nombre} es el nombre interno de la herramienta; {extras}, sus parámetros «clave: valor».
+		return _("Usa {nombre} ({extras})").format(nombre=nombre, extras=extras)
+	return _("Usa {nombre}").format(nombre=nombre)
 
 
 def describir_denegacion(accion: Any) -> tuple[str, str]:
@@ -590,26 +604,36 @@ def describir_denegacion(accion: Any) -> tuple[str, str]:
 	``denied_actions`` puede traer textos («command(npm test)») u objetos con
 	herramienta y parámetros; se aceptan ambos. La regla sugerida es la que
 	habría que permitir (``command(npm)``, ``write_file(ruta)``...), o ``""``.
+
+	La frase completa «Antigravity no pudo {frase} porque necesita permiso.» (ver
+	``_avisar_denegacion``): por eso las frases de aquí van en infinitivo.
 	"""
 	if isinstance(accion, str):
 		texto = accion.strip()
 		coincidencia = re.fullmatch(r"([a-z_]+)\((.*)\)", texto, re.IGNORECASE)
 		if coincidencia and "<" in coincidencia.group(2):
 			# Ejemplo genérico del aviso de agy («mcp(<target>)»), no una regla de verdad.
-			return "una acción", ""
+			# Traductores: completa «Antigravity no pudo … porque necesita permiso».
+			return _("una acción"), ""
 		if coincidencia:
 			tipo, argumento = coincidencia.group(1).lower(), coincidencia.group(2).strip()
 			if tipo == "command":
-				return f"ejecutar la orden «{argumento}»", _regla_orden(argumento)
+				# Traductores: en infinitivo; completa «Antigravity no pudo … porque necesita permiso».
+				return _("ejecutar la orden «{orden}»").format(orden=argumento), _regla_orden(argumento)
 			if tipo in ("write_file", "edit_file"):
-				return f"modificar «{argumento}»", texto
+				# Traductores: en infinitivo; completa «Antigravity no pudo … porque necesita permiso».
+				return _("modificar «{ruta}»").format(ruta=argumento), texto
 			if tipo == "mcp":
 				servidor, _barra, herramienta = argumento.partition("/")
 				if herramienta and herramienta != "*":
-					return f"usar la herramienta «{herramienta}» del servidor MCP «{servidor}»", texto
-				return f"usar las herramientas del servidor MCP «{servidor}»", texto
-			return f"usar {tipo} con «{argumento}»", texto
-		return texto or "una acción", ""
+					# Traductores: en infinitivo; completa «Antigravity no pudo … porque necesita permiso».
+					return _("usar la herramienta «{herramienta}» del servidor MCP «{servidor}»").format(
+						herramienta=herramienta, servidor=servidor), texto
+				# Traductores: en infinitivo; completa «Antigravity no pudo … porque necesita permiso».
+				return _("usar las herramientas del servidor MCP «{servidor}»").format(servidor=servidor), texto
+			# Traductores: en infinitivo; {tipo} es el tipo de regla de agy (read_file, read_url...).
+			return _("usar {tipo} con «{argumento}»").format(tipo=tipo, argumento=argumento), texto
+		return texto or _("una acción"), ""
 	if isinstance(accion, dict):
 		nombre = str(accion.get("tool_name") or accion.get("tool") or accion.get("name") or accion.get("type") or "")
 		parametros = accion.get("parameters") or accion.get("args") or accion.get("input") or {}
@@ -620,14 +644,17 @@ def describir_denegacion(accion: Any) -> tuple[str, str]:
 		ruta = _parametro(parametros, "path", "file_path", "TargetFile", "AbsolutePath")
 		regla_dada = _parametro(accion, "rule", "permission")
 		if orden:
-			return f"ejecutar la orden «{_texto_corto(orden, 300)}»", regla_dada or _regla_orden(orden)
+			return _("ejecutar la orden «{orden}»").format(orden=_texto_corto(orden, 300)), regla_dada or _regla_orden(orden)
 		if ruta and any(p in nombre.lower() for p in ("write", "edit", "replace", "create")):
-			return f"modificar «{ruta}»", regla_dada or f"write_file({ruta})"
+			return _("modificar «{ruta}»").format(ruta=ruta), regla_dada or f"write_file({ruta})"
 		descripcion = _parametro(accion, "description", "message", "reason")
 		if descripcion:
 			return descripcion, regla_dada
-		return (f"usar la herramienta {nombre}" if nombre else "una acción"), regla_dada
-	return _texto_corto(accion) or "una acción", ""
+		if nombre:
+			# Traductores: en infinitivo; completa «Antigravity no pudo … porque necesita permiso».
+			return _("usar la herramienta {nombre}").format(nombre=nombre), regla_dada
+		return _("una acción"), regla_dada
+	return _texto_corto(accion) or _("una acción"), ""
 
 
 #: Opción de «Permitir y reintentar» que permite todas las herramientas del servidor MCP.
@@ -768,8 +795,8 @@ class ConversacionAntigravity(Conversacion):
 		log.info("Antigravity no reconoce el modelo %s; se usa el predeterminado", modelo)
 		self._emitir(
 			TipoEvento.AVISO,
-			"Antigravity ya no reconoce el modelo «%s»: esta sesión usará su modelo predeterminado. Vuelve a enviar el "
-			"mensaje; para elegir otro modelo, abre Opciones de la sesión (Ctrl+Mayús+O)." % modelo,
+			_("Antigravity ya no reconoce el modelo «{modelo}»: esta sesión usará su modelo predeterminado. Vuelve a enviar "
+			"el mensaje; para elegir otro modelo, abre Opciones de la sesión (Ctrl+Mayús+O).").format(modelo=modelo),
 			modelo_sustituido="",
 		)
 
@@ -850,7 +877,7 @@ class ConversacionAntigravity(Conversacion):
 			self._turno_activo = False
 			self._limpiar_turno()
 		threading.Thread(target=self._retirar, args=(proceso, False), name="antigravity-detener", daemon=True).start()
-		self._emitir(TipoEvento.FIN_TURNO, "Has detenido a Antigravity.", correcto=False, interrumpido=True, resumen="")
+		self._emitir(TipoEvento.FIN_TURNO, _("Has detenido a Antigravity."), correcto=False, interrumpido=True, resumen="")
 		self._cambiar_estado(Estado.INACTIVA)
 
 	def responder(self, solicitud_id: str, respuesta: RespuestaPermiso) -> None:
@@ -888,7 +915,8 @@ class ConversacionAntigravity(Conversacion):
 		self._anadir_regla(regla)
 		with self._candado:
 			self._relanzar = True
-		self.enviar(texto or f"Ya tienes permiso para {regla}. Vuelve a intentar lo que no pudiste hacer por falta de permiso.")
+		self.enviar(texto or _("Ya tienes permiso para {regla}. Vuelve a intentar lo que no pudiste hacer por falta de "
+			"permiso.").format(regla=regla))
 
 	def cambiar_ajustes(self, **cambios: Any) -> None:
 		antes = (self.ajustes.modelo, self.ajustes.esfuerzo, self.ajustes.modo_permiso)
@@ -940,9 +968,11 @@ class ConversacionAntigravity(Conversacion):
 			return texto
 		if remota:
 			nombres = ", ".join(Path(adjunto.ruta).name for adjunto in adjuntos)
-			return (texto.rstrip() + "\n\n" if texto.strip() else "") + f"(Adjuntos que no se han enviado porque están en Windows: {nombres})"
+			return (texto.rstrip() + "\n\n" if texto.strip() else "") + _(
+				"(Adjuntos que no se han enviado porque están en Windows: {nombres})").format(nombres=nombres)
 		lineas = [f"- {Path(adjunto.ruta)}" for adjunto in adjuntos]
-		return (texto.rstrip() + "\n\n" if texto.strip() else "") + "Archivos adjuntos (léelos desde su ruta):\n" + "\n".join(lineas)
+		return (texto.rstrip() + "\n\n" if texto.strip() else "") + _(
+			"Archivos adjuntos (léelos desde su ruta):\n{lista}").format(lista="\n".join(lineas))
 
 	def _empezar_turno(self, contenido: str) -> None:
 		"""Arranca un turno con ``contenido`` (``_turno_activo`` ya está a ``True``)."""
@@ -980,9 +1010,9 @@ class ConversacionAntigravity(Conversacion):
 				if proceso is not None and self._proceso is proceso:
 					self._proceso = None
 			if self._orden_base:
-				mensaje = f"No se pudo arrancar Antigravity CLI: {exc}"
+				mensaje = _("No se pudo arrancar Antigravity CLI: {error}").format(error=exc)
 			else:
-				mensaje = "No encuentro Antigravity CLI (agy). Puedes instalarlo desde «Agentes instalados»."
+				mensaje = _("No encuentro Antigravity CLI (agy). Puedes instalarlo desde «Agentes instalados».")
 			self._fallar_turno(mensaje)
 			return
 		self._escribir(proceso, contenido)
@@ -996,7 +1026,8 @@ class ConversacionAntigravity(Conversacion):
 				self._proceso = None
 		self._retirar(proceso, suave=False)
 		self._fallar_turno(
-			"No se pudo entregar el mensaje a Antigravity. No lo reenvío para no duplicarlo: revisa la conversación y vuelve a enviarlo."
+			_("No se pudo entregar el mensaje a Antigravity. No lo reenvío para no duplicarlo: revisa la conversación y "
+			"vuelve a enviarlo.")
 		)
 
 	def _fallar_turno(self, mensaje: str) -> None:
@@ -1041,8 +1072,8 @@ class ConversacionAntigravity(Conversacion):
 			self._al_resultado(proceso, objeto)
 		elif evento == "error":
 			detalle = objeto.get("error") if isinstance(objeto.get("error"), dict) else {}
-			mensaje = detalle.get("message") or objeto.get("message") or "error desconocido"
-			self._emitir(TipoEvento.ERROR, f"Antigravity informa de un error: {mensaje}")
+			mensaje = detalle.get("message") or objeto.get("message") or _("error desconocido")
+			self._emitir(TipoEvento.ERROR, _("Antigravity informa de un error: {mensaje}").format(mensaje=mensaje))
 		else:
 			log.debug("Evento de agy sin tratar: %s", evento)
 
@@ -1056,8 +1087,8 @@ class ConversacionAntigravity(Conversacion):
 			if anterior:
 				# agy no encuentra la conversación pedida con --conversation y, en vez de fallar, empieza otra.
 				log.warning("agy no encontró la conversación %s y ha empezado la %s", anterior, identificador)
-				self._emitir(TipoEvento.AVISO, "Antigravity no ha encontrado la conversación que se quería retomar "
-					"y ha empezado una nueva. Lo anterior no lo recuerda.")
+				self._emitir(TipoEvento.AVISO, _("Antigravity no ha encontrado la conversación que se quería retomar "
+					"y ha empezado una nueva. Lo anterior no lo recuerda."))
 
 	def _al_init(self, objeto: dict[str, Any]) -> None:
 		datos = objeto.get("init") if isinstance(objeto.get("init"), dict) else {}
@@ -1068,7 +1099,7 @@ class ConversacionAntigravity(Conversacion):
 		self._iniciado_emitido = True
 		self._emitir(
 			TipoEvento.INICIADO,
-			"Antigravity está listo.",
+			_("Antigravity está listo."),
 			id_externo=self.ajustes.id_externo,
 			modelo=self.ajustes.modelo,
 			modo=self.ajustes.modo_permiso or MODO_REVISAR,
@@ -1116,7 +1147,7 @@ class ConversacionAntigravity(Conversacion):
 			salida = json.dumps(salida, ensure_ascii=False)
 		salida = salida or ""
 		if len(salida) > MAX_SALIDA_HERRAMIENTA:
-			salida = salida[:MAX_SALIDA_HERRAMIENTA] + "\n[…salida recortada…]"
+			salida = salida[:MAX_SALIDA_HERRAMIENTA] + "\n" + _("[…salida recortada…]")
 		error = info.get("error")
 		mensaje_error = ""
 		if isinstance(error, dict):
@@ -1126,11 +1157,15 @@ class ConversacionAntigravity(Conversacion):
 		denegada = _RE_REGLA_DENEGADA.search(mensaje_error) if mensaje_error else None
 		if denegada and denegada.group(1) not in self._reglas_turno:
 			self._reglas_turno.append(denegada.group(1))
-		texto = f"Error en «{detalle}»: {mensaje_error}" if mensaje_error else f"Hecho: {detalle}"
+		if mensaje_error:
+			texto = _("Error en «{detalle}»: {error}").format(detalle=detalle, error=mensaje_error)
+		else:
+			texto = _("Hecho: {detalle}").format(detalle=detalle)
 		self._emitir(TipoEvento.HERRAMIENTA_FIN, texto, herramienta=nombre, salida=salida, error=mensaje_error, id=clave)
 		ruta = _parametro(parametros, "path", "file_path", "TargetFile", "AbsolutePath")
 		if not mensaje_error and ruta and any(p in nombre.lower() for p in ("write", "edit", "replace", "create_file")):
-			self._emitir(TipoEvento.ARCHIVO, f"Archivo modificado: {ruta}", ruta=ruta, tipo="modificado", diff="")
+			self._emitir(TipoEvento.ARCHIVO, _("Archivo modificado: {ruta}").format(ruta=ruta), ruta=ruta, tipo="modificado",
+				diff="")
 
 	def _emitir_uso(self, uso: dict[str, Any]) -> None:
 		def entero(clave: str) -> int | None:
@@ -1181,18 +1216,18 @@ class ConversacionAntigravity(Conversacion):
 			if not detalle:
 				errores = proceso.errores_recientes(3)
 				detalle = errores[-1] if errores else ""
-			self._emitir(
-				TipoEvento.ERROR,
-				"Antigravity no pudo completar la tarea" + (f": {_texto_corto(detalle, 500)}" if detalle else "."),
-				estado_agy=estado,
-			)
+			if detalle:
+				texto_error = _("Antigravity no pudo completar la tarea: {detalle}").format(detalle=_texto_corto(detalle, 500))
+			else:
+				texto_error = _("Antigravity no pudo completar la tarea.")
+			self._emitir(TipoEvento.ERROR, texto_error, estado_agy=estado)
 			self._quitar_modelo_desconocido(str(detalle or ""))
 		if correcto:
-			texto_fin = "Antigravity ha terminado."
+			texto_fin = _("Antigravity ha terminado.")
 		elif interrumpido:
-			texto_fin = "Antigravity ha interrumpido la tarea."
+			texto_fin = _("Antigravity ha interrumpido la tarea.")
 		else:
-			texto_fin = "Antigravity ha terminado con un error."
+			texto_fin = _("Antigravity ha terminado con un error.")
 		with self._candado:
 			self._turno_activo = False
 			self._limpiar_turno()
@@ -1247,9 +1282,12 @@ class ConversacionAntigravity(Conversacion):
 			solicitud_id = f"denegada-{self._contador_denegaciones}"
 			if regla:
 				self._denegaciones[solicitud_id] = {"regla": regla, "accion": frase}
-		texto = f"Antigravity no pudo {frase} porque necesita permiso."
 		if regla:
-			texto += " Puedes permitirlo y reintentar."
+			# Traductores: {frase} es una acción en infinitivo («ejecutar la orden «git push»»).
+			texto = _("Antigravity no pudo {frase} porque necesita permiso. Puedes permitirlo y reintentar.").format(frase=frase)
+		else:
+			# Traductores: {frase} es una acción en infinitivo («ejecutar la orden «git push»»).
+			texto = _("Antigravity no pudo {frase} porque necesita permiso.").format(frase=frase)
 		self._emitir(
 			TipoEvento.AVISO,
 			texto,
@@ -1278,7 +1316,8 @@ class ConversacionAntigravity(Conversacion):
 			if regla_en_linea:
 				frase, regla = describir_denegacion(regla_en_linea.group(1))
 			else:
-				frase, regla = f"hacer algo ({_texto_corto(linea, 300)})", ""
+				# Traductores: en infinitivo; completa «Antigravity no pudo … porque necesita permiso».
+				frase, regla = _("hacer algo ({linea})").format(linea=_texto_corto(linea, 300)), ""
 			self._avisar_denegacion(frase, regla)
 
 	def _al_terminar_proceso(self, proceso: ProcesoLineas, codigo: int | None) -> None:
@@ -1292,11 +1331,12 @@ class ConversacionAntigravity(Conversacion):
 			return
 		self._revisar_errores(proceso)
 		errores = proceso.errores_recientes(3)
-		detalle = f" Último mensaje: {_texto_corto(errores[-1], 300)}" if errores else ""
+		detalle = (" " + _("Último mensaje: {mensaje}").format(mensaje=_texto_corto(errores[-1], 300))) if errores else ""
 		if activo:
-			self._fallar_turno(f"Antigravity se ha cerrado de forma inesperada (código {codigo}).{detalle}")
+			self._fallar_turno(_("Antigravity se ha cerrado de forma inesperada (código {codigo}).").format(codigo=codigo) + detalle)
 		elif codigo not in (0, None):
-			self._emitir(TipoEvento.AVISO, f"Antigravity se ha cerrado (código {codigo}). Se volverá a abrir al enviar otro mensaje.{detalle}")
+			self._emitir(TipoEvento.AVISO, _("Antigravity se ha cerrado (código {codigo}). Se volverá a abrir al enviar otro "
+				"mensaje.").format(codigo=codigo) + detalle)
 
 
 # --------------------------------------------------------------------------
@@ -1315,7 +1355,7 @@ class ProveedorAntigravity(Proveedor):
 
 	id = "antigravity"
 	nombre = "Antigravity (Google)"
-	descripcion = (
+	descripcion = N_(
 		"El agente de Google con los modelos Gemini, a través de Antigravity CLI. "
 		"Usa tu suscripción de Google; también puede abrir tus proyectos en el IDE o en la app de Antigravity."
 	)
@@ -1351,18 +1391,22 @@ class ProveedorAntigravity(Proveedor):
 
 	def detectar(self) -> EstadoProveedor:
 		orden = self.orden_base()
-		extras = []
-		if buscar_antigravity_ide() is not None:
-			extras.append("el IDE de Antigravity")
-		if buscar_antigravity_app() is not None:
-			extras.append("la app de escritorio de Antigravity")
-		instalados = (" Tienes instalado " + " y ".join(extras) + ".") if extras else ""
+		ide = buscar_antigravity_ide() is not None
+		con_app = buscar_antigravity_app() is not None
+		if ide and con_app:
+			instalados = " " + _("Tienes instalado el IDE de Antigravity y la app de escritorio de Antigravity.")
+		elif ide:
+			instalados = " " + _("Tienes instalado el IDE de Antigravity.")
+		elif con_app:
+			instalados = " " + _("Tienes instalado la app de escritorio de Antigravity.")
+		else:
+			instalados = ""
 		if orden is None:
 			return EstadoProveedor(
 				disponible=False,
 				mensaje=(
-					"Antigravity CLI (agy) no está instalado. Puedes instalarlo desde «Agentes instalados»; "
-					"después inicia sesión una vez con tu cuenta de Google." + instalados
+					_("Antigravity CLI (agy) no está instalado. Puedes instalarlo desde «Agentes instalados»; "
+					"después inicia sesión una vez con tu cuenta de Google.") + instalados
 				),
 			)
 		version = version_de([*orden, "--version"])
@@ -1370,7 +1414,7 @@ class ProveedorAntigravity(Proveedor):
 			disponible=True,
 			ruta=orden[-1],
 			version=version,
-			mensaje=("Antigravity CLI está listo." + instalados).strip(),
+			mensaje=(_("Antigravity CLI está listo.") + instalados).strip(),
 		)
 
 	def leer_limites(self) -> Any:
@@ -1387,24 +1431,24 @@ class ProveedorAntigravity(Proveedor):
 			return None
 		version = _version_numerica(version_de([*orden, "--version"]))
 		if version is None or version < VERSION_MINIMA_USO:
-			raise limites.ErrorLimites("Para ver los límites hace falta Antigravity CLI {m} o posterior. Actualízalo con "
-				"«agy update» en una consola.".format(m=".".join(map(str, VERSION_MINIMA_USO))))
+			raise limites.ErrorLimites(_("Para ver los límites hace falta Antigravity CLI {m} o posterior. Actualízalo con "
+				"«agy update» en una consola.").format(m=".".join(map(str, VERSION_MINIMA_USO))))
 		try:
 			codigo, salida, errores = ejecutar_y_leer([*orden, "-p", "/usage", "--output-format", "json",
 				"--print-timeout", "60s"], TIEMPO_USO, entorno_hijo(quitar=VARIABLES_QUITADAS))
 		except (OSError, subprocess.SubprocessError) as error:
-			raise limites.ErrorLimites("Antigravity CLI no ha contestado a tiempo.") from error
+			raise limites.ErrorLimites(_("Antigravity CLI no ha contestado a tiempo.")) from error
 		try:
 			datos = json.loads(salida.strip().splitlines()[-1]) if salida.strip() else None
 		except ValueError:
 			datos = None
 		if not isinstance(datos, dict) or datos.get("num_turns") not in (0, None) or not datos.get("command"):
 			log.info("agy /usage devolvió algo inesperado (código %s): %s", codigo, (errores or salida)[:300])
-			raise limites.ErrorLimites("Antigravity CLI no ha dado los límites. Comprueba que has iniciado sesión con tu "
-				"cuenta de Google (Herramientas, Agentes instalados).")
+			raise limites.ErrorLimites(_("Antigravity CLI no ha dado los límites. Comprueba que has iniciado sesión con tu "
+				"cuenta de Google (Herramientas, Agentes instalados)."))
 		resultado = limites.desde_antigravity(datos)
 		if resultado is None:
-			raise limites.ErrorLimites("Antigravity no ha informado de límites para tu cuenta.")
+			raise limites.ErrorLimites(_("Antigravity no ha informado de límites para tu cuenta."))
 		return resultado
 
 	def crear_conversacion(self, ajustes: AjustesSesion, al_evento: ReceptorEventos) -> ConversacionAntigravity:
@@ -1419,10 +1463,10 @@ class ProveedorAntigravity(Proveedor):
 
 	def modelos(self) -> list[OpcionLista]:
 		return [
-			OpcionLista("", "Predeterminado de Antigravity"),
-			OpcionLista("flash", "Gemini Flash (rápido)"),
-			OpcionLista("pro", "Gemini Pro (el más capaz, más lento)"),
-			OpcionLista("flash_lite", "Gemini Flash Lite (el más ligero)"),
+			OpcionLista("", _("Predeterminado de Antigravity")),
+			OpcionLista("flash", _("Gemini Flash (rápido)")),
+			OpcionLista("pro", _("Gemini Pro (el más capaz, más lento)")),
+			OpcionLista("flash_lite", _("Gemini Flash Lite (el más ligero)")),
 		]
 
 	def listar_modelos(self) -> list[OpcionLista]:
@@ -1460,10 +1504,10 @@ class ProveedorAntigravity(Proveedor):
 
 	def esfuerzos(self) -> list[OpcionLista]:
 		return [
-			OpcionLista("", "Predeterminado"),
-			OpcionLista("low", "Bajo", "Responde antes y piensa menos."),
-			OpcionLista("medium", "Medio"),
-			OpcionLista("high", "Alto", "Piensa más antes de responder; tarda más."),
+			OpcionLista("", pgettext("nivel de esfuerzo", "Predeterminado")),
+			OpcionLista("low", pgettext("nivel de esfuerzo", "Bajo"), _("Responde antes y piensa menos.")),
+			OpcionLista("medium", pgettext("nivel de esfuerzo", "Medio")),
+			OpcionLista("high", pgettext("nivel de esfuerzo", "Alto"), _("Piensa más antes de responder; tarda más.")),
 		]
 
 	def modo_predeterminado(self, carpeta: Path | None = None) -> str:
@@ -1476,26 +1520,26 @@ class ProveedorAntigravity(Proveedor):
 		return [
 			OpcionLista(
 				MODO_REVISAR,
-				"Revisar (recomendado)",
-				"Antigravity puede leer y editar los archivos del proyecto. Las órdenes de terminal se deniegan "
-				"salvo las que hayas permitido; te avisaré de cada cosa denegada para que decidas.",
+				_("Revisar (recomendado)"),
+				_("Antigravity puede leer y editar los archivos del proyecto. Las órdenes de terminal se deniegan "
+				"salvo las que hayas permitido; te avisaré de cada cosa denegada para que decidas."),
 			),
 			OpcionLista(
 				MODO_REGLAS,
-				"Con mis reglas",
-				"Como «Revisar», pero aplicando también las reglas que hayas permitido en esta sesión "
-				"(por ejemplo, ejecutar git o npm run test).",
+				_("Con mis reglas"),
+				_("Como «Revisar», pero aplicando también las reglas que hayas permitido en esta sesión "
+				"(por ejemplo, ejecutar git o npm run test)."),
 			),
 			OpcionLista(
 				MODO_SANDBOX,
-				"Aislado (sandbox)",
-				"Antigravity trabaja dentro de un entorno aislado que limita lo que puede tocar en tu equipo.",
+				_("Aislado (sandbox)"),
+				_("Antigravity trabaja dentro de un entorno aislado que limita lo que puede tocar en tu equipo."),
 			),
 			OpcionLista(
 				MODO_SIN_PREGUNTAS,
-				"Sin restricciones (peligroso)",
-				"ATENCIÓN: Antigravity podrá ejecutar cualquier orden y modificar o borrar cualquier archivo "
-				"sin pedirte permiso. Úsalo solo en proyectos con copia de seguridad.",
+				_("Sin restricciones (peligroso)"),
+				_("ATENCIÓN: Antigravity podrá ejecutar cualquier orden y modificar o borrar cualquier archivo "
+				"sin pedirte permiso. Úsalo solo en proyectos con copia de seguridad."),
 			),
 		]
 
@@ -1513,7 +1557,7 @@ class ProveedorAntigravity(Proveedor):
 	# -- Instalación ----------------------------------------------------------
 
 	def instrucciones_instalacion(self) -> str:
-		return (
+		return _(
 			"Para usar Antigravity necesitas Antigravity CLI (agy).\n"
 			"1. Pulsa «Instalar»: se abrirá una consola que descarga e instala agy con el instalador oficial de Google.\n"
 			"2. Cuando termine, pulsa «Iniciar sesión»: se abrirá agy en una consola; sigue los pasos para entrar con tu "

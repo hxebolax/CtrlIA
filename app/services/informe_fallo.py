@@ -49,15 +49,16 @@ MAX_RESUMEN = 200
 ESPERA_AGENTES = 15.0
 #: Lo que tenga más pinta de versión: «2.1.308», «0.163.0-beta.1». Lo demás podría ser un error con una ruta.
 _RE_VERSION = re.compile(r"\d+(?:\.\d+)+[0-9A-Za-z.+-]{0,24}")
-AGENTE_PERSONALIZADO = "Agente ACP personalizado"
-OTRO_ORIGEN = "otro origen"
+AGENTE_PERSONALIZADO = N_("Agente ACP personalizado")
+OTRO_ORIGEN = N_("otro origen")
 
 _RE_DIRECCION = re.compile(r"(?i)\b[a-z][a-z0-9+.-]*://\S+")
 _RE_RUTA_WINDOWS = re.compile(r"(?i)\b[a-z]:[\\/]\S*|\\\\\S+")
 _RE_RUTA_POSIX = re.compile(r"(?<![\w.])(?:~|\.{0,2})?(?:/[\w.@~+-]+){2,}/?")
 _RE_CORREO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
-NOTA_RECORTE = "\n\n…(recortado para que quepa en la dirección: el informe entero está en tu portapapeles; pégalo aquí encima)"
+NOTA_RECORTE = N_("\n\n…(recortado para que quepa en la dirección: el informe entero está en tu portapapeles; pégalo aquí "
+	"encima)")
 
 
 @dataclass(slots=True)
@@ -77,17 +78,22 @@ class InformeFallo:
 
 def fila_agente(identificador: str, nombre: str, estado: Any) -> FilaAgente:
 	"""Un agente para el informe a partir de su ``EstadoProveedor`` (``None``: no contestó)."""
-	nombre = nombre if identificador in NOMBRES_AGENTE else AGENTE_PERSONALIZADO
+	nombre = nombre if identificador in NOMBRES_AGENTE else _(AGENTE_PERSONALIZADO)
 	if estado is None:
-		return FilaAgente(nombre, "estado desconocido")
+		return FilaAgente(nombre, _("estado desconocido"))
 	if not estado.disponible:
 		if identificador == "claude" and instalacion.aviso_claude_npm():
-			return FilaAgente(nombre, "no se puede usar", instalacion="solo con npm")
-		return FilaAgente(nombre, "no instalado")
+			return FilaAgente(nombre, _("no se puede usar"), instalacion=_("solo con npm"))
+		return FilaAgente(nombre, _("no instalado"))
 	version = _RE_VERSION.search(estado.version or "")
-	sesion = {True: "sesión iniciada", False: "sesión no iniciada"}.get(estado.sesion_iniciada, "sesión desconocida")
-	return FilaAgente(nombre, "versión " + version.group(0) if version else "versión desconocida", sesion,
-		instalacion.como_instalado(estado.ruta, estado.disponible))
+	if estado.sesion_iniciada is True:
+		sesion = _("sesión iniciada")
+	elif estado.sesion_iniciada is False:
+		sesion = _("sesión no iniciada")
+	else:
+		sesion = _("sesión desconocida")
+	texto_version = _("versión {version}").format(version=version.group(0)) if version else _("versión desconocida")
+	return FilaAgente(nombre, texto_version, sesion, instalacion.como_instalado(estado.ruta, estado.disponible))
 
 
 def filas_agentes(gestor: Any, tiempo: float = ESPERA_AGENTES) -> list[FilaAgente]:
@@ -121,8 +127,8 @@ def recuentos_sesiones(filas: Sequence[FilaSesion]) -> tuple[dict[str, dict[str,
 		if fila.oculta or fila.archivada:
 			ocultas += 1
 			continue
-		agente = nombre_agente(fila.proveedor) if fila.proveedor in NOMBRES_AGENTE else AGENTE_PERSONALIZADO
-		origen = NOMBRES_ORIGEN.get(fila.origen, OTRO_ORIGEN)
+		agente = nombre_agente(fila.proveedor) if fila.proveedor in NOMBRES_AGENTE else _(AGENTE_PERSONALIZADO)
+		origen = _(NOMBRES_ORIGEN.get(fila.origen, OTRO_ORIGEN))
 		por_origen = recuentos.setdefault(agente, {})
 		por_origen[origen] = por_origen.get(origen, 0) + 1
 	return recuentos, ocultas
@@ -133,11 +139,11 @@ def motivo_sin_secretos(servidor: ServidorMcp) -> str:
 	motivo = servidor.motivo
 	for parte in sorted(servidor.destino.split(), key=len, reverse=True):
 		if len(parte) >= 3:
-			motivo = motivo.replace(parte, "<orden>")
-	motivo = _RE_DIRECCION.sub("<dirección>", motivo)
-	motivo = _RE_RUTA_WINDOWS.sub("<ruta>", motivo)
-	motivo = _RE_RUTA_POSIX.sub("<ruta>", motivo)
-	return _RE_CORREO.sub("<correo>", motivo)
+			motivo = motivo.replace(parte, _("<orden>"))
+	motivo = _RE_DIRECCION.sub(_("<dirección>"), motivo)
+	motivo = _RE_RUTA_WINDOWS.sub(_("<ruta>"), motivo)
+	motivo = _RE_RUTA_POSIX.sub(_("<ruta>"), motivo)
+	return _RE_CORREO.sub(_("<correo>"), motivo)
 
 
 def filas_mcp(conversacion: Any) -> list[tuple[str, str, str]] | None:
@@ -165,8 +171,18 @@ def recoger_entorno(gestor: Any, filas: Sequence[FilaSesion], clave_abierta: str
 
 
 def texto_entorno(nombre_app: str, version: str, datos: DatosEntorno) -> str:
-	"""El apartado «Entorno» del informe, sin la lista de paquetes (no cabría en la dirección)."""
-	return diagnostico.informe_sistema(nombre_app, version, datos, paquetes=False)
+	"""El apartado «Entorno» del informe, sin la lista de paquetes (no cabría en la dirección).
+
+	Detrás de la versión va qué compilación es (commit, rama y fecha, validados en ``compilacion``).
+	"""
+	from app.core.compilacion import linea_compilacion
+
+	texto = diagnostico.informe_sistema(nombre_app, version, datos, paquetes=False)
+	compilacion = linea_compilacion()
+	if not compilacion:
+		return texto
+	primera, separador, resto = texto.partition("\n")
+	return primera + "\n" + compilacion + (separador + resto if separador else "")
 
 
 # ── El informe ──────────────────────────────────────────────────────────────────
@@ -177,15 +193,17 @@ def texto_informe(informe: InformeFallo, con_resumen: bool = True) -> str:
 
 	:param con_resumen: ``False`` lo deja fuera: en la incidencia es el título.
 	"""
-	partes = ["### Resumen", informe.resumen.strip() or "(sin decir)", ""] if con_resumen else []
-	partes += ["### Qué ha pasado", informe.que_paso.strip() or "(sin decir)", ""]
+	sin_decir = _("(sin decir)")
+	partes = ["### " + _("Resumen"), informe.resumen.strip() or sin_decir, ""] if con_resumen else []
+	partes += ["### " + _("Qué ha pasado"), informe.que_paso.strip() or sin_decir, ""]
 	if informe.esperado.strip():
-		partes += ["### Qué esperaba", informe.esperado.strip(), ""]
+		partes += ["### " + _("Qué esperaba"), informe.esperado.strip(), ""]
 	if informe.pasos.strip():
-		partes += ["### Pasos para reproducirlo", informe.pasos.strip(), ""]
+		partes += ["### " + _("Pasos para reproducirlo"), informe.pasos.strip(), ""]
 	if informe.entorno.strip():
-		partes += ["### Entorno", "```text", informe.entorno.strip(), "```", ""]
-	partes.append("_Enviado desde Ayuda, «Informar de un fallo», de Ctrl+IA._")
+		partes += ["### " + _("Entorno"), "```text", informe.entorno.strip(), "```", ""]
+	# Traductores: va en cursiva de Markdown (entre guiones bajos) al final del informe.
+	partes.append(_("_Enviado desde Ayuda, «Informar de un fallo», de Ctrl+IA._"))
 	return diagnostico.anonimizar("\n".join(partes))
 
 
@@ -204,14 +222,15 @@ def _cuerpo_para_url(informe: InformeFallo) -> str:
 		if len(campos[mas_largo]) < MIN_CAMPO_RECORTADO:
 			break
 		campos[mas_largo] = campos[mas_largo][:len(campos[mas_largo]) // 2]
-		cuerpo = texto_informe(InformeFallo(informe.resumen, campos["que_paso"] + NOTA_RECORTE, campos["esperado"],
+		cuerpo = texto_informe(InformeFallo(informe.resumen, campos["que_paso"] + _(NOTA_RECORTE), campos["esperado"],
 			campos["pasos"], informe.entorno), con_resumen=False)
 	if _largo_en_url(cuerpo) <= MAX_CUERPO_URL:
 		return cuerpo
 	# Ni así cabe (muchos servidores MCP): se corta por el final, porque la dirección tiene que abrirse.
-	while _largo_en_url(cuerpo + NOTA_RECORTE) > MAX_CUERPO_URL:
+	nota = _(NOTA_RECORTE)
+	while _largo_en_url(cuerpo + nota) > MAX_CUERPO_URL:
 		cuerpo = cuerpo[:len(cuerpo) * 9 // 10]
-	return cuerpo + NOTA_RECORTE
+	return cuerpo + nota
 
 
 def url_incidencia(informe: InformeFallo) -> str:

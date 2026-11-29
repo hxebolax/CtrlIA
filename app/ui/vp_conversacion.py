@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 import wx
 
 from app.services.agentes.base import Adjunto, Evento, SolicitudPermiso, TipoEvento
-from app.services.gestor import MensajeVista
+from app.services.gestor import CreditosDeUso, MensajeVista
 from app.ui import avisos
 from app.ui.accesibilidad.dialogos import confirmar, elegir_opcion, mostrar_error, mostrar_mensaje
 from app.ui.comun import _, duracion, nombre_agente, nombre_estado
@@ -44,6 +44,15 @@ def _dolares(valor: Any) -> str:
 	except (TypeError, ValueError):
 		return str(valor)
 	return texto.replace(".", ",") or "0"
+
+
+def normalizar_saltos(texto: str) -> str:
+	"""Los saltos de línea del cuadro de respuesta como ``\\n``.
+
+	En un cuadro rico (``TE_RICH2``), Mayús+Intro mete un tabulador vertical (``\\v``) que llegaría al agente como
+	un carácter raro (``ui/accesibilidad/composicion.py`` lo limpia igual para la voz).
+	"""
+	return texto.replace("\r\n", "\n").replace("\r", "\n").replace("\v", "\n")
 
 
 def _insertado(antes: str, despues: str) -> str:
@@ -119,6 +128,7 @@ class MixinConversacion:
 	# ------------------------------------------------------------------
 
 	def preparar_cuadro_respuesta(self) -> None:
+		self._quitar_sugerencia_ajena()
 		fila = self.fila_de(self.sesion_actual) if self.sesion_actual else None
 		if fila is None:
 			nombre = _("Respuesta (abre o crea una sesión primero)")
@@ -142,13 +152,21 @@ class MixinConversacion:
 		if evento.GetEventObject() is self:
 			for temporizador in (self._temporizador_trabajando, self._temporizador_dictado, self._temporizador_palabras):
 				temporizador.Stop()
+			for llamada in self.__dict__.get("_mas_tarde", ()):
+				llamada.Stop()
 		evento.Skip()
 
 	def _al_tecla_respuesta(self, evento: wx.KeyEvent) -> None:
+		tecla, modificadores = evento.GetKeyCode(), evento.GetModifiers()
 		# Lo que pegas tú no se relee: el lector ya sabe qué has pegado.
-		if evento.GetModifiers() == wx.MOD_CONTROL and evento.GetKeyCode() == ord("V"):
+		if modificadores == wx.MOD_CONTROL and tecla == ord("V"):
 			self._pegando = True
-			wx.CallLater(300, setattr, self, "_pegando", False)
+			self.mas_tarde(300, setattr, self, "_pegando", False)
+		if tecla in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and modificadores in (wx.MOD_NONE, wx.MOD_SHIFT):
+			# Intro no envía (eso es Control+Intro): empieza una línea nueva. Con Mayús, el cuadro rico metería un
+			# tabulador vertical que llegaría al agente; se escribe el salto de línea a mano, igual con las dos.
+			self.respuesta.WriteText("\n")
+			return
 		evento.Skip()
 
 	def _al_cambiar_respuesta(self, evento: wx.CommandEvent) -> None:
@@ -280,11 +298,11 @@ class MixinConversacion:
 	def accion_plantillas(self) -> None:
 		from app.ui.dialogos.plantillas import DialogoPlantillas
 
-		dialogo = DialogoPlantillas(self, self.almacen, self.respuesta.GetValue())
+		dialogo = DialogoPlantillas(self, self.almacen, normalizar_saltos(self.respuesta.GetValue()))
 		try:
 			if dialogo.ShowModal() != wx.ID_OK:
 				return
-			texto = getattr(dialogo, "texto_elegido", "")
+			texto = normalizar_saltos(getattr(dialogo, "texto_elegido", ""))
 		finally:
 			dialogo.Destroy()
 		if texto:
@@ -332,7 +350,7 @@ class MixinConversacion:
 
 	def accion_anadir_al_turno(self) -> None:
 		"""Mete lo escrito en el turno en marcha sin detener al agente (si el agente lo admite)."""
-		texto = self.respuesta.GetValue()
+		texto = normalizar_saltos(self.respuesta.GetValue())
 		if not texto.strip():
 			avisos.anunciar(_("Escribe primero un mensaje en el cuadro de respuesta."), interrumpir=True)
 			self.ir_a_respuesta()
@@ -398,7 +416,7 @@ class MixinConversacion:
 		return True
 
 	def _enviar_desde_cuadro(self, ahora: bool) -> None:
-		texto = self.respuesta.GetValue()
+		texto = normalizar_saltos(self.respuesta.GetValue())
 		if not texto.strip() and not self._adjuntos:
 			avisos.anunciar(_("Escribe primero un mensaje en el cuadro de respuesta."), interrumpir=True)
 			self.ir_a_respuesta()
@@ -438,7 +456,7 @@ class MixinConversacion:
 
 			def creada(clave: str, _original: bool) -> None:
 				if self.enviar_mensaje(clave, texto, adjuntos, ahora=False):
-					if self.respuesta.GetValue() == texto:
+					if normalizar_saltos(self.respuesta.GetValue()) == texto:
 						self.respuesta.Clear()
 					self._adjuntos.clear()
 					self.poner_estado("", 1)
@@ -484,6 +502,12 @@ class MixinConversacion:
 			el turno que abre se queda fuera del relevo.
 		"""
 		adjuntos = adjuntos or []
+		con_creditos = False
+		bloqueo = self.gestor.creditos(clave)
+		if bloqueo is not None:
+			con_creditos = self._decidir_creditos(clave, texto, bloqueo, relevo)
+			if not con_creditos:
+				return False
 		ocupada = self.gestor.ocupada(clave)
 		if ahora and ocupada and adjuntos:
 			# «Enviar ahora» interrumpe y pasa solo texto: con adjuntos, el mensaje va a la cola.
@@ -496,7 +520,14 @@ class MixinConversacion:
 			# Antes de enviar: el fin de turno puede llegar enseguida.
 			aparte = dialogo_agentes.apartar(self, clave, texto)
 		try:
-			self.gestor.enviar(clave, texto, adjuntos, ahora=ahora and ocupada)
+			# ``con_creditos`` solo si se eligió: así vale con quien sustituya ``gestor.enviar`` (las pruebas).
+			self.gestor.enviar(clave, texto, adjuntos, ahora=ahora and ocupada, **({"con_creditos": True} if con_creditos else {}))
+		except CreditosDeUso as error:
+			# Ha cambiado entre la pregunta y el envío (otro turno lo acaba de pasar a créditos): no ha salido nada.
+			if aparte:
+				dialogo_agentes.retirar_aparte(self, clave)
+			mostrar_mensaje(self, error.bloqueo.motivo, _("Créditos de uso"))
+			return False
 		except Exception as error:  # noqa: BLE001 - el error se explica al usuario y se registra
 			log.exception("No se pudo enviar el mensaje")
 			if aparte:
@@ -523,6 +554,58 @@ class MixinConversacion:
 		self.actualizar_barra_estado()
 		return True
 
+	def _decidir_creditos(self, clave: str, texto: str, bloqueo: Any, relevo: bool) -> bool:
+		"""El mensaje se cobraría en créditos de uso: ``True`` si la persona elige enviarlo así (solo este mensaje).
+
+		Nunca se recuerda la respuesta. El relevo entre sesiones no pregunta: no se manda con créditos y el texto
+		se queda en el cuadro de respuesta con el motivo.
+		"""
+		fila = self.fila_de(clave)
+		titulo = fila.titulo if fila is not None else ""
+		if relevo:
+			from app.ui.dialogos import dialogo_agentes
+
+			dialogo_agentes.conservar(self, clave, texto, _("No se ha pasado el mensaje del relevo: {m}").format(m=bloqueo.motivo))
+			return False
+		if not bloqueo.preguntar:
+			proveedor = self.gestor.proveedor(fila.proveedor) if fila is not None else None
+			if (proveedor is not None and getattr(proveedor, "plan", None) == ""
+					and self.gestor.estado_proveedor(fila.proveedor) is None):
+				# Aún no se ha preguntado a Claude Code por el plan (acaba de arrancar): se pregunta ahora.
+				avisos.anunciar(_("Comprobando tu plan de Claude antes de enviar con Fable. Vuelve a enviar el mensaje "
+					"dentro de unos segundos."), interrumpir=True)
+				self.en_segundo_plano(self.gestor.detectar, fila.proveedor, clave="detectar_" + fila.proveedor,
+					al_terminar=lambda _estado: self._plan_comprobado(fila.proveedor))
+				return False
+			mostrar_mensaje(self, bloqueo.motivo, _("Créditos de uso"), icono=wx.ICON_WARNING)
+			return False
+		pregunta = bloqueo.motivo + " " + _("¿Enviar este mensaje a «{sesion}» con créditos de uso, cambiar de modelo o "
+			"cancelar?").format(sesion=titulo)
+		eleccion = elegir_opcion(self, pregunta, _("Créditos de uso"),
+			# Sin letra de acceso: que nadie lo elija sin querer.
+			[_("Usar créditos de uso"), _("Cambiar de &modelo")], cancelar_predeterminado=True)
+		if eleccion == 0:
+			return True
+		if eleccion == 1:
+			if clave != self.sesion_actual:
+				self.abrir_sesion(clave, mover_foco=False)
+			wx.CallAfter(self.accion_ajustes_sesion)
+		else:
+			avisos.anunciar(_("No se ha enviado. Tu mensaje sigue en el cuadro de respuesta."), interrumpir=True)
+		return False
+
+	def _plan_comprobado(self, proveedor: str) -> None:
+		agente = self.gestor.proveedor(proveedor)
+		plan = getattr(agente, "plan", "")
+		if getattr(agente, "plan_incluye_fable", lambda: False)():
+			avisos.anunciar(_("Tu plan de Claude incluye Fable: ya puedes enviar el mensaje."), interrumpir=True)
+		elif plan:
+			avisos.anunciar(_("Tu plan de Claude no incluye Fable: cambia de modelo en Opciones de la sesión "
+				"(Control+Mayúsculas+O)."), interrumpir=True)
+		else:
+			avisos.anunciar(_("Claude Code no ha dicho qué plan tienes: no se enviarán mensajes con Fable. Cambia de modelo "
+				"en Opciones de la sesión (Control+Mayúsculas+O)."), interrumpir=True)
+
 	def accion_detener(self) -> None:
 		if self.sesion_actual and not self.gestor.ocupada(self.sesion_actual):
 			from app.ui.dialogos import dialogo_agentes
@@ -530,9 +613,15 @@ class MixinConversacion:
 			# Parada mientras la otra sesión trabaja: Control+punto detiene la conversación entre sesiones.
 			if dialogo_agentes.detener_si_participa(self, self.sesion_actual):
 				return
+			if self.gestor.cancelar_retenido(self.sesion_actual, "detener"):
+				# El mensaje que esperaba a que se reiniciara el límite de uso ya no se volverá a enviar.
+				avisos.anunciar(_("Cancelado: Ctrl+IA ya no volverá a enviar tu mensaje cuando se reinicie el límite de uso."),
+					interrumpir=True)
+				return
 		if not self.sesion_actual or not self.gestor.ocupada(self.sesion_actual):
 			avisos.anunciar(_("El agente no está trabajando."), interrumpir=True)
 			return
+		retenido = self.gestor.retenido(self.sesion_actual) is not None
 		self._callar_frases(self.sesion_actual)
 		pendientes = self.gestor.detener(self.sesion_actual)
 		if pendientes:
@@ -541,6 +630,8 @@ class MixinConversacion:
 			avisos.anunciar(_("Deteniendo. {n} mensajes en cola vuelven al cuadro de respuesta.").format(n=len(pendientes)), interrumpir=True)
 		else:
 			avisos.anunciar(_("Deteniendo..."), interrumpir=True)
+		if retenido:
+			avisos.anunciar(_("Ya no se volverá a enviar tu mensaje cuando se reinicie el límite de uso."))
 
 	def accion_responder(self) -> None:
 		pendientes = self.gestor.solicitudes(self.sesion_actual) if self.sesion_actual else []
@@ -830,6 +921,12 @@ class MixinConversacion:
 		pendientes = self.gestor.solicitudes(self.sesion_actual)
 		if pendientes:
 			partes.append(_("Te espera una respuesta: pulsa Control+Mayúsculas+A."))
+		retenido = self.gestor.retenido(self.sesion_actual)
+		if retenido is not None:
+			from app.services.gestor import hora_reinicio
+
+			partes.append(_("Tu último mensaje se volverá a enviar cuando se reinicie el límite de uso, a las {hora}. "
+				"Control+punto lo cancela.").format(hora=hora_reinicio(retenido.reinicio)))
 		from app.services.extraccion import resumen_tareas
 
 		progreso = resumen_tareas(self._tareas_de(self.sesion_actual))
@@ -1114,11 +1211,15 @@ class MixinConversacion:
 			self._al_actividad(clave, fila, datos)
 		elif tipo is TipoEvento.HERRAMIENTA:
 			self._soltar_frases(clave, fila)
-			turno["herramienta"] = evento.texto
+			from app.ui.textos_guardados import traducir
+
+			# El texto de la herramienta puede venir en español porque se guarda así (ver textos_guardados).
+			visible = traducir(evento.texto)
+			turno["herramienta"] = visible
 			if clave == self.sesion_actual:
-				self.poner_estado(evento.texto, 0)
+				self.poner_estado(visible, 0)
 			if self._debe_anunciar(clave) and self.opcion("anuncios.herramientas", False):
-				avisos.anunciar(self._prefijo(clave, fila) + evento.texto[:300])
+				avisos.anunciar(self._prefijo(clave, fila) + visible[:300])
 		elif tipo is TipoEvento.HERRAMIENTA_FIN:
 			self._texto_reciente.pop(clave, None)
 			if datos.get("herramienta") in ("TaskCreate", "TaskUpdate", "TodoWrite"):
@@ -1139,6 +1240,8 @@ class MixinConversacion:
 				self._avisar_peticion(clave, fila, agente, solicitud)
 		elif tipo is TipoEvento.AVISO and datos.get("solicitud") is not None:
 			self._avisar_peticion(clave, fila, agente, datos["solicitud"])
+		elif tipo is TipoEvento.AVISO and datos.get("sugerencia"):
+			self._poner_sugerencia(clave, str(datos["sugerencia"]))
 		elif tipo is TipoEvento.AVISO and datos.get("devolver_texto"):
 			self._texto_no_entregado(clave, fila, str(datos["devolver_texto"]), evento.texto, int(datos.get("id_anadido") or 0))
 		elif tipo is TipoEvento.AVISO and datos.get("sin_confirmar"):
@@ -1151,11 +1254,23 @@ class MixinConversacion:
 		elif tipo is TipoEvento.AVISO and datos.get("herramienta_ctrlia"):
 			self._herramienta_ctrlia(clave, fila, agente, evento)
 		elif tipo is TipoEvento.AVISO and datos.get("uso_extra"):
-			# El agente gasta uso adicional DE PAGO: siempre se dice, como aviso importante.
+			# El agente gasta créditos de uso (DE PAGO, por encima del plan), o se ha detenido por eso: siempre se dice,
+			# como aviso importante.
 			avisos.sonar("limite")
-			avisos.notificar(self._prefijo(clave, fila) + evento.texto, _("Uso adicional de pago"), padre=self)
-			avisos.notificacion_sistema(_("{a}: uso adicional de pago").format(a=agente), evento.texto[:200], al_pulsar=self._llevar_a(clave))
+			avisos.notificar(self._prefijo(clave, fila) + evento.texto, _("Créditos de uso"), padre=self)
+			titulo = (_("{a}: detenido por los créditos de uso") if datos.get("creditos_detenido")
+				else _("{a}: créditos de uso")).format(a=agente)
+			avisos.notificacion_sistema(titulo, evento.texto[:200], al_pulsar=self._llevar_a(clave))
+		elif tipo is TipoEvento.AVISO and datos.get("mensaje_retenido"):
+			# Un límite de uso ha cortado el turno y Ctrl+IA lo seguirá solo: se dice siempre.
+			avisos.sonar("limite")
+			avisos.notificar(self._prefijo(clave, fila) + evento.texto, _("Límite de uso"), padre=self)
 		elif tipo is TipoEvento.AVISO:
+			if datos.get("mensaje_reenviado"):
+				# El límite se ha reiniciado y el gestor ha vuelto a enviar el mensaje: se ve en la lista y cuenta el turno.
+				self._refrescar_fila_mensaje(clave, int(datos["mensaje_reenviado"]))
+				self._turnos.setdefault(clave, {}).update({"inicio": time.time(), "herramienta": "", "escribiendo": False})
+				avisos.sonar("enviado")
 			if datos.get("compactado"):
 				avisos.sonar("compactado")
 			if datos.get("servicio"):
@@ -1472,7 +1587,9 @@ class MixinConversacion:
 		correcto = bool(datos.get("correcto"))
 		if datos.get("interrumpido"):
 			avisos.anunciar(self._prefijo(clave, fila) + _("{a} se ha detenido.").format(a=agente))
-		elif not correcto and clave == self.sesion_actual and fila is not None and fila.propia:
+		elif (not correcto and clave == self.sesion_actual and fila is not None and fila.propia
+				and self.gestor.retenido(clave) is None):
+			# Si espera al reinicio del límite de uso, ya se ha dicho que Ctrl+IA lo volverá a enviar.
 			avisos.anunciar(_("Tu mensaje sigue en la conversación. Para repetirlo, elige «Volver a enviar» en su menú "
 				"contextual de la lista de mensajes."))
 		elif correcto:
@@ -1492,5 +1609,44 @@ class MixinConversacion:
 			self.actualizar_barra_estado()
 		if clave in self.__dict__.get("_terminar_al_acabar", ()):
 			# El agente la dio por terminada durante el turno: después de su última actividad.
-			wx.CallLater(1500, self._terminar_por_agente, clave)
-		wx.CallLater(400, self.refrescar_sesiones)
+			self.mas_tarde(1500, self._terminar_por_agente, clave)
+		self.mas_tarde(400, self.refrescar_sesiones)
+
+	# ------------------------------------------------------------------
+	# Mensaje sugerido por el agente (Claude ``prompt_suggestion``)
+	# ------------------------------------------------------------------
+
+	def _poner_sugerencia(self, clave: str, texto: str) -> None:
+		"""Pone en el cuadro de respuesta, seleccionado entero, el siguiente mensaje que sugiere el agente.
+
+		Solo en la sesión abierta y con el cuadro vacío, sin adjuntos ni texto devuelto que esperar: nunca sustituye
+		lo que hayas escrito. Escribir lo sustituye y Control+Intro lo envía.
+		"""
+		texto = normalizar_saltos(texto).strip()
+		if (not texto or clave != self.sesion_actual or self.respuesta.GetValue().strip() or self._adjuntos
+				or self._devueltos.get(clave)):
+			return
+		self.__dict__["_sugerencia"] = (clave, texto)
+		# Sin evento de texto: no es un dictado que leer.
+		self.respuesta.ChangeValue(texto)
+		self._valor_respuesta = texto
+		self.respuesta.SetSelection(-1, -1)
+		avisos.anunciar(_("Mensaje sugerido en el cuadro de respuesta."))
+
+	def seleccionar_sugerencia(self) -> bool:
+		"""Al ir al cuadro de respuesta con un mensaje sugerido sin tocar: se selecciona entero. ``True`` si lo había."""
+		sugerencia = self.__dict__.get("_sugerencia")
+		if not sugerencia or self.respuesta.GetValue() != sugerencia[1] or sugerencia[0] != self.sesion_actual:
+			return False
+		self.respuesta.SetSelection(-1, -1)
+		return True
+
+	def _quitar_sugerencia_ajena(self) -> None:
+		"""Al cambiar de sesión, el mensaje sugerido para otra (sin tocar) sale del cuadro: no es para esta."""
+		sugerencia = self.__dict__.get("_sugerencia")
+		if not sugerencia or sugerencia[0] == self.sesion_actual:
+			return
+		del self.__dict__["_sugerencia"]
+		if self.respuesta.GetValue() == sugerencia[1]:
+			self.respuesta.ChangeValue("")
+			self._valor_respuesta = ""

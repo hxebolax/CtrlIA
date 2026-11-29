@@ -1,143 +1,249 @@
+**Español** | [English](README.en.md)
+
 # Ctrl+IA
 
-Ctrl+IA («Control IA») es un programa para Windows que reúne en una sola ventana, accesible con lector de pantalla y teclado, tus conversaciones con los agentes de IA de programación: Claude Code, Codex, Antigravity, Gemini CLI, Ollama y cualquier agente compatible con ACP, en tu equipo o en otro por SSH.
+Ctrl+IA es una interfaz de chat para Windows, accesible con lector de pantalla y teclado, para los agentes de IA de programación que usas en tu equipo: Claude Code, Codex, Antigravity CLI, agentes ACP como Gemini CLI o GitHub Copilot CLI, y Ollama, además de agentes que trabajan en otro equipo por SSH. Reúne todas tus conversaciones en una sola ventana, pensada desde el principio para NVDA, JAWS y Narrador. No es un modelo de IA: abre el programa oficial de cada agente con la cuenta en la que ya iniciaste sesión.
 
-- Versión actual: 1.5.3.
 - Autor: Héctor J. Benítez Corredera.
-- Licencia: GNU GPL versión 3 (ver «Licencia»).
-- Repositorio: <https://github.com/hxebolax/CtrlIA>.
+- Versión actual: 1.8.0.
+- Descarga: <https://github.com/hxebolax/CtrlIA/releases/latest>.
+- Licencia: GNU GPL versión 3.
 
-Este documento tiene dos partes: la primera es para quien quiere usar Ctrl+IA; la segunda, para quien quiere compilarlo, modificarlo o contribuir.
+Este documento tiene dos partes: la primera es para quien usa Ctrl+IA y la segunda para quien quiere compilarlo, traducirlo o contribuir.
 
-## Índice
+## Para quien usa Ctrl+IA
 
-- Para usar Ctrl+IA
-  - Qué es y para quién
-  - Agentes que admite
-  - Qué necesitas
-  - Descargar e instalar
-  - Actualizar
-  - Primeros pasos
-  - Manual y lista de teclas
-  - Privacidad
-  - Ayuda, fallos y sugerencias
-  - Donaciones
-- Para programadores
-  - Requisitos de desarrollo
-  - Preparar el entorno
-  - Ejecutar desde el código
-  - Pruebas y comprobaciones
-  - Traducciones
-  - Compilar y empaquetar
-  - Firma de las versiones
-  - Publicar una versión (solo el autor)
-  - Subir cambios a GitHub
-  - Estructura del proyecto
-  - Normas para contribuir
-- Licencia
+### Qué es Ctrl+IA
 
-# Para usar Ctrl+IA
+Un agente de IA de programación, además de conversar, lee los archivos de tu proyecto, los modifica y ejecuta órdenes. Cada empresa ofrece el suyo con su propio programa, y no todos se manejan bien con un lector de pantalla. Ctrl+IA los reúne en una interfaz única: una lista de sesiones, una lista de mensajes y un cuadro de respuesta, sin botoneras, con todo en menús y atajos de teclado.
 
-## Qué es y para quién
+Lo que hagas se cobra como si usaras el agente directamente, normalmente dentro de tu suscripción. Ctrl+IA es gratuito y nunca usa por su cuenta claves de API de pago.
 
-Un agente de IA de programación, además de conversar, lee los archivos de tu proyecto, los modifica y ejecuta órdenes. Cada empresa ofrece el suyo con su propio programa, y no todos son cómodos con un lector de pantalla. Ctrl+IA los reúne en una interfaz única, en español, pensada desde el principio para NVDA, JAWS y Narrador:
-
-- Una lista de sesiones y una lista de mensajes que se leen bien, con columnas configurables.
-- Avisos por voz, braille, sonidos y barra de estado cuando el agente responde, termina o te necesita.
-- Diálogos de permisos y preguntas claros, en los que Intro siempre elige la opción inofensiva.
-- Todo se maneja con el teclado, con atajos en los menús y ayuda de cada control con Ctrl+H.
-- Un catálogo de skills (carpetas con un SKILL.md con instrucciones para un trabajo concreto) que eliges en cada sesión, con cualquier agente. Trae 14 de ejemplo para programar aplicaciones wxPython accesibles.
-
-Está pensado para personas ciegas o con baja visión que programan, y para cualquiera que prefiera trabajar con varios agentes desde una sola ventana.
-
-Ctrl+IA no es un modelo de IA ni un servicio de pago: abre el programa oficial de cada agente con la cuenta en la que ya iniciaste sesión. Lo que hagas se cobra como si usaras el agente directamente, normalmente dentro de tu suscripción. Ctrl+IA no cobra nada y nunca usa por su cuenta claves de API de pago.
-
-## Agentes que admite
-
-| Agente | Empresa | Cuenta que necesitas |
+| Agente | Empresa | Qué necesitas |
 | --- | --- | --- |
 | Claude Code | Anthropic | Tu suscripción de Claude |
 | Codex | OpenAI | Tu cuenta de ChatGPT |
-| Antigravity (CLI `agy`, Antigravity IDE y su app de escritorio) | Google | Tu suscripción de Google |
-| Gemini CLI | Google | Licencia de empresa o clave de API de pago (con suscripción personal, usa Antigravity) |
-| Ollama (modelos en tu equipo, solo chat) | Ollama | Ninguna, gratis |
-| Otros agentes ACP: OpenCode, Goose, GitHub Copilot CLI, Qwen Code, Kilo Code, Cline y los que añadas | Varias | La de cada agente |
+| Antigravity CLI (también abre Antigravity IDE y su app) | Google | Tu suscripción de Google |
+| Gemini CLI | Google | Licencia de empresa o clave de API de pago |
+| Otros agentes ACP: GitHub Copilot CLI, OpenCode, Goose, Qwen Code, Kilo Code, Cline y los que añadas | Varias | La cuenta de cada agente |
+| Ollama (modelos en tu equipo, solo chat) | Ollama | Ninguna; gratis |
 
-Los agentes pueden trabajar en tu equipo o en un Mac o un Linux al que entras por SSH. El manual detalla qué puede hacer cada uno.
+Los otros agentes ACP vienen ocultos y se muestran en Preferencias, Agentes. Claude Code, Codex y otros agentes pueden trabajar también en un Mac o un Linux al que entras por SSH.
 
-## Qué necesitas
+### Qué puedes hacer
+
+#### Conversar con los agentes
+
+- Crear una sesión con Ctrl+N: eliges el agente, la carpeta del proyecto, el modelo, el esfuerzo y el modo de permisos (qué puede hacer sin preguntarte).
+- Trabajar, si quieres, en una copia aislada del repositorio con una rama de git nueva, sin tocar tu copia habitual.
+- Escribir en el cuadro de respuesta, donde Intro empieza una línea nueva y Ctrl+Intro envía. Lo que envías mientras el agente trabaja espera en cola; Ctrl+Mayús+Intro lo interrumpe y le pasa tu mensaje al momento, y Ctrl+Alt+Intro añade un matiz al turno en marcha sin detenerlo (Claude Code y Codex).
+- Adjuntar archivos e imágenes con Ctrl+Mayús+F, arrastrándolos desde el Explorador o pegándolos con Ctrl+V.
+- Seguir aquí, con «Continuar aquí» (Ctrl+Mayús+N), una conversación empezada en la terminal o en la app del agente, y bifurcar o reintentar desde cualquier mensaje sin tocar la original.
+- Hacer una pregunta rápida que no se añade a la sesión («Preguntar aparte», Ctrl+Alt+S), compactar la conversación, elegir comandos de barra (Ctrl+/) y guardar plantillas de mensajes.
+
+#### Leer y escuchar las respuestas
+
+- Oír cada respuesta al llegar, por tu lector de pantalla o, sin él, con la voz de Windows, sin las marcas de formato. Opcionalmente, por frases mientras el agente la escribe.
+- Abrir un mensaje con Intro en un visor con formato (encabezados, listas y tablas reales para tu lector) o como texto para leerlo línea a línea, y leer la conversación entera como una página con un encabezado por mensaje (Ctrl+Alt+L).
+- Cambiar la vista de los mensajes con F11 (solo las respuestas, solo lo tuyo, las acciones o los errores), saltar entre respuestas con F12, marcar mensajes favoritos y citar un fragmento en tu respuesta con Ctrl+R.
+- Reunir en las listas de la sesión (Ctrl+Mayús+I) los bloques de código, los enlaces, los archivos cambiados, las órdenes ejecutadas, las tareas del agente, los subagentes, los errores, los commits y los cambios sin confirmar en git.
+- Buscar dentro de una sesión (Ctrl+F) o en todas a la vez (Ctrl+Mayús+S).
+
+#### Responder a permisos, preguntas y planes
+
+- Cuando el agente necesita un permiso, te hace una pregunta o te propone un plan, suena un aviso, la sesión pasa a «Te necesita» y, si estás en otro programa, recibes una notificación de Windows. Ctrl+Mayús+A abre la petición con todo su detalle.
+- Intro elige siempre la opción inofensiva (denegar, no responder o seguir planificando): un Intro de más nunca autoriza nada. Ctrl+IA nunca responde por ti.
+- Las preguntas que el agente escribe al final de su respuesta se contestan en el mismo diálogo, con sus opciones para elegir con las flechas.
+- Permisos de la sesión (Ctrl+Mayús+M) muestra lo que el agente puede hacer sin preguntarte y te deja quitarlo.
+
+#### Organizar tus sesiones
+
+- Elegir las columnas de la lista y su orden, y oír cada columna por separado con Ctrl+1 a Ctrl+0.
+- Filtrar con vistas («Te necesitan», «Trabajando», «Con respuestas sin leer», por agente, por equipo...), ordenar y buscar por texto.
+- Marcar favoritas, ocultar, dar por terminadas y reunir sesiones en grupos (Ctrl+G), y ver lo que ocupa cada una en el informe de sesiones (Ctrl+I).
+- Ver, solo para leer, las conversaciones que ya tienes en la terminal y las apps de Claude Code, Codex, Antigravity y Ollama. Ctrl+IA guarda además una copia de las de Claude Code, para que no las pierdas cuando este las borra.
+
+#### Archivos, git y GitHub
+
+- Devolver los archivos de la carpeta a como estaban antes de cualquiera de tus mensajes (Ctrl+Alt+Z) y rehacerlo después. Ctrl+IA guarda esas fotos en un repositorio aparte que nunca toca el tuyo.
+- Clonar un repositorio de GitHub y empezar una sesión en él.
+- Seguir la PR que abre el agente: Ctrl+IA te avisa cuando sus comprobaciones automáticas fallan o pasan, te lee el fallo y prepara el mensaje para que el agente lo arregle.
+
+#### Varios agentes a la vez
+
+- Enviar una respuesta a otra sesión, de cualquier agente, con Ctrl+Alt+R: por ejemplo, para que Codex revise lo que ha hecho Claude.
+- Dejar que dos sesiones conversen solas unos turnos (Ctrl+Alt+Mayús+R), con plantillas como constructor y revisor, segunda opinión, debate o plan y ejecución, y aprobar cada relevo a mano si quieres. Las peticiones de permiso siguen llegando a ti.
+
+#### Skills, herramientas y configuración de los agentes
+
+- Mantener un catálogo de skills (carpetas con un SKILL.md con instrucciones para un trabajo concreto) en el gestor de skills (Ctrl+Alt+G) y elegir en cada sesión cuáles usa, con cualquier agente. Trae 14 de ejemplo para programar aplicaciones wxPython accesibles.
+- Instalar, iniciar sesión y actualizar cada agente desde Herramientas, «Agentes instalados...».
+- Cambiar la configuración de cada agente (Ctrl+Mayús+W) en una lista accesible, con la explicación de cada opción y sin riesgo de estropear su archivo.
+- Ver y editar los archivos de instrucciones, generales y de cada proyecto, y la memoria que lee cada agente (Ctrl+Mayús+K), y crear memorias y subagentes.
+- Consultar las herramientas que tiene cargadas el agente (Ctrl+Alt+H), reconectar o desactivar sus servidores MCP (Ctrl+Alt+M) y seguir en vivo sus subagentes y órdenes en segundo plano (Ctrl+Alt+A).
+
+#### Agentes en otro equipo por SSH
+
+- Manejar desde Windows, con tu lector, los agentes y los proyectos de un Mac o un Linux. Claude Code y Codex funcionan de forma estable; Gemini CLI, Antigravity CLI, los agentes ACP personalizados y Ollama por túnel, de forma experimental.
+- Ctrl+IA entra solo con tu clave SSH, nunca con contraseñas, y comprueba el equipo línea a línea con la solución de cada problema.
+
+#### Uso, límites y avisos
+
+- Ver en la barra de estado el contexto usado, y en «Uso y límites» (Ctrl+Mayús+U) los tokens y el coste equivalente.
+- Consultar a la vez los límites de uso de tus cuentas y cuándo se reinician (Ctrl+Mayús+Y), sin gastar cuota, con un aviso cuando pasas del 90 %.
+- Recibir cada aviso por voz, en la línea braille, en la barra de estado y en el historial de avisos (Ctrl+Mayús+H), con sonidos que puedes cambiar por los tuyos.
+
+#### Exportar, importar y copias de seguridad
+
+- Exportar una sesión como Markdown, página web o texto (Ctrl+E), o muchas a la vez, cada una en su archivo o en un .zip para llevarlas a otro equipo e importarlas allí.
+- Importar conversaciones de BasiliskLLM (.bskc) y de VoLlama (.json) para leerlas y continuarlas con el agente que quieras.
+- Hacer copias de seguridad, cifradas si quieres y programadas cada día o cada semana, del historial, la memoria y los ajustes de tus agentes y de tus datos de Ctrl+IA, y restaurarlas en otro equipo.
+
+#### Personalizar Ctrl+IA
+
+- Ajustar en Preferencias (Ctrl+,) qué se lee, los avisos, los sonidos, la distribución de la ventana, el tema de colores y mucho más.
+- Cambiar la tecla de cualquier acción de los menús en Herramientas, «Atajos de teclado...», y encontrar cualquier acción por su nombre con Ctrl+Mayús+F10.
+- Pulsar Ctrl+H sobre cualquier control para saber qué hace.
+
+### Novedades recientes
+
+La versión 1.8.0 añade:
+
+- **Ctrl+IA en inglés:** la interfaz y toda la documentación. El idioma se elige en Preferencias, General, «Idioma de la interfaz».
+- **Protección contra los créditos de uso de Fable en Claude Code:** Fable solo se ofrece con los planes que lo incluyen. Si un turno con Fable empieza a cobrarse en créditos de uso, Ctrl+IA lo detiene y te avisa, y antes del siguiente mensaje te pregunta si quieres usar créditos de uso, cambiar de modelo o cancelar.
+- **«Aprobar sin empezar todavía»** en los planes de Claude Code: das el plan por bueno sin que el agente empiece a cambiar nada.
+- **Seguir cuando se reinicia el límite de uso:** si un límite de uso corta el turno, Ctrl+IA vuelve a enviar tu mensaje cuando se reinicia. Ctrl+. lo cancela, y se desactiva en Preferencias, Agentes.
+- **Mensajes sugeridos por Claude:** si lo activas en Preferencias, Agentes, el siguiente mensaje que sugiere Claude aparece en el cuadro de respuesta vacío, listo para enviarlo o cambiarlo.
+- **El agente sabe qué no tiene disponible aquí,** como el uso del ordenador o el navegador de su app de escritorio, y no te pide que actives algo que no existe en Ctrl+IA.
+- **Mayús+Intro** escribe un salto de línea normal, sin caracteres extraños en el mensaje.
+- **El visor con formato vuelve a texto** si deja de responder, en vez de quedarse en blanco.
+- **Sonido al llegar al principio o al final de una lista.**
+- **Importar conversaciones de VoLlama.**
+- **Adjuntos de texto en cualquier codificación con Ollama,** como UTF-16 o Windows-1252.
+- **Reinicios guardados de Codex** en los límites de uso de tus cuentas.
+- **«Acerca de Ctrl+IA»** dice qué compilación es: commit, rama y fecha.
+
+Y desde la 1.7.1, Ctrl+IA te avisa si está dentro de OneDrive u otra carpeta que se sincroniza con la nube, y se cierra en orden cuando apagas o reinicias Windows.
+
+La lista completa de cambios está en [docs/changelog.md](docs/changelog.md).
+
+### Requisitos
 
 - Windows 10 u 11 de 64 bits.
-- Un lector de pantalla si lo usas (pensado para NVDA y JAWS); sin él, Ctrl+IA habla con su propia voz.
-- Al menos un agente instalado y con sesión iniciada en tu cuenta. Ctrl+IA te ayuda a instalarlos desde Herramientas, «Agentes instalados».
-- Conexión a Internet (salvo con Ollama).
-- Para algunas funciones: Git para Windows (deshacer cambios de archivos y copias aisladas), `gh`, la herramienta de GitHub, con `gh auth login` hecho una vez (clonar repositorios y estado de las PR), Node.js (instalar Codex, Gemini CLI y los adaptadores ACP) y el cliente OpenSSH que ya trae Windows (agentes en otro equipo).
+- Un lector de pantalla si lo usas (NVDA, JAWS o Narrador). Sin él, Ctrl+IA habla con la voz de Windows, y puedes silenciarla si ves la pantalla.
+- Al menos un agente instalado y con sesión iniciada. Ctrl+IA te ayuda a instalarlos desde Herramientas, «Agentes instalados...».
+- Conexión a Internet, salvo con Ollama.
+- Para algunas funciones:
+  - Git para Windows: deshacer los cambios de archivos y la copia aislada.
+  - `gh`, la herramienta de GitHub, con `gh auth login` hecho una vez: clonar repositorios y seguir las PR.
+  - Node.js: instalar Codex, Gemini CLI y otros agentes ACP.
+  - El cliente OpenSSH que ya trae Windows: agentes en otro equipo.
 
-## Descargar e instalar
+### Descargar e instalar
 
-1. Ve a la página de versiones: <https://github.com/hxebolax/CtrlIA/releases>.
-2. En la última versión, descarga el archivo `CtrlIA_v<versión>.zip` (por ejemplo, `CtrlIA_v1.5.1.zip`).
-3. Extrae el ZIP en la carpeta que quieras (por ejemplo, en tus Documentos o en un pendrive). Se crea una carpeta `CtrlIA`.
+1. Entra en la página de la última versión: <https://github.com/hxebolax/CtrlIA/releases/latest>.
+2. Descarga el archivo `CtrlIA_v<versión>.zip`, por ejemplo `CtrlIA_v1.8.0.zip`.
+3. Extrae el ZIP completo en una carpeta que no se sincronice con la nube, por ejemplo `C:\CtrlIA`. Se crea una carpeta `CtrlIA`.
 4. Abre `CtrlIA.exe`. Si Windows SmartScreen avisa, elige «Más información» y «Ejecutar de todas formas».
 
-Ctrl+IA es portable: no se instala ni toca el registro de Windows. Todo lo que guarda (configuración, sesiones, registros) está en la carpeta `data`, junto al programa. Para llevártelo a otro equipo, copia la carpeta entera; para desinstalarlo, bórrala (copia antes `data` si quieres conservar tus sesiones).
+Ctrl+IA es portable: no se instala ni toca el registro de Windows. Todo lo que guarda (configuración, sesiones y registros) está en la carpeta `data`, junto al programa.
 
-## Actualizar
+- Para llevártelo a otro equipo, copia la carpeta entera, con `data`.
+- Para desinstalarlo, borra la carpeta. Copia antes `data` si quieres conservar tus sesiones.
+- No lo pongas en OneDrive, Dropbox, Google Drive ni otra carpeta sincronizada: esos programas bloquean los archivos mientras los suben y pueden dejar las actualizaciones a medias. En muchos equipos, Documentos y el Escritorio están dentro de OneDrive.
 
-Ctrl+IA busca versiones nuevas por su cuenta una vez al día, en el servidor del autor y en GitHub. También puedes buscarlas cuando quieras con Ayuda, «Buscar actualizaciones...». Si hay una, te muestra sus novedades y la instala con «Actualizar ahora»:
+### Primeros pasos
 
-- Antes de instalar, comprueba que el paquete está firmado por el autor y que no se ha dañado por el camino.
+1. **Comprueba los agentes:** Herramientas, «Agentes instalados...». Si falta uno, «Instalar» (Alt+I); si no tiene sesión iniciada, «Iniciar sesión» (Alt+S).
+2. **Crea una sesión:** pulsa Ctrl+N, elige el agente y la carpeta de tu proyecto y pulsa «Crear la sesión».
+3. **Escribe y envía:** en el cuadro de respuesta (Alt+3), Intro empieza una línea nueva y Ctrl+Intro envía.
+4. **Lee la respuesta:** Ctrl+IA la lee al llegar. Alt+2 va a la lista de mensajes, e Intro abre el mensaje en el visor.
+5. **Responde a un permiso:** cuando suena el aviso, pulsa Ctrl+Mayús+A, lee el detalle y elige.
+
+Alt+1, Alt+2 y Alt+3 llevan a la lista de sesiones, a la de mensajes y al cuadro de respuesta. Si no sabes qué hace un control, pulsa Ctrl+H sobre él.
+
+### Actualizaciones automáticas firmadas
+
+Ctrl+IA busca versiones nuevas una vez al día en su servidor y en GitHub, y también cuando quieras con Ayuda, «Buscar actualizaciones...». Si hay una, te muestra sus novedades y la instala con «Actualizar ahora»:
+
+- Antes de instalar, comprueba que el paquete está firmado digitalmente y que el archivo llegó intacto. Si no, no lo instala.
 - Sustituye los archivos del programa, nunca tus datos.
-- Cuando la descarga termina, te pregunta una sola vez si quieres reiniciar ahora para aplicarla; con «Más tarde» la descarga se guarda para cuando quieras.
-- Si GitHub tiene una versión más nueva que el servidor, o el servidor no responde, la toma de GitHub.
-- Si la versión nueva no arrancara, vuelve sola a la anterior.
+- Al terminar la descarga, te pregunta una sola vez si quieres reiniciar para aplicarla. Con «Más tarde», lo descargado se guarda para cuando quieras.
+- Si la versión nueva no arranca, vuelve sola a la anterior.
 
-La búsqueda automática se desactiva en Preferencias, General. Si prefieres actualizar a mano, descarga el ZIP nuevo de la página de versiones y extráelo encima de la carpeta del programa.
+La búsqueda automática se desactiva en Preferencias, General. Para actualizar a mano, descarga el ZIP nuevo y extráelo encima de la carpeta del programa.
 
-## Primeros pasos
+### Idiomas
 
-1. Comprueba los agentes: Herramientas, «Agentes instalados...». Si falta uno, «Instalar» (Alt+I); si no tiene sesión, «Iniciar sesión» (Alt+S).
-2. Crea una sesión con Ctrl+N: elige el agente y la carpeta de tu proyecto, y pulsa «Crear la sesión».
-3. Escribe en el cuadro de respuesta (Alt+3). Intro empieza una línea nueva y Ctrl+Intro envía.
-4. Ctrl+IA lee la respuesta al llegar. Alt+2 va a la lista de mensajes; Intro abre el mensaje en el visor.
-5. Cuando el agente te pide permiso, suena un aviso y te lo dice: pulsa Ctrl+Mayús+A, lee el detalle y elige.
+Ctrl+IA está en español y en inglés. El idioma se elige en Preferencias, General, «Idioma de la interfaz»:
 
-Si no sabes qué hace un control, pulsa Ctrl+H sobre él.
+- «Automático» (de fábrica): el idioma de Windows, si Ctrl+IA lo tiene; si no, el español.
+- «Español» o «Inglés».
 
-## Manual y lista de teclas
+El cambio se aplica al reiniciar Ctrl+IA. El manual (F1), la lista de teclas y las novedades se abren en el idioma elegido.
 
-- Manual completo: dentro del programa con F1, o en [docs/manual.md](docs/manual.md).
-- Lista de teclas, ventana por ventana: dentro del programa con Ctrl+F1, o en [docs/teclas.md](docs/teclas.md).
-- Novedades de cada versión: en Ayuda, o en [docs/changelog.md](docs/changelog.md).
+### Privacidad
 
-## Privacidad
+- Ctrl+IA no tiene servidores para tus datos. Tus mensajes los envía cada agente a su empresa, igual que desde su propio programa. Con Ollama no salen de tu equipo, y por SSH viajan cifrados.
+- No guarda contraseñas, claves ni credenciales: cada agente usa su propia cuenta y gestiona su inicio de sesión, y SSH usa tu clave.
+- Nunca usa claves de API de pago por su cuenta: si Claude Code fuera a usar una, Ctrl+IA detiene el mensaje y te avisa.
+- Solo se conecta por su cuenta para buscar actualizaciones, y eso se puede desactivar.
+- Al escribir sus registros, quita las claves y los datos sensibles que reconoce.
 
-Ctrl+IA no tiene servidores para tus datos: tus mensajes los envía cada agente a su empresa, igual que desde su propio programa (con Ollama no salen de tu equipo). Ctrl+IA solo se conecta para buscar actualizaciones (se puede desactivar), no guarda contraseñas ni credenciales y quita de sus registros las claves y datos sensibles que reconoce.
+### Documentación
 
-## Ayuda, fallos y sugerencias
+- **Manual:** dentro del programa con F1, o en [docs/manual.md](docs/manual.md) (en inglés, [docs/en/manual.md](docs/en/manual.md)).
+- **Lista de teclas, ventana por ventana:** con Ctrl+F1, o en [docs/teclas.md](docs/teclas.md) (en inglés, [docs/en/teclas.md](docs/en/teclas.md)).
+- **Novedades de cada versión:** en Ayuda, «Novedades de la versión», o en [docs/changelog.md](docs/changelog.md) (en inglés, [docs/en/changelog.md](docs/en/changelog.md)).
 
-- Antes de nada, mira el manual (F1): explica cada función y los problemas más habituales.
-- Para informar de un fallo o proponer una mejora, abre una incidencia en <https://github.com/hxebolax/CtrlIA/issues>. Cuenta qué hiciste, qué esperabas y qué pasó, con la versión de Ctrl+IA (Ayuda, «Acerca de Ctrl+IA» la copia), la de Windows, el agente y tu lector de pantalla.
-- Los registros están en la carpeta `data\logs`, junto al programa. Revísalos antes de adjuntarlos: aunque Ctrl+IA quita lo sensible que reconoce, pueden contener nombres de carpetas o de archivos.
+Cada documento se navega por encabezados con el lector de pantalla.
 
-## Donaciones
+### Ayuda e informes de fallos
 
-Ctrl+IA es gratuito. Si te resulta útil y quieres apoyar su desarrollo, puedes invitar al autor a un café en PayPal: <https://www.paypal.com/paypalme/hjbcdonaciones>. También desde el programa, en Ayuda, «Invítame a un café si te gusta mi trabajo».
+- Mira antes el manual (F1): explica cada función y los problemas más habituales en «Solución de problemas».
+- Para informar de un fallo, usa Ayuda, «Informar de un fallo...». Ctrl+IA prepara un informe con la versión del programa, de Windows y de tus agentes y tu lector de pantalla, sin tus cuentas, rutas ni mensajes. Léelo y pulsa «Abrir una incidencia en GitHub»: no se publica nada hasta que lo envías tú.
+- También puedes abrir una incidencia directamente en <https://github.com/hxebolax/CtrlIA/issues>, para fallos y para sugerencias. Cuenta qué hiciste, qué esperabas y qué pasó.
+- Si te piden más datos, Herramientas, «Crear un paquete de diagnóstico...» prepara un ZIP con los registros, sin tus mensajes, sesiones, configuración ni claves.
 
-# Para programadores
+### Apoyar el proyecto
 
-## Requisitos de desarrollo
+Ctrl+IA es gratuito. Si te resulta útil y quieres apoyar su desarrollo, puedes hacer una donación en PayPal: <https://www.paypal.com/paypalme/hjbcdonaciones>, o desde el programa, en Ayuda, «Invítame a un café si te gusta mi trabajo».
 
-| Requisito | Detalle |
+## Para desarrolladores
+
+### Tecnologías
+
+- **Python 3.15** de 64 bits (`pyproject.toml` pide `>=3.15`).
+- **wxPython 4.3** para la interfaz.
+- **cx_Freeze** para compilar el ejecutable, con los runtimes de Visual C++ incluidos.
+- Dependencias del programa ([requirements.txt](requirements.txt)): wxPython, accessible_output2 (voz por el lector de pantalla), markdown, requests, cryptography (firma de las actualizaciones), tomlkit y pyzipper.
+- Dependencias de desarrollo ([requirements-dev.txt](requirements-dev.txt)): cx_Freeze, pytest, pytest-cov, ruff y comtypes.
+- Traducciones con gettext, con herramientas propias que solo usan la biblioteca estándar.
+
+Necesitas Windows 10 u 11 de 64 bits y Git para Windows. Para probar a fondo, un lector de pantalla (NVDA o JAWS) y al menos un agente instalado; las pruebas automáticas no necesitan ninguno.
+
+### Estructura del proyecto
+
+| Ruta | Contenido |
 | --- | --- |
-| Sistema | Windows 10 u 11 de 64 bits |
-| Python | 3.15 de 64 bits (el proyecto usa 3.15.0; `pyproject.toml` pide `>=3.15`). Se instala con `py install 3.15` o desde python.org |
-| Git | Git para Windows, para clonar y para las funciones de deshacer y copias aisladas |
-| Opcional | `gh` (publicar y probar a mano las funciones de GitHub), Node.js (instalar agentes), NVDA o JAWS (probar la accesibilidad) y al menos un agente para conversaciones reales |
+| `main.py` | Punto de entrada y orden de arranque |
+| `app/core/` | Núcleo sin interfaz: rutas portables, versión, registro, configuración, base de datos SQLite, tareas en segundo plano, red y traducciones |
+| `app/services/agentes/` | Un adaptador por agente (Claude Code, Codex, Antigravity, ACP, Ollama y SSH) sobre un contrato común |
+| `app/services/` | Gestor de sesiones, historial de otros programas, configuración de los agentes, skills, exportar e importar, copias de seguridad y actualizador |
+| `app/ui/` | Ventana principal, diálogos, avisos y capa de accesibilidad |
+| `app/puente_mcp.py` | Puente MCP que da a los agentes las herramientas de Ctrl+IA |
+| `data/` | Recursos que viajan con el programa: sonidos, icono, traducciones y skills de ejemplo |
+| `docs/` | Manual, teclas y novedades en español; `docs/en/`, en inglés; y la arquitectura |
+| `tests/` | Pruebas con pytest e imitaciones de los agentes en `tests/fakes/` |
+| `tools/` | Comprobaciones de calidad, traducciones, empaquetado y generadores de sonidos e icono |
+| `setup_cx.py` | Compilación con cx_Freeze |
+| `entorno.bat` | Administración del entorno: crear, instalar, ejecutar, probar y compilar |
 
-Dependencias del programa (`requirements.txt`): wxPython, accessible_output2, markdown, requests, cryptography, tomlkit y pyzipper. De desarrollo (`requirements-dev.txt`): cx_Freeze, pytest, pytest-cov, ruff y comtypes.
+La arquitectura completa, con lo que hace cada módulo, las decisiones de diseño y las invariantes que no se deben romper, está en [docs/arquitectura.md](docs/arquitectura.md). Léela antes de cambiar nada.
 
-## Preparar el entorno
+### Preparar el entorno
+
+Instala Python 3.15 de 64 bits (por ejemplo, con `py install 3.15` o desde python.org) y Git para Windows. Después:
 
 ```bat
 git clone https://github.com/hxebolax/CtrlIA.git
@@ -145,9 +251,9 @@ cd CtrlIA
 entorno.bat crear
 ```
 
-`entorno.bat crear` crea el entorno virtual `.venv` con `py -3.15` e instala `requirements.txt` y `requirements-dev.txt`. Todas las órdenes de este documento se ejecutan desde la raíz del proyecto.
+`entorno.bat crear` crea el entorno virtual `.venv` con `py -3.15` e instala `requirements.txt` y `requirements-dev.txt`. Si el entorno ya existe, `entorno.bat instalar` solo instala las dependencias.
 
-`entorno.bat` sin argumentos abre un menú numerado; con un argumento ejecuta esa orden y devuelve un código de salida (0 si todo va bien):
+`entorno.bat` sin argumentos abre un menú numerado y accesible. Con un argumento ejecuta esa orden y termina con código 0 si todo va bien. Todas las órdenes se ejecutan desde la raíz del proyecto:
 
 | Orden | Qué hace |
 | --- | --- |
@@ -157,205 +263,143 @@ entorno.bat crear
 | `entorno.bat ejecutar` | Ejecuta Ctrl+IA desde el código, sin consola |
 | `entorno.bat depurar` | Ejecuta con consola, `-X dev` y registro detallado |
 | `entorno.bat pruebas` | Pasa las pruebas |
-| `entorno.bat compilar` | Compila con cx_Freeze y empaqueta en ZIP |
-| `entorno.bat compilar-debug` | Compila con consola, sin empaquetar (no se distribuye) |
+| `entorno.bat compilar` | Comprueba y compila las traducciones, compila con cx_Freeze y empaqueta |
+| `entorno.bat compilar-debug` | Compila con consola para ver errores (no se distribuye) |
 | `entorno.bat empaquetar` | Solo empaqueta una compilación ya hecha |
 | `entorno.bat comprobar` | Comprueba que la versión compilada arranca |
 | `entorno.bat limpiar` | Borra `build`, `dist` y las cachés (no toca `.venv` ni `data`) |
 | `entorno.bat datos` | Abre la carpeta `data` |
 | `entorno.bat registros` | Abre la carpeta `data\logs` |
 | `entorno.bat diagnostico` | Versiones de Python, wxPython y cx_Freeze, y si NVDA o JAWS están en marcha |
-| `entorno.bat congelar` | Guarda las versiones exactas instaladas en `requirements-lock.txt` (archivo local, no se versiona) |
-| `entorno.bat publicar` | Publica una versión (solo el autor; ver más abajo) |
-| `entorno.bat subir-github` | Sube los cambios a GitHub (ver más abajo) |
+| `entorno.bat congelar` | Guarda las versiones exactas instaladas en `requirements-lock.txt` (archivo local) |
 
-## Ejecutar desde el código
+### Ejecutar desde el código
 
 ```bat
 entorno.bat ejecutar
 entorno.bat depurar
 ```
 
-O directamente con `.venv\Scripts\python.exe main.py`. `main.py --comprobar-arranque` arranca sin ventana y sale con código 0.
+También directamente con `.venv\Scripts\python.exe main.py`. Con `--comprobar-arranque`, el programa arranca sin ventana y sale con código 0.
 
-Desde el código, los datos se guardan en la carpeta `data` del proyecto, que `.gitignore` excluye salvo los recursos del programa. Para trabajar con otra carpeta de datos, define la variable de entorno `APP_DATA_DIR`.
+Desde el código, los datos se guardan en la carpeta `data` del proyecto, que no se versiona salvo los recursos del programa. Dos variables de entorno ayudan a probar:
 
-## Pruebas y comprobaciones
+- `APP_DATA_DIR`: usa otra carpeta de datos.
+- `APP_IDIOMA`: fuerza un idioma de la interfaz sin tocar la configuración, por ejemplo `set APP_IDIOMA=en`.
 
-Antes de dar un cambio por terminado, todo esto debe pasar:
+### Pruebas
 
 ```bat
 entorno.bat pruebas
+```
+
+Equivale a `.venv\Scripts\python.exe -m pytest tests -q`.
+
+- Las pruebas nunca muestran ventanas, nunca hablan, nunca tocan la carpeta `data` real y no salen a Internet.
+- Los agentes se sustituyen por imitaciones de `tests/fakes/`, así que no hace falta tener ninguno instalado.
+- Por defecto no se ejecutan las marcadas `red` (necesitan Internet) ni `interfaz` (muestran ventanas o envían teclas). Se ejecutan con `-m red` o `-m interfaz`, y las lentas se excluyen con `-m "not lento"`.
+- Cobertura: `.venv\Scripts\python.exe -m pytest --cov`.
+- Las pocas pruebas que dependen de recursos que solo tiene quien publica las versiones se saltan solas.
+
+### Comprobaciones de calidad
+
+Antes de dar un cambio por terminado, todo esto debe pasar sin errores:
+
+```bat
+entorno.bat pruebas
+.venv\Scripts\ruff.exe check app main.py tools tests
 .venv\Scripts\python.exe tools\auditoria_rapida.py
 .venv\Scripts\python.exe tools\comprobar_teclas.py
 .venv\Scripts\python.exe tools\notas_version.py
-.venv\Scripts\ruff.exe check app main.py tools tests
 ```
 
-| Herramienta | Qué comprueba |
-| --- | --- |
-| `entorno.bat pruebas` | Las pruebas de `tests/` con pytest (`.venv\Scripts\python.exe -m pytest tests -q`) |
-| `tools\auditoria_rapida.py` | Antipatrones en el código: errores silenciados, peticiones sin tiempo límite, `shell=True`, rutas fuera de la carpeta portable, controles poco accesibles, hilos que tocan la interfaz, secretos. Las exclusiones justificadas van en `.auditoria-ignorar` o con `# auditoria: ignorar REGLA - motivo` |
-| `tools\comprobar_teclas.py` | Que los atajos del código y los de `docs/teclas.md` coinciden, sin duplicados en una misma ventana |
-| `tools\notas_version.py` | Que la versión de `app/core/version.py` tiene sus notas en `docs/changelog.md` |
-| `ruff check` | Errores reales, excepciones silenciadas y llamadas de registro mal formadas (configuración en `pyproject.toml`) |
+- **`ruff check`:** errores reales, excepciones silenciadas y llamadas de registro mal formadas. La configuración está en [pyproject.toml](pyproject.toml).
+- **`tools\auditoria_rapida.py`:** antipatrones en el código, como errores silenciados, peticiones sin tiempo límite, `shell=True`, rutas fuera de la carpeta portable, controles poco accesibles, hilos que tocan la interfaz o secretos. Las exclusiones justificadas van en `.auditoria-ignorar` o en un comentario `# auditoria: ignorar REGLA - motivo`.
+- **`tools\comprobar_teclas.py`:** que los atajos del código y los de `docs/teclas.md` coinciden, sin duplicados en una misma ventana.
+- **`tools\notas_version.py`:** que la versión actual tiene sus notas en `docs/changelog.md`.
 
-Sobre las pruebas:
-
-- Nunca muestran ventanas, nunca hablan y nunca tocan el `data/` real ni salen a Internet: el equipo de desarrollo usa un lector de pantalla.
-- Los agentes se sustituyen por imitaciones de `tests/fakes/`, así que no hace falta ninguno instalado.
-- Por defecto no se ejecutan las marcadas `red` (necesitan Internet) ni `interfaz` (muestran ventanas o envían teclas): `.venv\Scripts\python.exe -m pytest -m red` o `-m interfaz`. Las lentas se excluyen con `-m "not lento"`.
-- Cobertura: `.venv\Scripts\python.exe -m pytest --cov`.
-- Unas pocas pruebas necesitan la clave privada de firma del autor y se saltan solas sin ella.
-
-## Traducciones
-
-El idioma del código es el español; los demás idiomas se traducen con gettext (dominio `ctrlia`, catálogos en `data/locales`). Las herramientas solo usan la biblioteca estándar:
-
-```bat
-rem 1. Extraer las cadenas del código a data\locales\ctrlia.pot
-.venv\Scripts\python.exe tools\extraer_cadenas.py
-rem 2. Crear un idioma nuevo (data\locales\en\LC_MESSAGES\ctrlia.po)...
-.venv\Scripts\python.exe tools\actualizar_po.py --nuevo en
-rem    ...o fusionar el .pot con los .po que ya existen
-.venv\Scripts\python.exe tools\actualizar_po.py
-rem 3. Traducir el .po con cualquier editor (por ejemplo, Poedit) y compilarlo a .mo
-.venv\Scripts\python.exe tools\compilar_traducciones.py
-```
-
-`extraer_cadenas.py` da error si a `_()` se le pasa algo que no es un literal (f-strings, `.format()` dentro). `compilar_traducciones.py` omite lo aproximado o sin traducir y no compila una traducción que pierda marcadores como `{nombre}`.
-
-## Compilar y empaquetar
+### Compilar y empaquetar
 
 ```bat
 entorno.bat compilar
 entorno.bat comprobar
 ```
 
-`entorno.bat compilar` ejecuta `setup_cx.py build` y después `tools\empaquetar.py`. Genera:
+`entorno.bat compilar` hace tres pasos y se detiene en el primero que falle:
 
-| Ruta | Contenido |
-| --- | --- |
-| `build\CtrlIA\` | El programa compilado y listo para usar: `CtrlIA.exe` (sin consola), `ctrlia-mcp.exe` (puente MCP de las herramientas de Ctrl+IA para los agentes), las bibliotecas, los runtimes de Visual C++ y una carpeta `data` limpia (sonidos, icono, traducciones, skills de ejemplo y la documentación copiada de `docs/`) |
-| `build\CtrlIA_v<versión>.zip` | La carpeta anterior comprimida, todo dentro de `CtrlIA\` |
-| `build\version.json` | El manifiesto de la versión: versión, nombre del ZIP, SHA-256, tamaño, fecha y firma |
+1. **Traducciones** (`tools\antes_de_compilar.py`): comprueba que todos los textos del código se pueden extraer y que cada catálogo `.po` los tiene traducidos, y compila los `.po` a `.mo`.
+2. **Compilación** (`setup_cx.py build`): genera `build\CtrlIA\` con `CtrlIA.exe` (sin consola), `ctrlia-mcp.exe` (el puente MCP), las bibliotecas, los runtimes de Visual C++ y una carpeta `data` limpia con los sonidos, el icono, las traducciones, las skills de ejemplo y la documentación en cada idioma.
+3. **Empaquetado** (`tools\empaquetar.py`): comprueba con `tools\verificar_build.py` que la compilación está completa y sin datos personales, la comprime en `build\CtrlIA_v<versión>.zip` y escribe el manifiesto firmado `build\version.json` que usa el actualizador.
 
 Detalles:
 
-- La versión sale de `APP_VERSION` en `app/core/version.py`, la única fuente de verdad; `pyproject.toml` debe coincidir (lo comprueba una prueba).
-- `setup_cx.py` copia de `data/` solo su lista blanca (`DATA_DISTRIBUIBLE`) y se detiene si alguien añade una carpeta personal.
-- Antes de comprimir, `tools\verificar_build.py` comprueba que la compilación está completa y limpia (sin configuración, registros, bases de datos, claves ni cachés). También se puede ejecutar a mano: `.venv\Scripts\python.exe tools\verificar_build.py build\CtrlIA CtrlIA.exe`.
-- `entorno.bat comprobar` arranca `build\CtrlIA\CtrlIA.exe --comprobar-arranque` con una carpeta de datos aparte (`build\comprobacion_data`), para no ensuciar la distribución.
-- `entorno.bat compilar-debug` compila con consola para ver errores; esa compilación no se distribuye.
+- La versión sale de `APP_VERSION` en `app/core/version.py`; la de `pyproject.toml` debe coincidir, y lo comprueba una prueba.
+- `setup_cx.py` copia de `data/` solo su lista blanca de carpetas y se detiene si alguien añade una carpeta personal.
+- La firma del manifiesto solo la puede hacer quien publica las versiones oficiales. En cualquier otro equipo, el empaquetado se detiene en ese paso, pero `build\CtrlIA\` queda completa y se puede usar o comprimir tal cual. Esa compilación seguirá ofreciendo las actualizaciones oficiales; si no lo quieres, desactiva la búsqueda automática en Preferencias, General.
+- `entorno.bat comprobar` arranca `build\CtrlIA\CtrlIA.exe --comprobar-arranque` con una carpeta de datos aparte, para no ensuciar la distribución.
 
-## Firma de las versiones
+### Traducir Ctrl+IA a otro idioma
 
-El actualizador solo instala una versión si `version.json` lleva una firma Ed25519 válida con alguna de las claves públicas incrustadas en `CLAVES_PUBLICAS_ED25519` de `app/services/actualizador.py`. La firma cubre el manifiesto entero (versión, SHA-256, tamaño, novedades y dirección), así que quien entrara en el servidor no podría cambiar el ZIP sin la clave privada.
+El idioma del código es el español, y los demás idiomas se traducen con gettext (dominio `ctrlia`, catálogos en `data/locales/<idioma>/LC_MESSAGES/`). Las herramientas solo necesitan la biblioteca estándar:
 
-La clave privada del autor no está en el repositorio ni lo estará nunca: vive en `tools\claves\`, carpeta que `.gitignore` excluye. Por eso, en un clon nuevo:
+1. Extrae los textos del código a `data\locales\ctrlia.pot`:
 
-- `entorno.bat compilar` genera `build\CtrlIA\` igualmente, pero `tools\empaquetar.py` se detiene al firmar porque falta `tools\claves\firma_ed25519.key`, y no crea el ZIP ni `version.json`.
-- La clave pública del autor que lleva el código no te sirve para firmar: solo él puede publicar versiones que acepten las copias instaladas.
+   ```bat
+   .venv\Scripts\python.exe tools\extraer_cadenas.py
+   ```
 
-Tienes dos caminos:
+2. Crea el catálogo del idioma nuevo, por ejemplo el francés (`data\locales\fr\LC_MESSAGES\ctrlia.po`), o pon al día los que ya existen:
 
-1. **Solo para uso propio, sin firma.** Usa la carpeta `build\CtrlIA\` tal cual (o comprímela tú). Funciona igual; lo único que no tendrá es tu propio canal de actualizaciones. Ojo: su actualizador seguirá ofreciendo las versiones oficiales del autor, que sí están firmadas con la clave que lleva el código, y al aceptar una sustituiría tu compilación. Desactiva la búsqueda automática en Preferencias, General, si no quieres que te lo ofrezca.
-2. **Tu propia versión distribuible, con tu firma.**
-   1. Genera tu par de claves una sola vez: `.venv\Scripts\python.exe tools\firmar_version.py generar`. Guarda la privada en `tools\claves\firma_ed25519.key` (con un `.gitignore` propio que la excluye) e imprime la pública. Si defines antes la variable de entorno `FIRMA_CONTRASENA`, la privada se guarda cifrada con esa contraseña, y hará falta la misma variable al firmar.
-   2. Sustituye la clave pública en `CLAVES_PUBLICAS_ED25519` de `app/services/actualizador.py` por la tuya.
-   3. Cambia también las direcciones de donde se buscan las actualizaciones (`URL_BASE` de tu servidor y `URL_GITHUB` de tu repositorio, en el mismo archivo, y la prueba que las comprueba, `tests/test_publicacion.py`); si no, tu copia buscaría las versiones del autor y rechazaría su firma.
-   4. Compila con `entorno.bat compilar`: el manifiesto sale firmado. Para comprobarlo: `.venv\Scripts\python.exe tools\firmar_version.py verificar build\version.json`.
-   5. Haz copia de la clave privada fuera del equipo: si la pierdes, las copias instaladas no aceptarán tus versiones nuevas.
+   ```bat
+   .venv\Scripts\python.exe tools\actualizar_po.py --nuevo fr
+   .venv\Scripts\python.exe tools\actualizar_po.py
+   ```
 
-Nunca subas la clave privada a ningún repositorio ni servidor.
+3. Traduce el `.po` con Poedit o con cualquier editor de catálogos.
+4. Compílalo a `.mo`:
 
-## Publicar una versión (solo el autor)
+   ```bat
+   .venv\Scripts\python.exe tools\compilar_traducciones.py
+   ```
 
-`publicar.bat` (o `entorno.bat publicar`) publica `APP_VERSION` de una vez, deteniéndose en el primer error:
+5. Pruébalo sin tocar la configuración:
 
-1. Comprobaciones previas: versión igual en `app/core/version.py` y `pyproject.toml`, notas en `docs/changelog.md`, repositorio en la rama `main` con el remoto `origin` y sin archivos prohibidos, `gh` con sesión iniciada, etiqueta `v<versión>` aún sin publicar y clave privada de firma presente.
-2. Pruebas.
-3. Compilación y empaquetado (`entorno.bat compilar`).
-4. Verificación de la firma de `build\version.json` con la clave pública del programa, y del tamaño y el SHA-256 del ZIP.
-5. Copia al servidor de actualizaciones del autor: primero el ZIP y al final `version.json`.
-6. Subida del código a GitHub y etiqueta `v<versión>`.
-7. Release en GitHub con las notas del registro de cambios, el ZIP y el mismo `version.json` firmado.
-8. Resumen con las direcciones de lo publicado.
+   ```bat
+   set APP_IDIOMA=fr
+   entorno.bat ejecutar
+   ```
 
-Opciones:
+6. Traduce la documentación en `docs/<idioma>/`: `manual.md`, `teclas.md` y `changelog.md`, como en `docs/en/`.
 
-| Orden | Qué hace |
-| --- | --- |
-| `publicar.bat` | Con doble clic: publica de verdad, pregunta antes de empezar y espera una tecla al final |
-| `publicar.bat --ensayo` | Dice todo lo que haría sin copiar, subir ni crear nada |
-| `publicar.bat --sin-pruebas` | No pasa las pruebas |
-| `publicar.bat --sin-compilar` | Usa el ZIP y `version.json` que ya hay en `build` |
-| `publicar.bat --reemplazar` | Vuelve a subir los archivos de una versión ya publicada |
-| `publicar.bat --help` | Todas las opciones |
+Qué conviene saber:
 
-Solo funciona en el equipo del autor (necesita su clave privada, su carpeta del servidor y permisos en el repositorio). Si mantienes tu propia versión, adapta el destino y el repositorio con `--destino` y `--repositorio`.
+- `extraer_cadenas.py` da error si a `_()` se le pasa algo que no es un texto literal, como una f-string o un `.format()` dentro. Un comentario `# Traductores: ...` justo encima de la llamada llega a quien traduce.
+- Al actualizar, las traducciones existentes se conservan. Un texto que cambia poco se propone como aproximado («fuzzy») y no se usa hasta revisarlo.
+- `compilar_traducciones.py` omite lo aproximado o sin traducir (se verá en español), no compila una traducción que pierda marcadores como `{nombre}` y avisa si cambia el número de letras de acceso `&`.
+- `entorno.bat compilar` se detiene si un catálogo no tiene traducidos todos los textos del código.
+- Para que el idioma se pueda elegir en Preferencias, añádelo a la opción «Idioma de la interfaz» (`general.idioma`, en `app/ui/dialogo_preferencias.py`). Para que su documentación viaje en la compilación, añade su código a `IDIOMAS_DOCUMENTACION` en `setup_cx.py`.
 
-Para publicar una versión nueva: cambia `APP_VERSION` en `app/core/version.py` y `version` en `pyproject.toml`, añade su apartado a `docs/changelog.md`, pasa todas las comprobaciones y ejecuta `publicar.bat --ensayo` y luego `publicar.bat`.
+### Reglas para contribuir
 
-## Subir cambios a GitHub
+Las contribuciones son bienvenidas. Si el cambio es grande, abre antes una incidencia para comentarlo, y envíalo como *pull request* desde tu copia (*fork*) del repositorio.
 
-`subir_github.bat` (o `entorno.bat subir-github`) sube los cambios del código al remoto `origin`, rama `main`:
-
-| Orden | Qué hace |
-| --- | --- |
-| `subir_github.bat` | Con doble clic: commit con un mensaje automático con la fecha y el número de archivos, y espera una tecla al final |
-| `subir_github.bat "Arreglo del menú Ver"` | Commit con ese mensaje |
-| `subir_github.bat --ensayo` | Dice lo que haría sin cambiar nada |
-
-Antes de añadir nada comprueba que no se cuela nada prohibido aunque `.gitignore` fallase (claves, material de consulta, configuración de agentes de IA, datos personales, compilaciones, el entorno virtual y archivos de más de 50 MB); si encuentra algo, se para y lo dice. Los colaboradores externos no suben a `main`: trabajan en su copia (*fork*) y envían una *pull request*.
-
-## Estructura del proyecto
-
-| Ruta | Contenido |
-| --- | --- |
-| `main.py` | Punto de entrada y orden de arranque |
-| `app/core/` | Núcleo sin interfaz: rutas portables, versión, registro, configuración, base de datos SQLite, tareas en segundo plano, red, traducciones, diagnóstico |
-| `app/services/agentes/` | Un adaptador por agente (Claude Code, Codex, Antigravity, ACP, Ollama, SSH) sobre un contrato común |
-| `app/services/config_agentes/` | Lectura y edición de la configuración de cada agente |
-| `app/services/historial/` | Lectura, solo lectura, de las sesiones de otros programas |
-| `app/services/` | Gestor de sesiones, almacén, catálogo de skills, puntos de restauración, PR, exportar e importar, actualizador... |
-| `app/ui/` | Ventana principal, diálogos, avisos y capa de accesibilidad |
-| `app/puente_mcp.py` | Puente MCP por stdio (`ctrlia-mcp.exe`) |
-| `data/` | Recursos del programa que viajan en la distribución (sonidos, icono, traducciones, skills de ejemplo); lo demás lo genera el programa y no se versiona |
-| `docs/` | Manual, teclas y registro de cambios para quien usa el programa, y la arquitectura para programadores |
-| `tests/` | Pruebas con pytest e imitaciones de los agentes (`tests/fakes/`) |
-| `tools/` | Comprobaciones, empaquetado, firma, traducciones, generadores de sonidos e icono, publicación |
-| `setup_cx.py` | Compilación con cx_Freeze |
-| `entorno.bat`, `publicar.bat`, `subir_github.bat` | Administración del proyecto |
-
-La arquitectura completa (qué hace cada módulo, las decisiones de diseño y las invariantes que no se deben romper) está en [docs/arquitectura.md](docs/arquitectura.md). Léela antes de cambiar nada.
-
-## Normas para contribuir
-
-Las contribuciones son bienvenidas. Abre antes una incidencia para comentar el cambio si es grande, y envíalo como *pull request*. Normas:
-
-- **Todo en español de España:** interfaz, mensajes, registros, comentarios, documentación y mensajes de commit. La persona que mantiene el proyecto trabaja con NVDA.
-- **Accesibilidad, siempre comprobada con lector de pantalla:**
+- **Idioma:** el código, los comentarios, los registros y los mensajes de commit van en español de España. Los textos de la interfaz se escriben en español y se marcan con `_()` para traducirlos.
+- **Accesibilidad, comprobada siempre con un lector de pantalla:**
   - La etiqueta de cada control se crea justo antes del control.
-  - Un mismo acelerador `&` no se repite en una ventana o un menú.
+  - Una misma letra de acceso `&` no se repite en una ventana ni en un menú.
   - Cada control tiene su ayuda de Ctrl+H.
   - Nada de `wx.MessageBox` ni cuadros nativos: se usan los diálogos de `app.ui.accesibilidad.dialogos`.
-  - Las acciones van en menús y atajos, no en botoneras.
-  - Nada existe solo como voz: cada aviso pasa por `app/ui/avisos.py`.
-- **Pruebas sin ventanas:** nunca `Show()`, un `MainLoop()` real ni `SetFocus` visibles; hay una sola `wx.App` (fixture `app_wx` del conftest) y la voz está silenciada. Cada fallo corregido lleva su prueba.
-- **Documentación en el mismo cambio:** cualquier cambio de interfaz se documenta en `docs/manual.md` (solo para quien usa el programa, sin programación), en `docs/teclas.md` y en `docs/changelog.md`.
-- **Comprobaciones antes de enviar:** `entorno.bat pruebas`, `tools\auditoria_rapida.py`, `tools\comprobar_teclas.py`, `tools\notas_version.py` y `ruff check`, todo sin errores.
-- **Respeta las invariantes** de [docs/arquitectura.md](docs/arquitectura.md): nunca responder permisos solo, nunca escribir en las sesiones de otros programas, nunca usar claves de API, nunca distribuir datos personales.
-- Formato del código: tabuladores, líneas de hasta 140 caracteres (configuración de ruff en `pyproject.toml`).
+  - Las acciones van en menús y atajos de teclado, no en botoneras.
+  - Nada existe solo como voz: cada aviso pasa por `app/ui/avisos.py`, que lo lleva también al historial, la barra de estado y el braille.
+  - Toda lista tiene menú contextual.
+- **Pruebas sin ventanas:** nunca `Show()`, un `MainLoop()` real ni `SetFocus` visibles. Hay una sola `wx.App` para toda la sesión (la fixture `app_wx` del conftest) y la voz está silenciada. Cada fallo corregido lleva su prueba.
+- **Documentación en el mismo cambio:** cualquier cambio de la interfaz se documenta en `docs/manual.md` (solo para quien usa el programa, sin programación), en `docs/teclas.md` y en `docs/changelog.md`, y en sus versiones de `docs/en/`.
+- **Comprobaciones:** todas las de «Comprobaciones de calidad», sin errores.
+- **Invariantes:** respeta las de [docs/arquitectura.md](docs/arquitectura.md); entre ellas, nunca responder permisos por la persona, nunca escribir en las sesiones de otros programas, nunca usar claves de API y nunca distribuir datos personales.
+- **Formato del código:** tabuladores y líneas de hasta 140 caracteres.
 
-# Licencia
+## Licencia
 
-Copyright (C) 2026 Héctor J. Benítez Corredera.
+Ctrl+IA es software libre: puedes redistribuirlo y modificarlo según los términos de la Licencia Pública General de GNU (GNU GPL), versión 3, publicada por la Free Software Foundation. Se distribuye con la esperanza de que sea útil, pero sin ninguna garantía. El texto completo de la licencia está en el archivo [LICENSE](LICENSE).
 
-Ctrl+IA es software libre: puedes redistribuirlo y modificarlo según los términos de la Licencia Pública General de GNU (GNU GPL), versión 3, publicada por la Free Software Foundation.
-
-Ctrl+IA se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA, ni siquiera la garantía implícita de COMERCIABILIDAD o de IDONEIDAD PARA UN FIN DETERMINADO. Consulta la GNU GPL para más detalles.
-
-El texto completo de la licencia, en inglés (la única versión oficial), está en el archivo [LICENSE](LICENSE) y en <https://www.gnu.org/licenses/gpl-3.0.html>.
-
-Los agentes de IA con los que trabaja Ctrl+IA (Claude Code, Codex, Antigravity, Gemini CLI, Ollama y los agentes ACP) son programas de sus respectivas empresas, con sus propias licencias y condiciones de uso; Ctrl+IA no los incluye ni está afiliado a ellas.
+Los agentes de IA con los que trabaja Ctrl+IA son programas de sus respectivas empresas, con sus propias licencias y condiciones de uso. Ctrl+IA no los incluye ni está afiliado a ellas.

@@ -45,9 +45,9 @@ NOMBRE_COMPLEMENTO = "ctrlia-skills"
 #: Lo que se recorta del contenido de cada SKILL.md cuando hay que mandarlo entero.
 MAX_CONTENIDO = 12000
 #: Marca del texto de presentación (para reconocerlo y no repetirlo).
-CABECERA_PRESENTACION = "[Ctrl+IA] Skills elegidas para esta sesión"
+CABECERA_PRESENTACION = N_("[Ctrl+IA] Skills elegidas para esta sesión")
 #: Lo que se le dice al agente cuando se quitan todas las skills de la sesión.
-AVISO_SIN_SKILLS = "[Ctrl+IA] Ya no hay skills elegidas para esta sesión: deja de usar las de antes."
+AVISO_SIN_SKILLS = N_("[Ctrl+IA] Ya no hay skills elegidas para esta sesión: deja de usar las de antes.")
 
 # Nombres de la 1.5.0 y anteriores, cuando las skills se llamaban «agentes» (ver ``app.core.migraciones``).
 _SEPARADOR = r"[\\/]+"
@@ -131,7 +131,7 @@ def preparar_complemento(clave_sesion: str, skills: Sequence[dict[str, Any]]) ->
 	(carpeta / ".claude-plugin").mkdir(parents=True, exist_ok=True)
 	(carpeta / ".claude-plugin" / "plugin.json").write_text(json.dumps({
 		"name": NOMBRE_COMPLEMENTO, "version": "1.0.0",
-		"description": "Skills elegidas en Ctrl+IA para esta sesión.",
+		"description": _("Skills elegidas en Ctrl+IA para esta sesión."),
 	}, ensure_ascii=False), encoding="utf-8")
 	habilidades = carpeta / "skills"
 	habilidades.mkdir()
@@ -234,7 +234,7 @@ def _contenido(ruta: Path) -> str:
 	except OSError:
 		return ""
 	if len(texto) > MAX_CONTENIDO:
-		texto = texto[:MAX_CONTENIDO] + "\n[…recortado…]"
+		texto = texto[:MAX_CONTENIDO] + "\n" + _("[…recortado…]")
 	return texto
 
 
@@ -242,17 +242,21 @@ def presentacion(skills: Sequence[dict[str, Any]], con_contenido: bool = False) 
 	"""Texto que se pone delante del mensaje para los agentes sin soporte nativo. ``""`` sin skills."""
 	if not skills:
 		return ""
-	lineas = [CABECERA_PRESENTACION + ". Son instrucciones especializadas (skills) que te da la persona: "
-		"cuando la tarea encaje con la descripción de una, o te pida usarla, sigue sus instrucciones."]
-	if not con_contenido:
-		lineas[0] += " Antes de usar una, lee su SKILL.md entero (y los archivos de su carpeta que cite)."
+	if con_contenido:
+		lineas = [_("{cabecera}. Son instrucciones especializadas (skills) que te da la persona: cuando la tarea encaje con "
+			"la descripción de una, o te pida usarla, sigue sus instrucciones.").format(cabecera=_(CABECERA_PRESENTACION))]
+	else:
+		lineas = [_("{cabecera}. Son instrucciones especializadas (skills) que te da la persona: cuando la tarea encaje con "
+			"la descripción de una, o te pida usarla, sigue sus instrucciones. Antes de usar una, lee su SKILL.md entero (y "
+			"los archivos de su carpeta que cite).").format(cabecera=_(CABECERA_PRESENTACION))]
 	for skill in skills:
 		nombre = str(skill.get("nombre") or "")
 		descripcion = " ".join(str(skill.get("descripcion") or "").split())
 		archivo = Path(str(skill.get("skill") or Path(str(skill.get("carpeta") or "")) / "SKILL.md"))
 		if con_contenido:
-			lineas.append("\n--- Skill «%s» ---\n%s" % (nombre, _contenido(archivo) or descripcion))
+			lineas.append("\n" + _("--- Skill «{nombre}» ---").format(nombre=nombre) + "\n" + (_contenido(archivo) or descripcion))
 		else:
-			lineas.append("- %s: %s (SKILL.md en %s)" % (nombre, descripcion, archivo))
-	lineas.append("[Fin de las skills. Mi mensaje empieza aquí.]")
+			lineas.append(_("- {nombre}: {descripcion} (SKILL.md en {archivo})").format(
+				nombre=nombre, descripcion=descripcion, archivo=archivo))
+	lineas.append(_("[Fin de las skills. Mi mensaje empieza aquí.]"))
 	return "\n".join(lineas)

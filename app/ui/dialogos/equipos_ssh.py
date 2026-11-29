@@ -37,14 +37,14 @@ from app.ui.comun import _
 
 log = logging.getLogger(__name__)
 
-TITULO = _("Equipos por SSH")
+TITULO = N_("Equipos por SSH")
 
 #: Agentes con campo de ruta propio: (id, etiqueta, ayuda).
 _RUTAS = (
-	("claude", _("&Ruta de Claude Code (opcional):"), _("Déjalo vacío si «claude» funciona en una terminal del otro equipo. Si no, escribe su ruta completa, por ejemplo /Users/ana/.local/bin/claude.")),
-	("codex", _("Ruta de C&odex (opcional):"), _("Déjalo vacío si «codex» funciona en una terminal del otro equipo. Si no, escribe su ruta completa, por ejemplo /opt/homebrew/bin/codex.")),
-	("gemini", _("Ruta de &Gemini CLI (opcional, experimental):"), _("Déjalo vacío si «gemini» funciona en una terminal del otro equipo. Gemini CLI por SSH es experimental.")),
-	("antigravity", _("Ruta de Antigravity CL&I, agy (opcional, experimental):"), _("Déjalo vacío si «agy» funciona en una terminal del otro equipo. Antigravity CLI por SSH es experimental.")),
+	("claude", N_("&Ruta de Claude Code (opcional):"), N_("Déjalo vacío si «claude» funciona en una terminal del otro equipo. Si no, escribe su ruta completa, por ejemplo /Users/ana/.local/bin/claude.")),
+	("codex", N_("Ruta de C&odex (opcional):"), N_("Déjalo vacío si «codex» funciona en una terminal del otro equipo. Si no, escribe su ruta completa, por ejemplo /opt/homebrew/bin/codex.")),
+	("gemini", N_("Ruta de &Gemini CLI (opcional, experimental):"), N_("Déjalo vacío si «gemini» funciona en una terminal del otro equipo. Gemini CLI por SSH es experimental.")),
+	("antigravity", N_("Ruta de Antigravity CL&I, agy (opcional, experimental):"), N_("Déjalo vacío si «agy» funciona en una terminal del otro equipo. Antigravity CLI por SSH es experimental.")),
 )
 
 
@@ -71,8 +71,8 @@ class DialogoEditarEquipo(wx.Dialog):
 		self.sistema.SetSelection(claves.index(equipo.sistema) if equipo and equipo.sistema in claves else 0)
 		self.rutas: dict[str, wx.TextCtrl] = {}
 		for agente, etiqueta, ayuda in _RUTAS:
-			_e, campo = crear_campo(self, etiqueta, wx.TextCtrl, value=equipo.rutas.get(agente, "") if equipo else "",
-				sizer=raiz, ayuda=ayuda)
+			_e, campo = crear_campo(self, _(etiqueta), wx.TextCtrl, value=equipo.rutas.get(agente, "") if equipo else "",
+				sizer=raiz, ayuda=_(ayuda))
 			self.rutas[agente] = campo
 		texto_variables = "\n".join(f"{k}={v}" for k, v in (equipo.variables if equipo else {}).items())
 		_e, self.variables = crear_campo(self, _("&Variables (una por línea, NOMBRE=valor; opcional):"), wx.TextCtrl,
@@ -131,7 +131,7 @@ class DialogoEquiposSSH(wx.Dialog):
 	"""Lista de equipos; el resultado queda en ``self.equipos`` (lista de diccionarios)."""
 
 	def __init__(self, padre: wx.Window | None, equipos: list[dict[str, Any]]) -> None:
-		super().__init__(padre, title=TITULO, style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+		super().__init__(padre, title=_(TITULO), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
 		self.equipos = [remoto.EquipoSSH.desde_dict(e) for e in equipos if isinstance(e, dict)]
 		self.equipos = [e for e in self.equipos if e.id]
 		self._comprobando = False
@@ -280,12 +280,12 @@ class DialogoEquiposSSH(wx.Dialog):
 		try:
 			orden = remoto.orden_terminal(equipo)
 		except remoto.ErrorRemoto as error:
-			mostrar_error(self, str(error), TITULO)
+			mostrar_error(self, str(error), _(TITULO))
 			return
 		if procesos.abrir_en_consola(orden):
 			voz.hablar(_("Consola abierta. Si pregunta por la huella del equipo, escribe yes. Al terminar, escribe exit."))
 		else:
-			mostrar_error(self, _("No se pudo abrir la consola."), TITULO)
+			mostrar_error(self, _("No se pudo abrir la consola."), _(TITULO))
 
 	def comprobar(self) -> None:
 		equipo = self.seleccionado()

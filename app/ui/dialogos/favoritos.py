@@ -29,7 +29,7 @@ from app.ui.comun import _
 log = logging.getLogger(__name__)
 
 #: Columnas de la lista: (cabecera, ancho).
-COLUMNAS = [(_("Mensaje"), 360), (_("Nota"), 200), (_("Sesión"), 200), (_("Quién"), 110), (_("Fecha"), 150)]
+COLUMNAS = [(N_("Mensaje"), 360), (N_("Nota"), 200), (N_("Sesión"), 200), (N_("Quién"), 110), (N_("Fecha"), 150)]
 #: Posición de cada columna en los valores de una fila.
 COLUMNA_NOTA = 1
 COLUMNA_SESION = 2
@@ -62,7 +62,7 @@ class DialogoFavoritos(wx.Dialog):
 		sizer = wx.BoxSizer(wx.VERTICAL)
 		self.etiqueta = wx.StaticText(panel, label=_("&Mensajes favoritos:"))
 		sizer.Add(self.etiqueta, 0, wx.LEFT | wx.RIGHT | wx.TOP, 6)
-		self.lista = ListaAccesible(panel, _("Mensajes favoritos"), COLUMNAS)
+		self.lista = ListaAccesible(panel, _("Mensajes favoritos"), [(_(cabecera), ancho) for cabecera, ancho in COLUMNAS])
 		self.lista.SetHelpText(_(
 			"Los mensajes que has marcado como favoritos en todas las sesiones, de cualquier agente, del marcado más "
 			"recientemente al más antiguo. Intro cierra este cuadro y lleva a ese mensaje en su sesión; Suprimir lo "

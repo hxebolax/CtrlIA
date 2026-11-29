@@ -186,7 +186,21 @@ PAGINAS: tuple[Pagina, ...] = (
 			N_("Arranca Claude Code con su integración «Claude en Chrome»: si tienes Chrome abierto con la extensión "
 				"Claude instalada y con tu sesión iniciada, Claude puede ver tus pestañas, leer páginas y rellenar "
 				"formularios. Te pide permiso antes de cada acción en el navegador, como con las demás herramientas. "
+				"Desactivada, Claude Code arranca sin Chrome aunque su propia configuración diga otra cosa. "
 				"Viene activada. Vale desde el siguiente mensaje.")),
+		Opcion("agentes.sugerencias_claude", N_("Poner en el cuadro de respuesta el siguiente mensaje que sugiera Claude"), BOOL,
+			N_("Al terminar cada respuesta, Claude Code puede sugerir lo que le dirías a continuación. Con esta opción, si "
+				"el cuadro de respuesta de esa sesión está vacío, la sugerencia aparece en él seleccionada entera: escribir la "
+				"sustituye y Control+Intro la envía. Nunca sustituye lo que hayas escrito. Cada sugerencia gasta un poco de "
+				"tu plan de Claude, por eso viene desactivada. Vale desde el siguiente mensaje.")),
+		Opcion("agentes.detener_creditos_claude", N_("Detener Claude cuando empiece a gastar créditos de uso"), BOOL,
+			N_("Cuando pasas lo que incluye tu plan de Claude, lo que sigue puede cobrarse en créditos de uso. Con Fable, "
+				"Ctrl+IA detiene siempre el turno y te pregunta antes de seguir. Con esta opción hace lo mismo con cualquier "
+				"modelo; sin ella, con los demás modelos solo te avisa. Vale desde el siguiente mensaje.")),
+		Opcion("agentes.seguir_al_reiniciar_limite", N_("Volver a enviar el mensaje cuando se reinicie el límite de uso"), BOOL,
+			N_("Si un límite de uso de tu cuenta corta la respuesta, Ctrl+IA guarda ese mensaje y lo vuelve a enviar solo "
+				"cuando el límite se reinicia (si el agente dice a qué hora). Lo cancelan Control+punto, escribir y enviar "
+				"otra cosa en esa sesión, cerrarla o archivarla y salir de Ctrl+IA. Viene activada.")),
 		Opcion("agentes.claude_minutos_abierto", N_("&Mantener Claude Code abierto entre mensajes:"), OPCION,
 			N_("Claude Code sigue en marcha tras responder, esperando tu siguiente mensaje: así no vuelve a arrancar ni a "
 				"conectar sus herramientas MCP cada vez y responde antes. Se cierra solo tras ese tiempo sin mensajes, y "
@@ -836,7 +850,7 @@ class DialogoPreferencias(wx.Dialog):
 				self._valores_secretos.update({c: v or "" for c, v in cambios_secretos.items()})
 		except Exception as error:  # noqa: BLE001 - ErrorConfiguracion, ErrorSecretos, OSError...: se informa al usuario
 			log.exception("No se pudieron guardar las preferencias")
-			mostrar_aviso(self, _("No se pudieron guardar las preferencias: %s") % error, _("Error"))
+			mostrar_aviso(self, _("No se pudieron guardar las preferencias: {error}").format(error=error), _("Error"))
 			return False
 		log.info("Preferencias aplicadas: %d cambios, %d secretos", len(cambios), len(cambios_secretos))
 		if self._anunciar is not None and (cambios or cambios_secretos):

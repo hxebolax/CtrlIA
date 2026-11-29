@@ -21,6 +21,8 @@ reconozca sin mirar:
 - ``servicio``: dos notas que vacilan (el servicio del agente tiene problemas y reintenta).
 - ``tarea_inicio``: dos toques que suben (empieza un subagente o una orden en segundo plano).
 - ``tarea_fin``: dos toques que bajan (termina un subagente o una orden en segundo plano).
+- ``fin_lista``: un golpecito suave y grave, como tocar una pared (llegas al principio o
+  al final de una lista).
 
 Si tienes tus propios sonidos, no hace falta tocar este archivo: ponlos en
 ``data/sounds/propios`` y elige el esquema «Propio» en Preferencias.
@@ -65,6 +67,11 @@ def _escribir(nombre: str, muestras: list[float]) -> None:
 		archivo.writeframes(b"".join(struct.pack("<h", int(max(-1.0, min(1.0, m)) * 32767)) for m in muestras))
 
 
+def sonido_fin_lista() -> list[float]:
+	"""Golpecito muy corto: suena al momento con cada tope y no tapa la lectura de la fila."""
+	return _nota(392, 0.025, 0.2) + _nota(261.63, 0.04, 0.16)
+
+
 def main() -> None:
 	_escribir("enviado", _nota(660, 0.07) + _nota(880, 0.09))
 	_escribir("respuesta", _nota(523.25, 0.12) + _silencio(0.02) + _nota(783.99, 0.2))
@@ -82,6 +89,7 @@ def main() -> None:
 	_escribir("servicio", _nota(466.16, 0.09, 0.25) + _nota(440, 0.09, 0.25) + _nota(466.16, 0.09, 0.25) + _nota(415.3, 0.16, 0.25))
 	_escribir("tarea_inicio", _nota(659.25, 0.045, 0.18) + _silencio(0.02) + _nota(987.77, 0.06, 0.18))
 	_escribir("tarea_fin", _nota(987.77, 0.045, 0.18) + _silencio(0.02) + _nota(659.25, 0.07, 0.18))
+	_escribir("fin_lista", sonido_fin_lista())
 	print(f"Sonidos generados en {CARPETA}")
 
 

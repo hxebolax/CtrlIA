@@ -34,11 +34,11 @@ from app.ui import avisos
 from app.ui.accesibilidad.dialogos import preparar_dialogo
 from app.ui.accesibilidad.lista import ListaAccesible
 from app.ui.accesibilidad.teclado import menu_de_acciones, vincular_menu_contextual
-from app.ui.comun import _
+from app.ui.comun import _, ngettext
 
 log = logging.getLogger(__name__)
 
-COLUMNAS = [(_("Acción"), 360), (_("Tecla"), 170), (_("Menú"), 230)]
+COLUMNAS = [(N_("Acción"), 360), (N_("Tecla"), 170), (N_("Menú"), 230)]
 #: Espera tras la última letra antes de decir cuántas acciones hay (milisegundos).
 ESPERA_RECUENTO_MS = 900
 
@@ -78,7 +78,7 @@ class DialogoBuscarAccion(wx.Dialog):
 		sizer.Add(self.cuadro, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
 		self.etiqueta = wx.StaticText(panel, label=_("&Acciones:"))
 		sizer.Add(self.etiqueta, 0, wx.LEFT | wx.RIGHT | wx.TOP, 6)
-		self.lista = ListaAccesible(panel, _("Acciones"), COLUMNAS)
+		self.lista = ListaAccesible(panel, _("Acciones"), [(_(cabecera), ancho) for cabecera, ancho in COLUMNAS])
 		self.lista.SetHelpText(_(
 			"Las acciones que coinciden con lo buscado, con su tecla y su menú; las usadas hace poco, primero. Intro "
 			"cierra este cuadro y ejecuta la elegida. Escribir una letra vuelve al cuadro de búsqueda con ella; Retroceso "
@@ -125,7 +125,7 @@ class DialogoBuscarAccion(wx.Dialog):
 		total = len(self._mostradas)
 		if not total:
 			return _("Ninguna acción coincide.")
-		return _("Una acción.") if total == 1 else _("{n} acciones.").format(n=total)
+		return ngettext("Una acción.", "{n} acciones.", total).format(n=total)
 
 	def _al_escribir(self, _evento: wx.CommandEvent) -> None:
 		self._rellenar()

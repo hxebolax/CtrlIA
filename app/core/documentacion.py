@@ -60,9 +60,27 @@ def ruta_datos() -> Path:
 	return Path(redireccion).expanduser() if redireccion else ruta_base() / "data"
 
 
-def ruta_documento(nombre: str) -> Path | None:
-	"""Primer ``data/docs/<nombre>`` o ``docs/<nombre>`` que exista; None si no hay ninguno."""
-	for candidata in (ruta_datos() / "docs" / nombre, ruta_base() / "docs" / nombre):
+def idioma_documentos() -> str:
+	"""Carpeta de idioma de los documentos («en»...) o «» para el español, que está en ``docs/`` mismo."""
+	try:
+		from app.core import i18n
+
+		idioma = i18n.idioma_actual().replace("-", "_")
+	except Exception:  # noqa: BLE001 - sin módulo de idioma, los documentos en español
+		return ""
+	base = idioma.split("_")[0].lower()
+	return "" if not base or base == "es" else base
+
+
+def ruta_documento(nombre: str, idioma: str | None = None) -> Path | None:
+	"""El documento en el idioma de la interfaz (``docs/<idioma>/``) o, si no hay, en español; None si no hay ninguno.
+
+	Por orden: ``data/docs/<idioma>/<nombre>``, ``docs/<idioma>/<nombre>``, ``data/docs/<nombre>`` y ``docs/<nombre>``.
+	"""
+	idioma = idioma_documentos() if idioma is None else idioma
+	carpetas = [ruta_datos() / "docs", ruta_base() / "docs"]
+	candidatas = [c / idioma / nombre for c in carpetas] if idioma else []
+	for candidata in [*candidatas, *(c / nombre for c in carpetas)]:
 		if candidata.is_file():
 			return candidata
 	return None

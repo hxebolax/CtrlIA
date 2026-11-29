@@ -102,6 +102,8 @@ _EXTENSIONES_SCRIPT = {".js", ".mjs", ".cjs"}
 _LANZADORES = {".cmd", ".bat", ".ps1"}
 
 #: Nombre en español de cada clase de herramienta de ACP (``kind``).
+#: No se traduce: el nombre y el detalle de :func:`describir_herramienta` se guardan con el mensaje de herramienta
+#: y ``services/extraccion.py`` los reconoce en español («Leer», «Ejecutar orden», «Archivo: ruta (línea 3)»).
 NOMBRES_TIPO_HERRAMIENTA: dict[str, str] = {
 	"read": "Leer",
 	"edit": "Editar",
@@ -115,12 +117,12 @@ NOMBRES_TIPO_HERRAMIENTA: dict[str, str] = {
 	"other": "Herramienta",
 }
 
-#: Etiqueta y clase de cada tipo de opción de permiso de ACP.
+#: Etiqueta y clase de cada tipo de opción de permiso de ACP (la etiqueta se traduce al usarla).
 _OPCIONES_PERMISO: dict[str, tuple[str, ClaseOpcion]] = {
-	"allow_once": ("Permitir una vez", ClaseOpcion.PERMITIR),
-	"allow_always": ("Permitir siempre", ClaseOpcion.PERMITIR_SIEMPRE),
-	"reject_once": ("Denegar", ClaseOpcion.DENEGAR),
-	"reject_always": ("Denegar siempre", ClaseOpcion.DENEGAR_SIEMPRE),
+	"allow_once": (N_("Permitir una vez"), ClaseOpcion.PERMITIR),
+	"allow_always": (N_("Permitir siempre"), ClaseOpcion.PERMITIR_SIEMPRE),
+	"reject_once": (N_("Denegar"), ClaseOpcion.DENEGAR),
+	"reject_always": (N_("Denegar siempre"), ClaseOpcion.DENEGAR_SIEMPRE),
 }
 
 #: Nombres de opción que no aportan nada a la etiqueta en español.
@@ -131,18 +133,19 @@ _NOMBRES_GENERICOS = {
 	"denegar siempre", "rechazar",
 }
 
+# Textos de fin de turno: se traducen con ``_()`` al emitirlos.
 _AVISOS_FIN: dict[str, str] = {
-	"max_tokens": "El agente ha llegado al límite de longitud de la respuesta y la ha cortado.",
-	"max_turn_requests": "El agente ha llegado al máximo de pasos permitidos en un turno y se ha parado.",
-	"refusal": "El agente se ha negado a continuar con esta petición.",
+	"max_tokens": N_("El agente ha llegado al límite de longitud de la respuesta y la ha cortado."),
+	"max_turn_requests": N_("El agente ha llegado al máximo de pasos permitidos en un turno y se ha parado."),
+	"refusal": N_("El agente se ha negado a continuar con esta petición."),
 }
 
 _RESUMEN_FIN: dict[str, str] = {
-	"end_turn": "El agente ha terminado.",
-	"max_tokens": "El agente ha terminado: respuesta cortada por longitud.",
-	"max_turn_requests": "El agente se ha parado: demasiados pasos en un turno.",
-	"refusal": "El agente se ha negado a continuar.",
-	"cancelled": "Turno detenido.",
+	"end_turn": N_("El agente ha terminado."),
+	"max_tokens": N_("El agente ha terminado: respuesta cortada por longitud."),
+	"max_turn_requests": N_("El agente se ha parado: demasiados pasos en un turno."),
+	"refusal": N_("El agente se ha negado a continuar."),
+	"cancelled": N_("Turno detenido."),
 }
 
 
@@ -185,7 +188,7 @@ class _Peticion:
 
 	def esperar(self, tiempo: float | None) -> Any:
 		if not self.evento.wait(tiempo):
-			raise ErrorAcp("El agente no ha respondido a tiempo (%s)." % self.metodo)
+			raise ErrorAcp(_("El agente no ha respondido a tiempo ({metodo}).").format(metodo=self.metodo))
 		if self.error is not None:
 			raise self.error
 		return self.resultado
@@ -213,7 +216,9 @@ def diff_unificado(ruta: str, antes: str | None, despues: str) -> str:
 def _recortar(texto: str, maximo: int = MAX_SALIDA) -> str:
 	if len(texto) <= maximo:
 		return texto
-	return texto[:maximo].rstrip() + "\n[…salida recortada: %d caracteres más]" % (len(texto) - maximo)
+	resto = len(texto) - maximo
+	return texto[:maximo].rstrip() + "\n" + ngettext("[…salida recortada: {n} carácter más]",
+		"[…salida recortada: {n} caracteres más]", resto).format(n=resto)
 
 
 def _texto_de_contenido(contenido: Any) -> str:
@@ -226,7 +231,7 @@ def _texto_de_contenido(contenido: Any) -> str:
 	if tipo == "text":
 		return str(contenido.get("text") or "")
 	if tipo == "resource_link":
-		return "[%s]" % (contenido.get("name") or contenido.get("uri") or "recurso")
+		return "[%s]" % (contenido.get("name") or contenido.get("uri") or _("recurso"))
 	if tipo == "resource":
 		recurso = contenido.get("resource") or {}
 		return str(recurso.get("text") or "") if isinstance(recurso, dict) else ""
@@ -237,7 +242,7 @@ def _mensaje_error_rpc(error: Any) -> tuple[str, int | None]:
 	"""Texto legible y código de un objeto de error JSON-RPC."""
 	if not isinstance(error, dict):
 		return str(error), None
-	mensaje = str(error.get("message") or "error desconocido")
+	mensaje = str(error.get("message") or _("error desconocido"))
 	datos = error.get("data")
 	if isinstance(datos, str) and datos and datos not in mensaje:
 		mensaje = "%s (%s)" % (mensaje, datos)
@@ -378,7 +383,7 @@ def version_por_paquete(orden: Sequence[str]) -> str:
 	if len(orden) < 2 or Path(orden[0]).stem.lower() != "node":
 		return ""
 	carpeta = Path(orden[1]).parent
-	for _ in range(6):
+	for _intento in range(6):
 		datos = _leer_paquete(carpeta)
 		if datos is not None and datos.get("version"):
 			return str(datos["version"])
@@ -479,7 +484,8 @@ class ConversacionAcp(Conversacion):
 		if ocupada:
 			self._emitir(
 				TipoEvento.AVISO,
-				"Mensaje en cola: se enviará cuando el agente termine (%d pendiente%s)." % (en_cola, "" if en_cola == 1 else "s"),
+				ngettext("Mensaje en cola: se enviará cuando el agente termine ({n} pendiente).",
+					"Mensaje en cola: se enviará cuando el agente termine ({n} pendientes).", en_cola).format(n=en_cola),
 				en_cola=en_cola,
 			)
 			return
@@ -540,7 +546,7 @@ class ConversacionAcp(Conversacion):
 		if proceso is not None:
 			for ident, _solicitud in permisos:
 				proceso.escribir_json({"jsonrpc": "2.0", "id": ident, "result": {"outcome": {"outcome": "cancelled"}}})
-		error = ErrorAcp("La conversación se ha cerrado.")
+		error = ErrorAcp(_("La conversación se ha cerrado."))
 		for peticion in pendientes:
 			peticion.resolver(error=error)
 		if proceso is not None:
@@ -677,8 +683,8 @@ class ConversacionAcp(Conversacion):
 		if self._cerrada:
 			return
 		self._emitir(TipoEvento.ERROR, exc.mensaje, codigo=exc.codigo)
-		self._emitir(TipoEvento.FIN_TURNO, "No se ha podido iniciar el agente.", correcto=False, interrumpido=False,
-			resumen="No se ha podido iniciar el agente.")
+		self._emitir(TipoEvento.FIN_TURNO, _("No se ha podido iniciar el agente."), correcto=False, interrumpido=False,
+			resumen=_("No se ha podido iniciar el agente."))
 
 	def _turno(self, texto: str, adjuntos: Sequence[Adjunto]) -> bool:
 		"""Envía un mensaje y espera al final del turno. ``False`` si algo falla."""
@@ -692,7 +698,7 @@ class ConversacionAcp(Conversacion):
 				self._herramientas.clear()
 				self._herramientas_terminadas.clear()
 		if cancelado:
-			self._emitir(TipoEvento.FIN_TURNO, "Turno detenido.", correcto=False, interrumpido=True, resumen="Turno detenido.")
+			self._emitir(TipoEvento.FIN_TURNO, _("Turno detenido."), correcto=False, interrumpido=True, resumen=_("Turno detenido."))
 			return True
 		contenido = self._contenido(texto, adjuntos)
 		prompt = self._enviar_peticion("session/prompt", {"sessionId": sesion, "prompt": contenido}, registrar_prompt=True)
@@ -711,14 +717,15 @@ class ConversacionAcp(Conversacion):
 		if self._cerrada:
 			return True
 		if abandonado:
-			self._emitir(TipoEvento.FIN_TURNO, "Turno detenido.", correcto=False, interrumpido=True, resumen="Turno detenido.",
+			self._emitir(TipoEvento.FIN_TURNO, _("Turno detenido."), correcto=False, interrumpido=True, resumen=_("Turno detenido."),
 				motivo="cancelled")
 			return True
 		if prompt.error is not None:
 			if not prompt.error.muerto:
-				self._emitir(TipoEvento.ERROR, "El agente ha devuelto un error: %s" % prompt.error.mensaje, codigo=prompt.error.codigo)
-			self._emitir(TipoEvento.FIN_TURNO, "El turno ha terminado con un error.", correcto=False,
-				interrumpido=False, resumen="El turno ha terminado con un error.")
+				self._emitir(TipoEvento.ERROR, _("El agente ha devuelto un error: {error}").format(error=prompt.error.mensaje),
+					codigo=prompt.error.codigo)
+			self._emitir(TipoEvento.FIN_TURNO, _("El turno ha terminado con un error."), correcto=False,
+				interrumpido=False, resumen=_("El turno ha terminado con un error."))
 			return False
 		resultado = prompt.resultado if isinstance(prompt.resultado, dict) else {}
 		motivo = str(resultado.get("stopReason") or "end_turn")
@@ -726,8 +733,8 @@ class ConversacionAcp(Conversacion):
 			log.debug("El agente terminó con %s tras pedir que se detuviera", motivo)
 		self._emitir_uso_turno(resultado.get("usage"))
 		if motivo in _AVISOS_FIN:
-			self._emitir(TipoEvento.AVISO, _AVISOS_FIN[motivo], motivo=motivo)
-		resumen = _RESUMEN_FIN.get(motivo, "El agente ha terminado.")
+			self._emitir(TipoEvento.AVISO, _(_AVISOS_FIN[motivo]), motivo=motivo)
+		resumen = _(_RESUMEN_FIN.get(motivo, N_("El agente ha terminado.")))
 		self._emitir(TipoEvento.FIN_TURNO, resumen, correcto=motivo == "end_turn", interrumpido=motivo == "cancelled",
 			resumen=resumen, motivo=motivo)
 		return True
@@ -748,7 +755,8 @@ class ConversacionAcp(Conversacion):
 				log.debug("No se pudo resolver %s", ruta, exc_info=True)
 			tipo_mime = adjunto.tipo_mime or mimetypes.guess_type(ruta.name)[0] or ""
 			if remota and not (admite_imagen and tipo_mime.startswith("image/")):
-				bloques.append({"type": "text", "text": "(Archivo adjunto que no se ha enviado porque está en Windows: %s)" % ruta.name})
+				bloques.append({"type": "text", "text": _("(Archivo adjunto que no se ha enviado porque está en Windows: {nombre})").format(
+					nombre=ruta.name)})
 				continue
 			if admite_imagen and tipo_mime.startswith("image/"):
 				try:
@@ -756,10 +764,12 @@ class ConversacionAcp(Conversacion):
 						datos = base64.b64encode(ruta.read_bytes()).decode("ascii")
 						bloques.append({"type": "image", "mimeType": tipo_mime, "data": datos, "uri": ruta.as_uri()})
 						continue
-					self._emitir(TipoEvento.AVISO, "La imagen %s es demasiado grande; se envía solo su ubicación." % ruta.name)
+					self._emitir(TipoEvento.AVISO, _("La imagen {nombre} es demasiado grande; se envía solo su ubicación.").format(
+						nombre=ruta.name))
 				except OSError:
 					log.debug("No se pudo leer la imagen %s", ruta, exc_info=True)
-					self._emitir(TipoEvento.AVISO, "No se ha podido leer la imagen %s; se envía solo su ubicación." % ruta.name)
+					self._emitir(TipoEvento.AVISO, _("No se ha podido leer la imagen {nombre}; se envía solo su ubicación.").format(
+						nombre=ruta.name))
 			enlace: dict[str, Any] = {"type": "resource_link", "uri": ruta.as_uri(), "name": ruta.name}
 			if tipo_mime:
 				enlace["mimeType"] = tipo_mime
@@ -783,11 +793,12 @@ class ConversacionAcp(Conversacion):
 			if equipo is not None:
 				orden = self.proveedor.orden_para_remoto()
 				if not orden:
-					raise ErrorAcp("%s no se puede usar en otro equipo por SSH." % self.proveedor.nombre)
+					raise ErrorAcp(_("{agente} no se puede usar en otro equipo por SSH.").format(agente=self.proveedor.nombre))
 			else:
 				orden = self.proveedor.resolver_orden()
 			if not orden:
-				raise ErrorAcp(("No se encuentra %s en este equipo. %s" % (self.proveedor.nombre, self.proveedor.instrucciones)).strip())
+				raise ErrorAcp(_("No se encuentra {agente} en este equipo. {instrucciones}").format(
+					agente=self.proveedor.nombre, instrucciones=self.proveedor.instrucciones).strip())
 
 			def preparar(base: list[str]) -> list[str]:
 				if equipo is None:
@@ -816,7 +827,8 @@ class ConversacionAcp(Conversacion):
 				self._cargando = False
 		self._emitir(
 			TipoEvento.INICIADO,
-			"Conversación retomada con %s." % self.proveedor.nombre if retomada else "%s preparado." % self.proveedor.nombre,
+			_("Conversación retomada con {agente}.").format(agente=self.proveedor.nombre) if retomada
+				else _("{agente} preparado.").format(agente=self.proveedor.nombre),
 			id_externo=self._sesion,
 			modelo=self._modelo_actual or self.ajustes.modelo,
 			modo=self._modo_actual or self.ajustes.modo_permiso,
@@ -850,7 +862,8 @@ class ConversacionAcp(Conversacion):
 			log.debug("No se pudo lanzar %s", orden[:1], exc_info=True)
 			with self._candado:
 				self._proceso = None
-			raise ErrorAcp("No se ha podido iniciar %s: %s" % (self.proveedor.nombre, exc.strerror or exc)) from exc
+			raise ErrorAcp(_("No se ha podido iniciar {agente}: {error}").format(
+				agente=self.proveedor.nombre, error=exc.strerror or exc)) from exc
 		# En otro equipo, Ctrl+IA no lee ni escribe archivos por el agente: le llegarían rutas que Windows no tiene.
 		archivos = not remota
 		parametros = {
@@ -865,8 +878,8 @@ class ConversacionAcp(Conversacion):
 		version = inicio.get("protocolVersion")
 		if version != VERSION_PROTOCOLO:
 			raise ErrorAcp(
-				"%s usa una versión del protocolo ACP que Ctrl+IA no conoce (%s). Actualiza Ctrl+IA o el agente."
-				% (self.proveedor.nombre, version)
+				_("{agente} usa una versión del protocolo ACP que Ctrl+IA no conoce ({version}). Actualiza Ctrl+IA o el agente.").format(
+					agente=self.proveedor.nombre, version=version)
 			)
 		capacidades = inicio.get("agentCapabilities")
 		metodos = []
@@ -902,7 +915,7 @@ class ConversacionAcp(Conversacion):
 					if exc.muerto:
 						raise
 					log.info("No se pudo retomar la sesión %s: %s", previa, exc.mensaje)
-					self._emitir(TipoEvento.AVISO, "No se ha podido retomar la conversación anterior; se empieza una nueva.")
+					self._emitir(TipoEvento.AVISO, _("No se ha podido retomar la conversación anterior; se empieza una nueva."))
 				else:
 					with self._candado:
 						self._cargando = False
@@ -912,13 +925,13 @@ class ConversacionAcp(Conversacion):
 					with self._candado:
 						self._cargando = False
 			else:
-				self._emitir(TipoEvento.AVISO, "Este agente no sabe retomar conversaciones; se empieza una nueva.")
+				self._emitir(TipoEvento.AVISO, _("Este agente no sabe retomar conversaciones; se empieza una nueva."))
 		with self._candado:
 			self._sesion = ""
 		resultado = self._llamar_con_auth("session/new", base, TIEMPO_ARRANQUE)
 		sesion = resultado.get("sessionId") if isinstance(resultado, dict) else None
 		if not sesion:
-			raise ErrorAcp("El agente no ha abierto la conversación (falta el identificador de sesión).")
+			raise ErrorAcp(_("El agente no ha abierto la conversación (falta el identificador de sesión)."))
 		self._aplicar_sesion(resultado, str(sesion), nueva=True)
 		return False
 
@@ -962,10 +975,11 @@ class ConversacionAcp(Conversacion):
 			metodos = self.metodos_autenticacion()
 			elegido = self.proveedor.elegir_metodo_auth(metodos, self.ajustes)
 			if not elegido:
-				nombres = ", ".join(metodo_auth.etiqueta for metodo_auth in metodos) or "ninguna"
+				# Traductores: «ninguna» se refiere a «formas de iniciar sesión».
+				nombres = ", ".join(metodo_auth.etiqueta for metodo_auth in metodos) or _("ninguna")
 				raise ErrorAcp(
-					"%s necesita que inicies sesión. Ábrelo una vez en una consola para hacerlo. Formas disponibles: %s."
-					% (self.proveedor.nombre, nombres),
+					_("{agente} necesita que inicies sesión. Ábrelo una vez en una consola para hacerlo. Formas disponibles: {formas}.").format(
+						agente=self.proveedor.nombre, formas=nombres),
 					codigo=exc.codigo,
 				) from exc
 			log.info("Iniciando sesión en %s con el método %s", self.proveedor.id, elegido)
@@ -975,7 +989,8 @@ class ConversacionAcp(Conversacion):
 				if error_auth.muerto:
 					raise
 				raise ErrorAcp(
-					"No se ha podido iniciar sesión en %s: %s" % (self.proveedor.nombre, error_auth.mensaje), codigo=error_auth.codigo
+					_("No se ha podido iniciar sesión en {agente}: {error}").format(agente=self.proveedor.nombre, error=error_auth.mensaje),
+					codigo=error_auth.codigo,
 				) from error_auth
 			return self._llamar(metodo, parametros, tiempo)
 
@@ -1018,7 +1033,7 @@ class ConversacionAcp(Conversacion):
 			except ErrorAcp as exc:
 				if exc.muerto:
 					raise
-				self._emitir(TipoEvento.AVISO, "No se ha podido poner el modo elegido: %s" % exc.mensaje)
+				self._emitir(TipoEvento.AVISO, _("No se ha podido poner el modo elegido: {error}").format(error=exc.mensaje))
 		modelo = self.ajustes.modelo
 		if modelo and modelo != self._modelo_actual and any(opcion.id == modelo for opcion in self._modelos):
 			try:
@@ -1027,11 +1042,15 @@ class ConversacionAcp(Conversacion):
 			except ErrorAcp as exc:
 				if exc.muerto:
 					raise
-				self._emitir(TipoEvento.AVISO, "No se ha podido poner el modelo elegido: %s" % exc.mensaje)
+				self._emitir(TipoEvento.AVISO, _("No se ha podido poner el modelo elegido: {error}").format(error=exc.mensaje))
 
 	def _tras_ajuste(self, peticion: _Peticion, que: str, valor: str) -> None:
 		if peticion.error is not None:
-			self._emitir(TipoEvento.AVISO, "No se ha podido cambiar el %s: %s" % (que, peticion.error.mensaje))
+			if que == "modo":
+				texto = _("No se ha podido cambiar el modo: {error}").format(error=peticion.error.mensaje)
+			else:
+				texto = _("No se ha podido cambiar el modelo: {error}").format(error=peticion.error.mensaje)
+			self._emitir(TipoEvento.AVISO, texto)
 			return
 		if que == "modo":
 			self._fijar_modo(valor)
@@ -1041,7 +1060,7 @@ class ConversacionAcp(Conversacion):
 				cambia = self._modelo_actual != valor
 				self._modelo_actual = valor
 			if cambia:
-				self._emitir(TipoEvento.AVISO, "Modelo cambiado a %s." % nombre, modelo=valor)
+				self._emitir(TipoEvento.AVISO, _("Modelo cambiado a {modelo}.").format(modelo=nombre), modelo=valor)
 
 	def _fijar_modo(self, modo: str) -> None:
 		with self._candado:
@@ -1051,7 +1070,7 @@ class ConversacionAcp(Conversacion):
 		self.ajustes.modo_permiso = modo
 		if cambia and not cargando:
 			nombre = next((opcion.etiqueta for opcion in self._modos if opcion.id == modo), modo)
-			self._emitir(TipoEvento.AVISO, "Modo de trabajo: %s." % nombre, modo=modo)
+			self._emitir(TipoEvento.AVISO, _("Modo de trabajo: {modo}.").format(modo=nombre), modo=modo)
 
 	# -- JSON-RPC -------------------------------------------------------------------
 
@@ -1073,7 +1092,7 @@ class ConversacionAcp(Conversacion):
 		if proceso is None or not proceso.escribir_json({"jsonrpc": "2.0", "id": ident, "method": metodo, "params": parametros}):
 			with self._candado:
 				self._peticiones.pop(ident, None)
-			peticion.resolver(error=ErrorAcp("No se ha podido comunicar con el agente.", muerto=True))
+			peticion.resolver(error=ErrorAcp(_("No se ha podido comunicar con el agente."), muerto=True))
 		return peticion
 
 	def _llamar(self, metodo: str, parametros: dict[str, Any], tiempo: float | None) -> Any:
@@ -1147,9 +1166,11 @@ class ConversacionAcp(Conversacion):
 			if not proceso.errores_recientes(1):
 				time.sleep(0.3)  # el hilo del error estándar puede ir un poco por detrás
 			lineas = [linea[:300] for linea in proceso.errores_recientes(5)]
-		mensaje = "%s se ha cerrado inesperadamente (código %s)." % (self.proveedor.nombre, codigo)
 		if lineas:
-			mensaje += " Últimos mensajes del agente: " + " | ".join(lineas)
+			mensaje = _("{agente} se ha cerrado inesperadamente (código {codigo}). Últimos mensajes del agente: {mensajes}").format(
+				agente=self.proveedor.nombre, codigo=codigo, mensajes=" | ".join(lineas))
+		else:
+			mensaje = _("{agente} se ha cerrado inesperadamente (código {codigo}).").format(agente=self.proveedor.nombre, codigo=codigo)
 		self._sacar_permisos_y_avisar()
 		error = ErrorAcp(mensaje, codigo=codigo, muerto=True)
 		for peticion in pendientes:
@@ -1171,13 +1192,13 @@ class ConversacionAcp(Conversacion):
 			elif metodo == "fs/write_text_file":
 				self._escribir_archivo(ident, parametros)
 			elif metodo.startswith("terminal/"):
-				self._responder_error(ident, ERROR_METODO, "Ctrl+IA no ofrece terminal al agente.")
+				self._responder_error(ident, ERROR_METODO, _("Ctrl+IA no ofrece terminal al agente."))
 			else:
 				log.debug("Petición no admitida de %s: %s", self.proveedor.id, metodo)
-				self._responder_error(ident, ERROR_METODO, "Método no admitido por Ctrl+IA: %s" % metodo)
+				self._responder_error(ident, ERROR_METODO, _("Método no admitido por Ctrl+IA: {metodo}").format(metodo=metodo))
 		except Exception:  # noqa: BLE001 - el agente siempre debe recibir respuesta
 			log.exception("Fallo al atender %s", metodo)
-			self._responder_error(ident, ERROR_INTERNO, "Error interno de Ctrl+IA al atender %s." % metodo)
+			self._responder_error(ident, ERROR_INTERNO, _("Error interno de Ctrl+IA al atender {metodo}.").format(metodo=metodo))
 
 	def _pedir_permiso(self, ident: Any, parametros: dict[str, Any]) -> None:
 		llamada = parametros.get("toolCall") if isinstance(parametros.get("toolCall"), dict) else {}
@@ -1193,7 +1214,8 @@ class ConversacionAcp(Conversacion):
 		for opcion in parametros.get("options") or []:
 			if not isinstance(opcion, dict) or not opcion.get("optionId"):
 				continue
-			base, clase = _OPCIONES_PERMISO.get(str(opcion.get("kind")), ("Elegir", ClaseOpcion.PERMITIR))
+			base, clase = _OPCIONES_PERMISO.get(str(opcion.get("kind")), (N_("Elegir"), ClaseOpcion.PERMITIR))
+			base = _(base)
 			nombre = str(opcion.get("name") or "").strip()
 			etiqueta, ayuda = base, ""
 			if nombre and _normalizar_nombre(nombre) not in _NOMBRES_GENERICOS:
@@ -1210,12 +1232,12 @@ class ConversacionAcp(Conversacion):
 			if isinstance(bloque, dict) and bloque.get("type") == "diff"
 		]
 		if cambios:
-			detalle += "\n\nCambios propuestos:\n" + _recortar("\n".join(cambios))
+			detalle += "\n\n" + _("Cambios propuestos:\n{cambios}").format(cambios=_recortar("\n".join(cambios)))
 		titulo_herramienta = str(info.get("title") or "").strip() or nombre_herramienta
 		solicitud = SolicitudPermiso(
 			id="acp-%d" % next(self._contador_permisos),
 			tipo=TipoSolicitud.HERRAMIENTA,
-			titulo="El agente pide permiso: %s" % titulo_herramienta,
+			titulo=_("El agente pide permiso: {herramienta}").format(herramienta=titulo_herramienta),
 			detalle=detalle,
 			herramienta=nombre_herramienta,
 			opciones=opciones,
@@ -1235,14 +1257,14 @@ class ConversacionAcp(Conversacion):
 
 	def _sacar_permisos_y_avisar(self) -> None:
 		for _ident, solicitud in self._sacar_permisos():
-			self._emitir(TipoEvento.PERMISO_RETIRADO, "Ya no hace falta responder a esta petición.", id=solicitud.id)
+			self._emitir(TipoEvento.PERMISO_RETIRADO, _("Ya no hace falta responder a esta petición."), id=solicitud.id)
 
 	def _retirar_permisos(self) -> None:
 		"""Responde «cancelado» a todo lo pendiente y lo retira de la interfaz."""
 		permisos = self._sacar_permisos()
 		for ident, solicitud in permisos:
 			self._responder(ident, {"outcome": {"outcome": "cancelled"}})
-			self._emitir(TipoEvento.PERMISO_RETIRADO, "Ya no hace falta responder a esta petición.", id=solicitud.id)
+			self._emitir(TipoEvento.PERMISO_RETIRADO, _("Ya no hace falta responder a esta petición."), id=solicitud.id)
 		if permisos and self._trabajador_activo and not self._cerrada:
 			self._cambiar_estado(Estado.TRABAJANDO)
 
@@ -1254,18 +1276,18 @@ class ConversacionAcp(Conversacion):
 
 	def _leer_archivo(self, ident: Any, parametros: dict[str, Any]) -> None:
 		if not parametros.get("path"):
-			self._responder_error(ident, ERROR_PARAMETROS, "Falta la ruta del archivo.")
+			self._responder_error(ident, ERROR_PARAMETROS, _("Falta la ruta del archivo."))
 			return
 		ruta = self._ruta_de(parametros["path"])
 		try:
 			with ruta.open("r", encoding="utf-8", errors="replace", newline="") as archivo:
 				texto = archivo.read()
 		except FileNotFoundError:
-			self._responder_error(ident, ERROR_NO_ENCONTRADO, "No existe el archivo %s." % ruta)
+			self._responder_error(ident, ERROR_NO_ENCONTRADO, _("No existe el archivo {ruta}.").format(ruta=ruta))
 			return
 		except OSError as exc:
 			log.debug("No se pudo leer %s", ruta, exc_info=True)
-			self._responder_error(ident, ERROR_INTERNO, "No se ha podido leer %s: %s" % (ruta, exc.strerror or exc))
+			self._responder_error(ident, ERROR_INTERNO, _("No se ha podido leer {ruta}: {error}").format(ruta=ruta, error=exc.strerror or exc))
 			return
 		linea = parametros.get("line")
 		limite = parametros.get("limit")
@@ -1279,7 +1301,7 @@ class ConversacionAcp(Conversacion):
 	def _escribir_archivo(self, ident: Any, parametros: dict[str, Any]) -> None:
 		contenido = parametros.get("content")
 		if not parametros.get("path") or not isinstance(contenido, str):
-			self._responder_error(ident, ERROR_PARAMETROS, "Faltan la ruta o el contenido del archivo.")
+			self._responder_error(ident, ERROR_PARAMETROS, _("Faltan la ruta o el contenido del archivo."))
 			return
 		ruta = self._ruta_de(parametros["path"])
 		try:
@@ -1287,21 +1309,23 @@ class ConversacionAcp(Conversacion):
 			carpeta = Path(self.ajustes.carpeta).resolve()
 		except OSError:
 			log.debug("No se pudo resolver %s", ruta, exc_info=True)
-			self._responder_error(ident, ERROR_PARAMETROS, "La ruta %s no es válida." % ruta)
+			self._responder_error(ident, ERROR_PARAMETROS, _("La ruta {ruta} no es válida.").format(ruta=ruta))
 			return
 		if not destino.is_relative_to(carpeta):
 			log.info("Se impide escribir fuera de la carpeta de trabajo: %s", destino)
 			self._responder_error(
 				ident,
 				ERROR_PARAMETROS,
-				"Ctrl+IA solo deja escribir dentro de la carpeta de la conversación (%s); %s queda fuera." % (carpeta, destino),
+				_("Ctrl+IA solo deja escribir dentro de la carpeta de la conversación ({carpeta}); {destino} queda fuera.").format(
+					carpeta=carpeta, destino=destino),
 			)
 			return
 		try:
 			escribir_atomico(destino, contenido)
 		except OSError as exc:
 			log.debug("No se pudo escribir %s", destino, exc_info=True)
-			self._responder_error(ident, ERROR_INTERNO, "No se ha podido escribir %s: %s" % (destino, exc.strerror or exc))
+			self._responder_error(ident, ERROR_INTERNO, _("No se ha podido escribir {ruta}: {error}").format(
+				ruta=destino, error=exc.strerror or exc))
 			return
 		self._responder(ident, {})
 
@@ -1350,7 +1374,8 @@ class ConversacionAcp(Conversacion):
 				if isinstance(paso, dict)
 			]
 			hechos = sum(1 for _texto, estado in pasos if estado == "completed")
-			self._emitir(TipoEvento.PLAN, "Plan: %d de %d pasos completados." % (hechos, len(pasos)), pasos=pasos)
+			self._emitir(TipoEvento.PLAN, ngettext("Plan: {hechos} de {total} paso completado.", "Plan: {hechos} de {total} pasos completados.",
+				len(pasos)).format(hechos=hechos, total=len(pasos)), pasos=pasos)
 		elif tipo == "available_commands_update":
 			comandos = [
 				(str(comando.get("name") or ""), str(comando.get("description") or ""))
@@ -1359,7 +1384,8 @@ class ConversacionAcp(Conversacion):
 			]
 			with self._candado:
 				self._comandos = comandos
-			self._emitir(TipoEvento.COMANDOS, "%d comandos disponibles." % len(comandos), comandos=comandos)
+			self._emitir(TipoEvento.COMANDOS, ngettext("{n} comando disponible.", "{n} comandos disponibles.", len(comandos)).format(
+				n=len(comandos)), comandos=comandos)
 		elif tipo == "current_mode_update":
 			modo = datos.get("currentModeId") or datos.get("modeId")
 			if modo:
@@ -1434,7 +1460,7 @@ class ConversacionAcp(Conversacion):
 		titulo = str(info.get("title") or "").strip() or nombre
 		self._emitir(
 			TipoEvento.HERRAMIENTA_FIN,
-			("Ha fallado: %s" if fallida else "Terminado: %s") % titulo,
+			(_("Ha fallado: {herramienta}") if fallida else _("Terminado: {herramienta}")).format(herramienta=titulo),
 			herramienta=nombre,
 			salida=salida,
 			error=fallida,
@@ -1458,7 +1484,8 @@ class ConversacionAcp(Conversacion):
 			log.debug("La ruta %s está fuera de la carpeta de trabajo", ruta)
 		diff = diff_unificado(mostrada, antes if isinstance(antes, str) else None, despues)
 		# «tipo» choca con el primer parámetro de _emitir: se pasan los datos en un diccionario.
-		self._emitir_con_datos(TipoEvento.ARCHIVO, "Archivo %s: %s" % (tipo, mostrada), {"ruta": ruta, "tipo": tipo, "diff": diff})
+		textos = {"creado": _("Archivo creado: {ruta}"), "borrado": _("Archivo borrado: {ruta}"), "modificado": _("Archivo modificado: {ruta}")}
+		self._emitir_con_datos(TipoEvento.ARCHIVO, textos[tipo].format(ruta=mostrada), {"ruta": ruta, "tipo": tipo, "diff": diff})
 
 	def _emitir_uso_contexto(self, datos: dict[str, Any]) -> None:
 		usado = datos.get("used")
@@ -1469,9 +1496,9 @@ class ConversacionAcp(Conversacion):
 		if isinstance(coste, dict):
 			importe = coste.get("amount")
 			moneda = str(coste.get("currency") or "")
-		texto = "Uso del contexto actualizado."
+		texto = _("Uso del contexto actualizado.")
 		if isinstance(usado, int | float) and isinstance(total, int | float) and total:
-			texto = "Contexto usado: %d %%." % round(usado * 100 / total)
+			texto = _("Contexto usado: {porcentaje} %.").format(porcentaje=round(usado * 100 / total))
 		self._emitir(
 			TipoEvento.USO, texto, entrada=None, salida=None, contexto_usado=usado, contexto_total=total, coste=importe, moneda=moneda
 		)
@@ -1483,7 +1510,7 @@ class ConversacionAcp(Conversacion):
 		salida = uso.get("outputTokens")
 		self._emitir(
 			TipoEvento.USO,
-			"Uso del turno: %s de entrada y %s de salida." % (entrada, salida),
+			_("Uso del turno: {entrada} de entrada y {salida} de salida.").format(entrada=entrada, salida=salida),
 			entrada=entrada,
 			salida=salida,
 			contexto_usado=None,
@@ -1669,17 +1696,19 @@ class ProveedorAcp(Proveedor):
 	def detectar(self) -> EstadoProveedor:
 		orden = self.resolver_orden()
 		if not orden:
-			return EstadoProveedor(False, mensaje=("No se ha encontrado %s. %s" % (self.nombre, self.instrucciones)).strip())
+			return EstadoProveedor(False, mensaje=_("No se ha encontrado {agente}. {instrucciones}").format(
+				agente=self.nombre, instrucciones=self.instrucciones).strip())
 		version = ""
 		try:
 			version = self._version(orden) if self._version is not None else version_por_paquete(orden)
 		except Exception:  # noqa: BLE001 - la versión es solo informativa
 			log.debug("No se pudo obtener la versión de %s", self.id, exc_info=True)
 		ruta = orden[1] if len(orden) > 1 and Path(orden[0]).stem.lower() == "node" else orden[0]
-		mensaje = "Preparado para usar."
+		mensaje = _("Preparado para usar.")
 		metodos = self.metodos_autenticacion()
 		if metodos:
-			mensaje += " Formas de iniciar sesión: %s." % ", ".join(metodo.etiqueta for metodo in metodos)
+			mensaje = _("Preparado para usar. Formas de iniciar sesión: {formas}.").format(
+				formas=", ".join(metodo.etiqueta for metodo in metodos))
 		return EstadoProveedor(True, ruta=ruta, version=version, mensaje=mensaje)
 
 	def crear_conversacion(self, ajustes: AjustesSesion, al_evento: ReceptorEventos) -> ConversacionAcp:
@@ -1687,7 +1716,7 @@ class ProveedorAcp(Proveedor):
 
 	def modelos(self) -> list[OpcionLista]:
 		with self._candado:
-			return [OpcionLista("", "Predeterminado del agente"), *self._modelos]
+			return [OpcionLista("", _("Predeterminado del agente")), *self._modelos]
 
 	def modos_permiso(self) -> list[OpcionLista]:
 		with self._candado:
@@ -1768,11 +1797,11 @@ def proveedor_gemini_cli() -> ProveedorAcp:
 	return ProveedorAcp(
 		"gemini",
 		"Gemini CLI (Google)",
-		"Agente de programación de Google. Desde junio de 2026 solo funciona con una clave de API de pago "
-		"(Google AI Studio o Vertex AI) o con una licencia de empresa; la cuenta gratuita de Google ya no sirve.",
+		_("Agente de programación de Google. Desde junio de 2026 solo funciona con una clave de API de pago "
+		"(Google AI Studio o Vertex AI) o con una licencia de empresa; la cuenta gratuita de Google ya no sirve."),
 		orden,
 		web="https://github.com/google-gemini/gemini-cli",
-		instrucciones=(
+		instrucciones=_(
 			"Para usar Gemini CLI: 1) instala Node.js (versión LTS) desde nodejs.org; "
 			"2) en una consola escribe: npm install -g @google/gemini-cli; "
 			"3) necesitas una clave de API de pago de Google AI Studio o Vertex AI, o una licencia de empresa: "
@@ -1809,11 +1838,11 @@ def proveedor_claude_acp() -> ProveedorAcp:
 	"""Claude Code a través del adaptador oficial de ACP (opcional)."""
 	return ProveedorAcp(
 		"claude-acp",
-		"Claude Code (adaptador ACP)",
-		"Claude Code a través del adaptador oficial del protocolo ACP. Es opcional: usa tu sesión de Claude Code.",
+		_("Claude Code (adaptador ACP)"),
+		_("Claude Code a través del adaptador oficial del protocolo ACP. Es opcional: usa tu sesión de Claude Code."),
 		_orden_paquete([("@agentclientprotocol/claude-agent-acp", "claude-agent-acp"), ("@zed-industries/claude-code-acp", "claude-code-acp")]),
 		web="https://www.npmjs.com/package/@agentclientprotocol/claude-agent-acp",
-		instrucciones=(
+		instrucciones=_(
 			"Para usar este adaptador: 1) instala Node.js (versión LTS) desde nodejs.org; "
 			"2) en una consola escribe: npm install -g @agentclientprotocol/claude-agent-acp; "
 			"3) inicia sesión una vez en Claude Code."
@@ -1827,11 +1856,11 @@ def proveedor_codex_acp() -> ProveedorAcp:
 	"""Codex de OpenAI a través del adaptador oficial de ACP (opcional)."""
 	return ProveedorAcp(
 		"codex-acp",
-		"Codex (adaptador ACP)",
-		"Codex de OpenAI a través del adaptador oficial del protocolo ACP. Es opcional: usa tu sesión de Codex.",
+		_("Codex (adaptador ACP)"),
+		_("Codex de OpenAI a través del adaptador oficial del protocolo ACP. Es opcional: usa tu sesión de Codex."),
 		_orden_paquete([("@agentclientprotocol/codex-acp", "codex-acp"), ("@zed-industries/codex-acp", "codex-acp")], nativos=["codex-acp"]),
 		web="https://www.npmjs.com/package/@agentclientprotocol/codex-acp",
-		instrucciones=(
+		instrucciones=_(
 			"Para usar este adaptador: 1) instala Node.js (versión LTS) desde nodejs.org; "
 			"2) en una consola escribe: npm install -g @agentclientprotocol/codex-acp; "
 			"3) inicia sesión una vez en Codex."
@@ -1844,11 +1873,11 @@ def proveedor_antigravity_acp() -> ProveedorAcp:
 	"""Antigravity a través del adaptador de la comunidad ``antigravity-acp`` (experimental)."""
 	return ProveedorAcp(
 		"antigravity-acp",
-		"Antigravity (adaptador ACP de la comunidad)",
-		"Antigravity a través de un adaptador ACP hecho por la comunidad. Es experimental y NO es oficial de Google: "
-		"puede fallar o dejar de funcionar con cualquier actualización.",
+		_("Antigravity (adaptador ACP de la comunidad)"),
+		_("Antigravity a través de un adaptador ACP hecho por la comunidad. Es experimental y NO es oficial de Google: "
+		"puede fallar o dejar de funcionar con cualquier actualización."),
 		_orden_paquete([("antigravity-acp", "antigravity-acp")], nativos=["antigravity-acp"]),
-		instrucciones=(
+		instrucciones=_(
 			"Este adaptador no es oficial. Para probarlo: 1) instala Node.js (versión LTS) desde nodejs.org; "
 			"2) en una consola escribe: npm install -g antigravity-acp; 3) inicia sesión una vez en Antigravity."
 		),
@@ -1894,9 +1923,9 @@ def proveedores_personalizados(lista: list[dict]) -> list[ProveedorAcp]:
 			ProveedorAcp(
 				ident,
 				nombre,
-				str(elemento.get("descripcion") or "Agente compatible con ACP añadido por ti."),
+				str(elemento.get("descripcion") or _("Agente compatible con ACP añadido por ti.")),
 				list(orden),
-				instrucciones="Comprueba que la orden «%s» es correcta y que el programa está instalado." % " ".join(orden),
+				instrucciones=_("Comprueba que la orden «{orden}» es correcta y que el programa está instalado.").format(orden=" ".join(orden)),
 				entorno_quitar=[str(variable) for variable in quitar] if isinstance(quitar, list | tuple) else (),
 				carpeta=elemento.get("carpeta") or None,
 			)

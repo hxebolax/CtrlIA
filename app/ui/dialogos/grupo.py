@@ -31,17 +31,17 @@ from app.ui.accesibilidad.casillas import CheckListBoxAccesible
 from app.ui.accesibilidad.dialogos import crear_botonera, mostrar_error, pedir_texto, preparar_dialogo
 from app.ui.accesibilidad.lista import ListaAccesible
 from app.ui.accesibilidad.teclado import menu_de_acciones, vincular_menu_contextual
-from app.ui.comun import _, fecha_relativa, nombre_agente
+from app.ui.comun import _, fecha_relativa, ngettext, nombre_agente
 
 log = logging.getLogger(__name__)
 
 #: Criterios de «Ordenar el grupo por»: (id, etiqueta).
 ORDENES_GRUPO: list[tuple[str, str]] = [
-	("recientes", _("Más &recientes primero")),
-	("antiguas", _("Más &antiguas primero")),
-	("titulo", _("Por &título")),
-	("agente", _("Por a&gente")),
-	("estado", _("Por &estado")),
+	("recientes", N_("Más &recientes primero")),
+	("antiguas", N_("Más &antiguas primero")),
+	("titulo", N_("Por &título")),
+	("agente", N_("Por a&gente")),
+	("estado", N_("Por &estado")),
 ]
 
 
@@ -250,9 +250,9 @@ class DialogoGrupo(wx.Dialog):
 
 	@staticmethod
 	def _columnas_def() -> dict[str, tuple[str, int]]:
-		from app.ui.vp_sesiones import COLUMNAS
+		from app.ui.vp_sesiones import columnas
 
-		return COLUMNAS
+		return columnas()
 
 	def _columnas(self) -> list[str]:
 		from app.ui.lectura_listas import columnas_validas
@@ -353,7 +353,7 @@ class DialogoGrupo(wx.Dialog):
 			anadir(menu, _("Quitar &varias sesiones..."), self.quitar_varias)
 		ordenar = wx.Menu()
 		for criterio, etiqueta in ORDENES_GRUPO:
-			anadir(ordenar, etiqueta, lambda c=criterio: self.ordenar_por(c))
+			anadir(ordenar, _(etiqueta), lambda c=criterio: self.ordenar_por(c))
 		menu.AppendSubMenu(ordenar, _("&Ordenar el grupo por"))
 		anadir(menu, _("&Filtrar...\tCtrl+F"), self.filtrar)
 		menu.AppendSeparator()
@@ -396,8 +396,8 @@ class DialogoGrupo(wx.Dialog):
 			self.cambiado = True
 			self._filtro = ""
 			self.recargar(claves[-1])
-			self._anunciar(_("{n} sesiones añadidas al grupo.").format(n=len(claves)) if len(claves) != 1
-				else _("Sesión añadida al grupo."))
+			self._anunciar(ngettext("Sesión añadida al grupo.", "{n} sesiones añadidas al grupo.", len(claves)).format(
+				n=len(claves)))
 		return len(claves)
 
 	def quitar(self) -> bool:

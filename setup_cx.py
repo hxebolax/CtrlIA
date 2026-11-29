@@ -45,7 +45,12 @@ PAQUETES = ["wx", "app", "markdown", "requests", "certifi", "cryptography", "tom
 # accessible_output2 se importa de forma diferida: sus dependencias hay que nombrarlas.
 PAQUETES_OPCIONALES = ["accessible_output2", "libloader", "platform_utils", "comtypes", "win32com", "pythoncom"]
 # Documentación de usuario: la fuente está en docs/ y viaja a data/docs/.
-ARCHIVOS_EXTRA = [(f"docs/{nombre}", f"data/docs/{nombre}") for nombre in ("manual.md", "teclas.md", "changelog.md")]
+#: Cada idioma con su carpeta: docs/en/manual.md viaja a data/docs/en/manual.md (el español, en docs/ mismo).
+IDIOMAS_DOCUMENTACION = ("", "en")
+ARCHIVOS_EXTRA = [
+	(f"docs/{idioma + '/' if idioma else ''}{nombre}", f"data/docs/{idioma + '/' if idioma else ''}{nombre}")
+	for idioma in IDIOMAS_DOCUMENTACION for nombre in ("manual.md", "teclas.md", "changelog.md")
+]
 EXCLUDES = ["tkinter", "unittest", "pydoc_data", "pip", "pytest", "_pytest", "ruff", "cx_Freeze", "tests", "Cryptodome.SelfTest"]
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -113,21 +118,51 @@ def corregir_abi_estable(destino: Path) -> list[str]:
 	return hechos
 
 
+#: Módulo con los datos de la compilación (commit, rama y fecha); nunca se sube (``.gitignore``).
+ARCHIVO_COMPILACION = RAIZ / "app" / "core" / "_compilacion.py"
+
+
+def _git(*argumentos: str) -> str:
+	"""Salida de una orden de git en el proyecto, o ``""`` si falla."""
+	import subprocess
+
+	try:
+		resultado = subprocess.run(["git", *argumentos], cwd=RAIZ, capture_output=True, text=True, timeout=20,
+			check=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+	except (OSError, subprocess.SubprocessError):
+		return ""
+	return resultado.stdout.strip() if resultado.returncode == 0 else ""
+
+
+def texto_datos_compilacion(commit: str, rama: str, fecha: str) -> str:
+	"""El contenido de ``app/core/_compilacion.py``."""
+	return (
+		'"""Datos de esta compilación. Lo escribe setup_cx.py antes de compilar: no se edita ni se sube."""\n\n'
+		f"COMMIT = {commit!r}\nRAMA = {rama!r}\nFECHA = {fecha!r}\n"
+	)
+
+
+def escribir_datos_compilacion(destino: Path = ARCHIVO_COMPILACION) -> tuple[str, str, str]:
+	"""Escribe ``COMMIT`` (``git rev-parse --short HEAD``), ``RAMA`` y ``FECHA`` (UTC) para «Acerca de»."""
+	from datetime import UTC, datetime
+
+	commit = _git("rev-parse", "--short", "HEAD")
+	rama = _git("rev-parse", "--abbrev-ref", "HEAD")
+	if rama == "HEAD":
+		rama = ""  # HEAD suelto: no hay rama
+	fecha = datetime.now(UTC).strftime("%Y-%m-%d")
+	destino.write_text(texto_datos_compilacion(commit, rama, fecha), encoding="utf-8")
+	return commit, rama, fecha
+
+
 def _disponible(modulo: str) -> bool:
 	import importlib.util
 
 	return importlib.util.find_spec(modulo) is not None
 
 
-if __name__ == "__main__":
-	MODO_DEBUG = "--debug" in sys.argv
-	if MODO_DEBUG:
-		sys.argv.remove("--debug")
-	if any(orden.startswith("build") for orden in sys.argv[1:]) and DESTINO.exists():
-		# Si se probó la copia compilada, su data/ tiene configuración y registros.
-		print(f"Limpiando la compilación anterior: {DESTINO}")
-		shutil.rmtree(DESTINO)
-
+def _compilar() -> None:
+	"""Compila con cx_Freeze (``MODO_DEBUG`` lo pone el bloque principal)."""
 	setup(
 		name=NOMBRE_APP,
 		version=leer_version(),
@@ -163,6 +198,27 @@ if __name__ == "__main__":
 			),
 		],
 	)
-	if any(orden.startswith("build") for orden in sys.argv[1:]) and DESTINO.is_dir():
+
+
+if __name__ == "__main__":
+	MODO_DEBUG = "--debug" in sys.argv
+	if MODO_DEBUG:
+		sys.argv.remove("--debug")
+	if any(orden.startswith("build") for orden in sys.argv[1:]) and DESTINO.exists():
+		# Si se probó la copia compilada, su data/ tiene configuración y registros.
+		print(f"Limpiando la compilación anterior: {DESTINO}")
+		shutil.rmtree(DESTINO)
+
+	compilando = any(orden.startswith("build") for orden in sys.argv[1:])
+	if compilando:
+		commit, rama, fecha = escribir_datos_compilacion()
+		print(f"Compilación: commit {commit or '(desconocido)'} de {rama or '(sin rama)'}, {fecha}")
+	try:
+		_compilar()
+	finally:
+		# Desde el código, «Acerca de» lee el .git: un _compilacion.py viejo diría otra cosa.
+		if compilando:
+			ARCHIVO_COMPILACION.unlink(missing_ok=True)
+	if compilando and DESTINO.is_dir():
 		for hecho in corregir_abi_estable(DESTINO):
 			print(f"ABI estable: copiado {hecho}")

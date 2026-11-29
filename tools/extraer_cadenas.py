@@ -103,6 +103,18 @@ def _literal(nodo: ast.AST) -> str | None:
 	return None
 
 
+def _es_texto_ya_marcado(nodo: ast.AST) -> bool:
+	"""Una variable, un atributo, un elemento o una llamada que no da formato: texto marcado con ``N_`` en otro sitio.
+
+	Las f-strings, ``%``, ``.format()`` y las concatenaciones siguen siendo un error: llevan los datos dentro.
+	"""
+	if isinstance(nodo, (ast.Name, ast.Attribute, ast.Subscript)):
+		return True
+	if isinstance(nodo, ast.Call):
+		return not (isinstance(nodo.func, ast.Attribute) and nodo.func.attr == "format")
+	return False
+
+
 def _explicar(nodo: ast.AST) -> str:
 	"""Por qué un argumento no es extraíble, en palabras de quien lo corrige."""
 	if isinstance(nodo, ast.JoinedStr):
@@ -178,6 +190,11 @@ def extraer_de_codigo(codigo: str, archivo: str) -> tuple[list[Aparicion], list[
 				continue
 			argumento = nodo.args[posicion]
 			texto = _literal(argumento)
+			if texto is None and _es_texto_ya_marcado(argumento):
+				# _(variable): traduce al mostrarlo un texto marcado donde se define con N_("...") (constantes de
+				# módulo, tablas de opciones). Esa marca es la que se extrae; aquí no hay nada que extraer.
+				correcto = False
+				break
 			if texto is None:
 				problemas.append(Problema(archivo, nodo.lineno, f"{nombre}() {_explicar(argumento)}."))
 				correcto = False

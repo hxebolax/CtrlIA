@@ -68,15 +68,15 @@ def crear_worktree(carpeta: Path, rama: str, base: str = "") -> Path:
 	"""
 	git = buscar_git()
 	if git is None:
-		raise ErrorGit("Git no está instalado en este equipo.")
+		raise ErrorGit(_("Git no está instalado en este equipo."))
 	raiz = raiz_repositorio(carpeta)
 	if raiz is None:
-		raise ErrorGit("La carpeta no es un repositorio de git.")
+		raise ErrorGit(_("La carpeta no es un repositorio de git."))
 	if not nombre_rama_valido(rama):
-		raise ErrorGit("El nombre de la rama solo puede tener letras, números, puntos, guiones y barras.")
+		raise ErrorGit(_("El nombre de la rama solo puede tener letras, números, puntos, guiones y barras."))
 	destino = raiz / ".ctrlia" / "worktrees" / rama.replace("/", "-")
 	if destino.exists():
-		raise ErrorGit(f"Ya existe una copia aislada con ese nombre: {destino}")
+		raise ErrorGit(_("Ya existe una copia aislada con ese nombre: {destino}").format(destino=destino))
 	orden = [str(git), "-C", str(raiz), "worktree", "add"]
 	if base:
 		orden += ["--no-track", "-b", rama, str(destino), base]
@@ -84,7 +84,7 @@ def crear_worktree(carpeta: Path, rama: str, base: str = "") -> Path:
 		orden += ["-b", rama, str(destino)]
 	codigo, _salida, error = procesos.ejecutar_y_leer(orden, 120)
 	if codigo != 0:
-		raise ErrorGit("Git no pudo crear la copia aislada: " + (error.strip().splitlines() or ["error desconocido"])[-1])
+		raise ErrorGit(_("Git no pudo crear la copia aislada: {error}").format(error=_ultima_linea(error)))
 	_excluir(raiz, ".ctrlia/")
 	return destino
 
@@ -119,15 +119,15 @@ def _repositorios_de(gh: Path, dueno: str, limite: int, organizacion: bool) -> l
 	try:
 		codigo, salida, error = procesos.ejecutar_y_leer(orden, 60)
 	except (OSError, procesos.subprocess.SubprocessError) as fallo:
-		raise ErrorGit("GitHub no respondió a tiempo.") from fallo
+		raise ErrorGit(_("GitHub no respondió a tiempo.")) from fallo
 	if codigo != 0:
 		if "auth" in error.lower() or "login" in error.lower():
-			raise ErrorGit("No has iniciado sesión en GitHub. Abre una consola y ejecuta: gh auth login")
-		raise ErrorGit("GitHub no respondió: " + (error.strip().splitlines() or ["error desconocido"])[-1])
+			raise ErrorGit(_("No has iniciado sesión en GitHub. Abre una consola y ejecuta: gh auth login"))
+		raise ErrorGit(_("GitHub no respondió: {error}").format(error=_ultima_linea(error)))
 	try:
 		datos = json.loads(salida or "[]")
 	except ValueError as fallo:
-		raise ErrorGit("La respuesta de GitHub no se pudo leer.") from fallo
+		raise ErrorGit(_("La respuesta de GitHub no se pudo leer.")) from fallo
 	repositorios = []
 	for d in datos if isinstance(datos, list) else []:
 		if not isinstance(d, dict) or not _RE_REPO.match(str(d.get("nameWithOwner") or "")):
@@ -137,9 +137,11 @@ def _repositorios_de(gh: Path, dueno: str, limite: int, organizacion: bool) -> l
 		repositorios.append({
 			"nombre": nombre,
 			"dueno": propietario,
+			# Clave que compara app/ui/dialogos/github.py: no se traduce (lo visible lo pone texto_dueno).
 			"tipo_dueno": "Organización" if organizacion else "Tuyo",
 			"descripcion": str(d.get("description") or ""),
-			"privado": "Privado" if d.get("isPrivate") else "Público",
+			# Traductores: visibilidad de un repositorio de GitHub.
+			"privado": _("Privado") if d.get("isPrivate") else _("Público"),
 		})
 	return repositorios
 
@@ -171,7 +173,7 @@ def listar_repositorios(limite: int = 200) -> list[dict[str, str]]:
 	"""
 	gh = buscar_gh()
 	if gh is None:
-		raise ErrorGit("La herramienta de GitHub (gh) no está instalada. Descárgala de cli.github.com.")
+		raise ErrorGit(_("La herramienta de GitHub (gh) no está instalada. Descárgala de cli.github.com."))
 	repositorios = _repositorios_de(gh, "", limite, organizacion=False)
 	for organizacion in organizaciones(gh):
 		try:
@@ -252,38 +254,38 @@ def describir_repositorio(carpeta: str | Path) -> list[str]:
 			return []
 		raiz = raiz_repositorio(ruta)
 		if raiz is None:
-			return ["Repositorio de git: no, la carpeta no es un repositorio."]
+			return [_("Repositorio de git: no, la carpeta no es un repositorio.")]
 		rama = rama_actual(ruta)
 		tipo = tipo_de_copia(raiz)
 	except Exception:  # noqa: BLE001 - Propiedades se muestra igual aunque git falle
 		log.debug("No se pudo describir el repositorio de %s", carpeta, exc_info=True)
 		return []
 	if rama == "HEAD":
-		texto_rama = "ninguna (en un commit suelto, sin rama)"
+		texto_rama = _("ninguna (en un commit suelto, sin rama)")
 	else:
-		texto_rama = rama or "desconocida"
+		texto_rama = rama or _("desconocida")
 	if tipo == "aislada":
-		texto_tipo = f"copia aislada (worktree), en {raiz}"
+		texto_tipo = _("copia aislada (worktree), en {ruta}").format(ruta=raiz)
 	elif tipo == "submodulo":
-		texto_tipo = f"submódulo de otro repositorio, en {raiz}"
+		texto_tipo = _("submódulo de otro repositorio, en {ruta}").format(ruta=raiz)
 	else:
-		texto_tipo = f"repositorio normal, en {raiz}"
-	return [f"Rama: {texto_rama}", f"Repositorio de git: {texto_tipo}"]
+		texto_tipo = _("repositorio normal, en {ruta}").format(ruta=raiz)
+	return [_("Rama: {rama}").format(rama=texto_rama), _("Repositorio de git: {tipo}").format(tipo=texto_tipo)]
 
 
 def clonar(repositorio: str, carpeta_padre: Path) -> Path:
 	"""Clona ``dueño/nombre`` dentro de ``carpeta_padre`` y devuelve la carpeta nueva."""
 	if not _RE_REPO.match(repositorio):
-		raise ErrorGit("El repositorio debe tener la forma dueño/nombre.")
+		raise ErrorGit(_("El repositorio debe tener la forma dueño/nombre."))
 	gh = buscar_gh()
 	if gh is None:
-		raise ErrorGit("La herramienta de GitHub (gh) no está instalada. Descárgala de cli.github.com.")
+		raise ErrorGit(_("La herramienta de GitHub (gh) no está instalada. Descárgala de cli.github.com."))
 	destino = carpeta_padre / repositorio.split("/", 1)[1]
 	if destino.exists():
-		raise ErrorGit(f"Ya existe la carpeta {destino}.")
+		raise ErrorGit(_("Ya existe la carpeta {destino}.").format(destino=destino))
 	codigo, _salida, error = procesos.ejecutar_y_leer([str(gh), "repo", "clone", repositorio, str(destino)], 900)
 	if codigo != 0:
-		raise ErrorGit("No se pudo clonar: " + (error.strip().splitlines() or ["error desconocido"])[-1])
+		raise ErrorGit(_("No se pudo clonar: {error}").format(error=_ultima_linea(error)))
 	return destino
 
 
@@ -306,30 +308,30 @@ def _git(raiz: Path, *argumentos: str, tiempo: float = 30, entorno: dict[str, st
 	"""``git -C raiz argumentos`` con el git de la persona. Lanza ``ErrorGit`` si no hay git o no contesta."""
 	git = buscar_git()
 	if git is None:
-		raise ErrorGit("Git no está instalado en este equipo.")
+		raise ErrorGit(_("Git no está instalado en este equipo."))
 	try:
 		return procesos.ejecutar_y_leer([str(git), "-C", str(raiz), *argumentos], tiempo, entorno)
 	except (OSError, procesos.subprocess.SubprocessError) as fallo:
-		raise ErrorGit("Git no respondió a tiempo.") from fallo
+		raise ErrorGit(_("Git no respondió a tiempo.")) from fallo
 
 
 def _ultima_linea(error: str) -> str:
-	return (error.strip().splitlines() or ["error desconocido"])[-1]
+	return (error.strip().splitlines() or [_("error desconocido")])[-1]
 
 
 def _raiz_o_error(carpeta: Path) -> Path:
 	if buscar_git() is None:
-		raise ErrorGit("Git no está instalado en este equipo.")
+		raise ErrorGit(_("Git no está instalado en este equipo."))
 	raiz = raiz_repositorio(Path(carpeta))
 	if raiz is None:
-		raise ErrorGit("La carpeta no es un repositorio de git.")
+		raise ErrorGit(_("La carpeta no es un repositorio de git."))
 	return raiz
 
 
 def _destino_copia(raiz: Path, rama: str) -> Path:
 	destino = raiz / ".ctrlia" / "worktrees" / rama.replace("/", "-")
 	if destino.exists():
-		raise ErrorGit(f"Ya existe una copia aislada con ese nombre: {destino}")
+		raise ErrorGit(_("Ya existe una copia aislada con ese nombre: {destino}").format(destino=destino))
 	return destino
 
 
@@ -365,12 +367,12 @@ def rama_principal_remota(carpeta: Path) -> str | None:
 def traer_rama_remota(carpeta: Path, rama: str, tiempo: float = TIEMPO_FETCH) -> None:
 	"""Trae de ``origin`` la última versión de ``rama`` (sin submódulos). Lanza ``ErrorGit``."""
 	if not nombre_rama_valido(rama):
-		raise ErrorGit("El nombre de la rama remota no es válido.")
+		raise ErrorGit(_("El nombre de la rama remota no es válido."))
 	raiz = _raiz_o_error(carpeta)
 	codigo, _salida, error = _git(raiz, "fetch", "--quiet", "--no-recurse-submodules", "origin",
 		f"+refs/heads/{rama}:refs/remotes/origin/{rama}", tiempo=tiempo, entorno=_entorno_git())
 	if codigo != 0:
-		raise ErrorGit(f"No se pudo traer la rama {rama} de origin: " + _ultima_linea(error))
+		raise ErrorGit(_("No se pudo traer la rama {rama} de origin: {error}").format(rama=rama, error=_ultima_linea(error)))
 
 
 def crear_worktree_desde_remoto(carpeta: Path, rama: str, tiempo: float = TIEMPO_FETCH) -> Path:
@@ -381,10 +383,10 @@ def crear_worktree_desde_remoto(carpeta: Path, rama: str, tiempo: float = TIEMPO
 	"""
 	raiz = _raiz_o_error(carpeta)
 	if not tiene_origin(raiz):
-		raise ErrorGit("El repositorio no tiene un remoto llamado origin.")
+		raise ErrorGit(_("El repositorio no tiene un remoto llamado origin."))
 	principal = rama_principal_remota(raiz)
 	if principal is None:
-		raise ErrorGit("No se sabe cuál es la rama principal de origin (ni origin/HEAD, ni origin/main, ni origin/master).")
+		raise ErrorGit(_("No se sabe cuál es la rama principal de origin (ni origin/HEAD, ni origin/main, ni origin/master)."))
 	traer_rama_remota(raiz, principal, tiempo)
 	return crear_worktree(raiz, rama, base=f"refs/remotes/origin/{principal}")
 
@@ -406,8 +408,9 @@ class RamaGit:
 	def texto(self) -> str:
 		"""Cómo se enseña en la lista: «x», «x (en origin)» o «x (ya sacada en C:\\...)»."""
 		if self.sacada_en:
-			return f"{self.nombre} (ya sacada en {self.sacada_en}: no se puede usar en otra copia)"
-		return f"{self.nombre} (en origin)" if self.remota else self.nombre
+			return _("{rama} (ya sacada en {carpeta}: no se puede usar en otra copia)").format(rama=self.nombre,
+				carpeta=self.sacada_en)
+		return _("{rama} (en origin)").format(rama=self.nombre) if self.remota else self.nombre
 
 
 def ramas_sacadas(carpeta: Path) -> dict[str, str]:
@@ -441,7 +444,7 @@ def ramas_disponibles(carpeta: Path, traer: bool = True, tiempo: float = TIEMPO_
 			log.info("No se pudo poner al día la lista de ramas de origin: %s", _ultima_linea(error))
 	codigo, salida, error = _git(raiz, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin")
 	if codigo != 0:
-		raise ErrorGit("Git no pudo listar las ramas: " + _ultima_linea(error))
+		raise ErrorGit(_("Git no pudo listar las ramas: {error}").format(error=_ultima_linea(error)))
 	locales: list[str] = []
 	remotas: list[str] = []
 	for linea in salida.splitlines():
@@ -461,10 +464,10 @@ def ramas_disponibles(carpeta: Path, traer: bool = True, tiempo: float = TIEMPO_
 def crear_worktree_rama_existente(carpeta: Path, rama: RamaGit) -> Path:
 	"""Copia aislada en una rama que ya existe (local o de ``origin``). Lanza ``ErrorGit``."""
 	if rama.sacada_en:
-		raise ErrorGit(f"La rama {rama.nombre} ya está sacada en {rama.sacada_en}, y git no deja usar la misma rama "
-			"en dos copias. Elige otra o crea una rama nueva.")
+		raise ErrorGit(_("La rama {rama} ya está sacada en {carpeta}, y git no deja usar la misma rama "
+			"en dos copias. Elige otra o crea una rama nueva.").format(rama=rama.nombre, carpeta=rama.sacada_en))
 	if not nombre_rama_valido(rama.nombre):
-		raise ErrorGit("El nombre de la rama no es válido.")
+		raise ErrorGit(_("El nombre de la rama no es válido."))
 	raiz = _raiz_o_error(carpeta)
 	destino = _destino_copia(raiz, rama.nombre)
 	if rama.remota:
@@ -473,7 +476,7 @@ def crear_worktree_rama_existente(carpeta: Path, rama: RamaGit) -> Path:
 		argumentos = ["worktree", "add", str(destino), rama.nombre]
 	codigo, _salida, error = _git(raiz, *argumentos, tiempo=120)
 	if codigo != 0:
-		raise ErrorGit("Git no pudo crear la copia aislada: " + _ultima_linea(error))
+		raise ErrorGit(_("Git no pudo crear la copia aislada: {error}").format(error=_ultima_linea(error)))
 	_excluir(raiz, ".ctrlia/")
 	return destino
 
@@ -570,12 +573,12 @@ def cambios_sin_confirmar(carpeta: Path, tiempo: float = 30) -> tuple[Path, list
 	codigo, salida, error = _git(raiz, "-c", "core.quotepath=false", "diff", "--numstat", "-z", "--no-ext-diff",
 		"--no-color", base, "--", tiempo=tiempo)
 	if codigo != 0:
-		raise ErrorGit("Git no pudo comparar los cambios: " + _ultima_linea(error))
+		raise ErrorGit(_("Git no pudo comparar los cambios: {error}").format(error=_ultima_linea(error)))
 	cambios = analizar_numstat(salida)
 	codigo, salida, error = _git(raiz, "-c", "core.quotepath=false", "ls-files", "-z", "--others", "--exclude-standard",
 		tiempo=tiempo)
 	if codigo != 0:
-		raise ErrorGit("Git no pudo listar los archivos nuevos: " + _ultima_linea(error))
+		raise ErrorGit(_("Git no pudo listar los archivos nuevos: {error}").format(error=_ultima_linea(error)))
 	for ruta in (parte for parte in salida.split("\0") if parte):
 		anadidas, quitadas = _contar_nuevo(raiz / ruta)
 		cambios.append(CambioGit(ruta, anadidas, quitadas, nuevo=True))
@@ -596,11 +599,11 @@ def diff_de(raiz: Path, cambio: CambioGit, tiempo: float = 30) -> str:
 			with ruta.open("rb") as archivo:
 				return archivo.read(MAX_ARCHIVO_NUEVO).decode("utf-8", "replace").replace("\r\n", "\n")
 		except OSError as error:
-			raise ErrorGit(f"No se pudo leer {cambio.ruta}: {error.strerror or error}") from error
+			raise ErrorGit(_("No se pudo leer {ruta}: {error}").format(ruta=cambio.ruta, error=error.strerror or error)) from error
 	base = "HEAD" if _existe_ref(raiz, "HEAD") else ARBOL_VACIO
 	rutas = [cambio.movido_desde, cambio.ruta] if cambio.movido_desde else [cambio.ruta]
 	codigo, salida, error = _git(raiz, "-c", "core.quotepath=false", "diff", "--no-ext-diff", "--no-color", "--no-textconv",
 		base, "--", *rutas, tiempo=tiempo)
 	if codigo != 0:
-		raise ErrorGit("Git no pudo mostrar los cambios: " + _ultima_linea(error))
+		raise ErrorGit(_("Git no pudo mostrar los cambios: {error}").format(error=_ultima_linea(error)))
 	return salida

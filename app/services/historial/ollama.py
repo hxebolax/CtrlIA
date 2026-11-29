@@ -64,7 +64,7 @@ def listar_chats(ruta: Path | None = None) -> list[dict[str, Any]]:
 		titulo = str(chat["title"] or "").strip()
 		if not titulo:
 			primero = next((m["content"] for m in visibles if m["role"] == "user"), "")
-			titulo = " ".join(str(primero).split())[:80] or "Chat de Ollama"
+			titulo = " ".join(str(primero).split())[:80] or _("Chat de Ollama")
 		creada = fecha(chat["created_at"])
 		resultado.append({
 			"id": identificador,

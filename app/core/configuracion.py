@@ -34,6 +34,7 @@ y ``MIGRACIONES`` al proyecto.
 
 from __future__ import annotations
 
+import builtins
 import copy
 import json
 import logging
@@ -51,6 +52,21 @@ from pathlib import Path
 from typing import Any
 
 log = logging.getLogger(__name__)
+
+
+def _(texto: str) -> str:
+	"""Traduce con el ``_`` de gettext si la aplicación lo instaló en builtins.
+
+	La configuración se carga ANTES de elegir el idioma (el idioma está en ella): lo
+	que se calcula al cargar se marca con ``N_`` y se traduce al mostrarlo.
+	"""
+	traducir = getattr(builtins, "_", None)
+	return traducir(texto) if callable(traducir) else texto
+
+
+def N_(texto: str) -> str:  # noqa: N802 - convención de gettext
+	"""Marca un texto para traducir sin traducirlo aún (se traduce al mostrarlo)."""
+	return texto
 
 # Variable de entorno que redirige la carpeta data (la usan las pruebas).
 VARIABLE_DATA = "APP_DATA_DIR"
@@ -124,6 +140,14 @@ VALORES_POR_DEFECTO: dict[str, dict[str, Any]] = {
 		"preguntas_codex": False,
 		# Las órdenes de Codex pueden usar Internet sin dejar de estar limitadas a la carpeta (npm install, pip, git push).
 		"red_codex": False,
+		# 1.8.0: si un límite de uso corta el turno, Ctrl+IA guarda ese mensaje y lo vuelve a enviar cuando se reinicia
+		# (app/services/gestor.py, «Seguir solo cuando se reinicia el límite de uso»).
+		"seguir_al_reiniciar_limite": True,
+		# 1.8.0: Claude Code sugiere el siguiente mensaje (--prompt-suggestions); cada sugerencia gasta algo del plan.
+		"sugerencias_claude": False,
+		# 1.8.0: detener el turno de Claude, con cualquier modelo, cuando empieza a gastar créditos de uso (con Fable se
+		# detiene siempre si el plan no se lo permite).
+		"detener_creditos_claude": False,
 	},
 	"skills": {
 		# Las skills de ejemplo de data/skills_ejemplo ya se cargaron en el catálogo (solo la primera vez:
@@ -250,6 +274,7 @@ VALORES_POR_DEFECTO: dict[str, dict[str, Any]] = {
 		"servicio": True,
 		"tarea_inicio": True,
 		"tarea_fin": True,
+		"fin_lista": True,
 	},
 	"notificaciones": {
 		"modo": "te_necesita",
@@ -455,24 +480,25 @@ def validar_valor(clave: str, valor: Any, reglas: dict[str, Regla] | None = None
 	"""Lanza ``ErrorValidacion`` si ``valor`` no es válido para ``clave``."""
 	reglas = REGLAS if reglas is None else reglas
 	por_defecto = VALORES_POR_DEFECTO if por_defecto is None else por_defecto
-	seccion, _, nombre = clave.partition(".")
+	seccion, _punto, nombre = clave.partition(".")
 	referencia = por_defecto.get(seccion, {}).get(nombre, _SIN_VALOR)
 	if referencia is not _SIN_VALOR and not _tipo_compatible(valor, referencia):
-		raise ErrorValidacion(
-			f"«{clave}» espera {type(referencia).__name__} y recibió {type(valor).__name__}."
-		)
+		raise ErrorValidacion(_("«{clave}» espera {esperado} y recibió {recibido}.").format(
+			clave=clave, esperado=type(referencia).__name__, recibido=type(valor).__name__))
 	regla = reglas.get(clave)
 	if regla is None:
 		return
 	if regla.opciones is not None and valor not in regla.opciones:
-		raise ErrorValidacion(f"«{clave}» solo admite: {', '.join(map(str, regla.opciones))}.")
+		raise ErrorValidacion(_("«{clave}» solo admite: {opciones}.").format(
+			clave=clave, opciones=", ".join(map(str, regla.opciones))))
 	if isinstance(valor, (int, float)) and not isinstance(valor, bool):
 		if regla.minimo is not None and valor < regla.minimo:
-			raise ErrorValidacion(f"«{clave}» debe ser como mínimo {regla.minimo}.")
+			raise ErrorValidacion(_("«{clave}» debe ser como mínimo {minimo}.").format(clave=clave, minimo=regla.minimo))
 		if regla.maximo is not None and valor > regla.maximo:
-			raise ErrorValidacion(f"«{clave}» debe ser como máximo {regla.maximo}.")
+			raise ErrorValidacion(_("«{clave}» debe ser como máximo {maximo}.").format(clave=clave, maximo=regla.maximo))
 	if isinstance(valor, str) and regla.longitud_maxima is not None and len(valor) > regla.longitud_maxima:
-		raise ErrorValidacion(f"«{clave}» admite como máximo {regla.longitud_maxima} caracteres.")
+		raise ErrorValidacion(_("«{clave}» admite como máximo {maximo} caracteres.").format(
+			clave=clave, maximo=regla.longitud_maxima))
 
 
 def _reemplazar(origen: Path, destino: Path, intentos: int = 5) -> None:
@@ -560,7 +586,7 @@ class Configuracion:
 		self._guardado_bloqueado = False
 		#: True si no existía archivo (primer arranque): útil para autodetectar idioma.
 		self.primer_arranque = False
-		#: Texto con lo que se recuperó al cargar (None si todo fue bien).
+		#: Texto con lo que se recuperó al cargar (None si todo fue bien), marcado con N_: tradúzcalo con _() al mostrarlo.
 		self.recuperacion: str | None = None
 		self.cargar()
 
@@ -608,17 +634,17 @@ class Configuracion:
 					log.error("Configuración dañada (%s); copia apartada en %s", error, apartado)
 					leidos = self._leer_respaldo()
 					if leidos is not None:
-						self.recuperacion = "La configuración estaba dañada y se ha recuperado la copia anterior."
+						self.recuperacion = N_("La configuración estaba dañada y se ha recuperado la copia anterior.")
 					else:
 						leidos = {}
-						self.recuperacion = (
+						self.recuperacion = N_(
 							"La configuración estaba dañada y se han restablecido los valores de fábrica."
 						)
 					reescribir = True
 				except OSError:
 					log.error("No se pudo leer la configuración %s; no se sobrescribirá", self.ruta, exc_info=True)
 					self._guardado_bloqueado = True
-					self.recuperacion = "No se pudo leer la configuración; se usan valores de fábrica sin guardar."
+					self.recuperacion = N_("No se pudo leer la configuración; se usan valores de fábrica sin guardar.")
 					leidos = {}
 
 			original = copy.deepcopy(leidos)
@@ -871,7 +897,7 @@ class Configuracion:
 				except OSError:
 					log.debug("No se pudo borrar el temporal %s", temporal, exc_info=True)
 				log.error("No se pudo guardar la configuración en %s", self.ruta, exc_info=True)
-				raise ErrorConfiguracion(f"No se pudo guardar la configuración: {error}") from error
+				raise ErrorConfiguracion(_("No se pudo guardar la configuración: {error}").format(error=error)) from error
 
 	# ── Suscriptores ─────────────────────────────────────────────────────────
 

@@ -22,7 +22,7 @@ from app.ui.comun import _, fecha_relativa, nombre_agente
 
 log = logging.getLogger(__name__)
 
-AVISO_PRIVACIDAD = _(
+AVISO_PRIVACIDAD = N_(
 	"La copia lleva tus conversaciones, tu memoria y tus ajustes, también lo que apareciera en ellas, como una contraseña "
 	"que saliera en una orden. Nunca lleva los inicios de sesión de los agentes. Guárdala en un sitio privado y, mejor, en "
 	"otro disco. Si la cifras y olvidas la frase, no se podrá abrir: nadie puede recuperarla."
@@ -69,7 +69,7 @@ class DialogoHacerCopia(wx.Dialog):
 		_e, self.campo_repetir = crear_campo(panel, _("&Repite la frase:"), wx.TextCtrl, sizer=raiz, style=wx.TE_PASSWORD,
 			ayuda=_("Escribe otra vez la frase, para evitar un error al teclearla."))
 		_e, self.campo_aviso = crear_campo(panel, _("A&ntes de copiar:"), wx.TextCtrl, sizer=raiz,
-			value=(ultima + "\n\n" if ultima else "") + AVISO_PRIVACIDAD, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_WORDWRAP,
+			value=(ultima + "\n\n" if ultima else "") + _(AVISO_PRIVACIDAD), style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_WORDWRAP,
 			ayuda=_("Cuándo fue la última copia y qué lleva una copia."))
 		self.campo_aviso.SetMinSize(self.FromDIP(wx.Size(460, 110)))
 		botones = wx.StdDialogButtonSizer()

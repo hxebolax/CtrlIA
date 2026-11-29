@@ -102,7 +102,7 @@ class Conservador:
 			rutas = sorted(self.raiz.glob(f"*/{REGISTRO}"))
 		except OSError:
 			log.warning("No se pudo leer la carpeta de chats conservados %s", self.raiz, exc_info=True)
-			self.problemas["catalogo"] = "No se pudo leer la carpeta de chats conservados."
+			self.problemas["catalogo"] = _("No se pudo leer la carpeta de chats conservados.")
 			return
 		for ruta in rutas:
 			try:
@@ -114,12 +114,12 @@ class Conservador:
 					self._registros[identificador] = registro
 			except (OSError, ValueError, KeyError, TypeError):
 				log.warning("Registro de chat conservado ilegible: %s", ruta, exc_info=True)
-				self.problemas[str(ruta)] = "No se pudo leer el registro de un chat conservado."
+				self.problemas[str(ruta)] = _("No se pudo leer el registro de un chat conservado.")
 
 	def _ruta(self, identificador: str) -> Path:
 		# El identificador se comprueba aquí: un registro no puede elegir un archivo cualquiera.
 		if not _ID_SEGURO.match(identificador or ""):
-			raise ValueError("Identificador de sesión no válido")
+			raise ValueError(_("Identificador de sesión no válido"))
 		return self.raiz / identificador / TRANSCRIPCION
 
 	# ── Consultas ─────────────────────────────────────────────────────────────
@@ -188,7 +188,8 @@ class Conservador:
 			except (OSError, ValueError, TypeError) as error:
 				log.warning("No se pudo conservar la sesión %s: %s", identificador, error)
 				with self._condicion:
-					self.problemas[identificador] = f"No se pudo copiar la conversación ({type(error).__name__})."
+					self.problemas[identificador] = _("No se pudo copiar la conversación ({tipo}).").format(
+						tipo=type(error).__name__)
 			finally:
 				self._borrar_olvidadas()
 				with self._condicion:
@@ -271,7 +272,7 @@ class Conservador:
 		except FileNotFoundError:
 			if anterior is None:
 				with self._condicion:
-					self.problemas[identificador] = "El original desapareció antes de la primera copia."
+					self.problemas[identificador] = _("El original desapareció antes de la primera copia.")
 			return False
 		sello = [estado.st_size, estado.st_mtime_ns, estado.st_ino]
 		registro = {"id": identificador, "metadatos": dict(metadatos), "sello": sello}
@@ -421,14 +422,15 @@ def _texto_claude() -> str:
 			log.debug("Ajustes de Claude Code ilegibles: %s", ruta, exc_info=True)
 			problema = True
 	if problema:
-		return "Claude Code: no se ha podido saber cuánto guarda, porque uno de sus archivos de ajustes no se puede leer."
+		return _("Claude Code: no se ha podido saber cuánto guarda, porque uno de sus archivos de ajustes no se puede leer.")
 	dias = valores.get("cleanupPeriodDays", 30)
 	escritorio = valores.get("desktopSessionCleanupPeriodDays", 0)
-	texto = (f"Claude Code: guarda las conversaciones {dias} días (cleanupPeriodDays; 30 de fábrica). Los ajustes de una "
-		"carpeta o la política de una empresa pueden cambiarlo. ")
+	# Traductores: cleanupPeriodDays es el nombre de un ajuste de Claude Code; no se traduce.
+	texto = _("Claude Code: guarda las conversaciones {dias} días (cleanupPeriodDays; 30 de fábrica). Los ajustes de una "
+		"carpeta o la política de una empresa pueden cambiarlo. ").format(dias=dias)
 	if escritorio:
-		return texto + f"Las de la app de escritorio, al menos {max(dias, escritorio)} días."
-	return texto + "Las versiones recientes no aplican ese límite a las de la app de escritorio."
+		return texto + _("Las de la app de escritorio, al menos {dias} días.").format(dias=max(dias, escritorio))
+	return texto + _("Las versiones recientes no aplican ese límite a las de la app de escritorio.")
 
 
 def describir_retencion() -> str:
@@ -437,20 +439,22 @@ def describir_retencion() -> str:
 		claude = _texto_claude()
 	except Exception:  # noqa: BLE001 - es un texto de ayuda: nunca debe impedir abrir Preferencias
 		log.warning("No se pudo averiguar cuánto guarda Claude Code", exc_info=True)
-		claude = "Claude Code: no se ha podido saber cuánto guarda."
+		claude = _("Claude Code: no se ha podido saber cuánto guarda.")
 	cuantas, octetos = conservador().resumen()
 	problemas = len(conservador().problemas)
 	lineas = [
 		claude,
-		"Codex: no tiene un límite automático documentado para sus conversaciones.",
-		"Gemini CLI: 30 días de fábrica en sus versiones recientes (general.sessionRetention.maxAge).",
-		"Antigravity: no tiene un límite automático documentado.",
-		"Ctrl+IA guarda sus propias sesiones en su base de datos y no las borra nunca.",
-		f"Conversaciones de Claude Code conservadas aquí: {cuantas} ({tamano_legible(octetos)}). Las copias no caducan, no "
-		"van cifradas y, cuando el original desaparece, se leen sin poder cambiarlas. «Hacer una copia ahora» las incluye.",
+		_("Codex: no tiene un límite automático documentado para sus conversaciones."),
+		# Traductores: general.sessionRetention.maxAge es el nombre de un ajuste de Gemini CLI; no se traduce.
+		_("Gemini CLI: 30 días de fábrica en sus versiones recientes (general.sessionRetention.maxAge)."),
+		_("Antigravity: no tiene un límite automático documentado."),
+		_("Ctrl+IA guarda sus propias sesiones en su base de datos y no las borra nunca."),
+		_("Conversaciones de Claude Code conservadas aquí: {cuantas} ({tamano}). Las copias no caducan, no "
+		"van cifradas y, cuando el original desaparece, se leen sin poder cambiarlas. «Hacer una copia ahora» las incluye.").format(
+			cuantas=cuantas, tamano=tamano_legible(octetos)),
 	]
 	if problemas:
-		lineas.append(f"Copias con problemas: {problemas} (más detalles en el registro).")
+		lineas.append(_("Copias con problemas: {problemas} (más detalles en el registro).").format(problemas=problemas))
 	return "\n".join(lineas)
 
 

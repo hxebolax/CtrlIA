@@ -115,17 +115,17 @@ class EquipoSSH:
 def validar_equipo(equipo: EquipoSSH) -> str | None:
 	"""Mensaje de error para la persona, o ``None`` si el equipo vale."""
 	if not equipo.nombre.strip():
-		return "Escribe un nombre para el equipo."
+		return _("Escribe un nombre para el equipo.")
 	if not equipo.destino or equipo.destino.startswith("-") or not _RE_DESTINO.match(equipo.destino):
-		return ("Escribe el destino como un nombre de tu archivo .ssh/config (por ejemplo «mac-estudio») o como "
+		return _("Escribe el destino como un nombre de tu archivo .ssh/config (por ejemplo «mac-estudio») o como "
 			"usuario@equipo (por ejemplo «ana@192.168.1.40»), sin espacios.")
 	if not 1 <= equipo.puerto <= 65535:
-		return "El puerto debe estar entre 1 y 65535 (normalmente 22)."
+		return _("El puerto debe estar entre 1 y 65535 (normalmente 22).")
 	if equipo.sistema not in dict(SISTEMAS):
-		return "Elige el sistema del otro equipo: macOS o Linux."
+		return _("Elige el sistema del otro equipo: macOS o Linux.")
 	for nombre in equipo.variables:
 		if not _RE_VARIABLE.match(nombre):
-			return f"«{nombre}» no es un nombre de variable válido (letras, números y guion bajo)."
+			return _("«{nombre}» no es un nombre de variable válido (letras, números y guion bajo).").format(nombre=nombre)
 	return None
 
 
@@ -168,8 +168,9 @@ def equipo_de(extra: dict[str, Any] | None, opcion=None) -> EquipoSSH | None:
 	equipo = equipos(opcion).get(str(datos["equipo"]))
 	if equipo is None:
 		raise ErrorRemoto(
-			f"El equipo «{datos.get('nombre') or datos['equipo']}» de esta sesión ya no está en Herramientas, "
-			"«Equipos por SSH». Vuelve a añadirlo para seguir con la sesión."
+			_("El equipo «{equipo}» de esta sesión ya no está en Herramientas, "
+			"«Equipos por SSH». Vuelve a añadirlo para seguir con la sesión.").format(
+				equipo=datos.get("nombre") or datos["equipo"])
 		)
 	return equipo
 
@@ -184,12 +185,12 @@ def normalizar_carpeta(texto: str) -> str:
 	"""Ruta POSIX limpia («~» y rutas absolutas). Lanza ``ErrorRemoto`` si no lo es."""
 	texto = texto.strip().strip('"').strip("'")
 	if not texto:
-		raise ErrorRemoto("Escribe la carpeta de trabajo del otro equipo, por ejemplo /Users/ana/proyectos/web.")
+		raise ErrorRemoto(_("Escribe la carpeta de trabajo del otro equipo, por ejemplo /Users/ana/proyectos/web."))
 	if "\\" in texto or re.match(r"^[A-Za-z]:", texto):
-		raise ErrorRemoto("Esa ruta es de Windows. En el otro equipo las carpetas son como /Users/ana/proyectos/web "
-			"(macOS) o /home/ana/proyectos/web (Linux).")
+		raise ErrorRemoto(_("Esa ruta es de Windows. En el otro equipo las carpetas son como /Users/ana/proyectos/web "
+			"(macOS) o /home/ana/proyectos/web (Linux)."))
 	if not (texto.startswith("/") or texto == "~" or texto.startswith("~/")):
-		raise ErrorRemoto("La carpeta debe empezar por / o por ~/, por ejemplo ~/proyectos/web.")
+		raise ErrorRemoto(_("La carpeta debe empezar por / o por ~/, por ejemplo ~/proyectos/web."))
 	return str(PurePosixPath(texto)) if texto.startswith("/") else texto.rstrip("/") or "~"
 
 
@@ -256,12 +257,12 @@ def orden_remota(equipo: EquipoSSH, agente: str, argumentos: Iterable[str], carp
 	"""
 	ssh = buscar_ssh()
 	if ssh is None:
-		raise ErrorRemoto("No se encuentra ssh.exe. Instala «Cliente OpenSSH» en Configuración de Windows, "
-			"Sistema, Características opcionales.")
+		raise ErrorRemoto(_("No se encuentra ssh.exe. Instala «Cliente OpenSSH» en Configuración de Windows, "
+			"Sistema, Características opcionales."))
 	error = validar_equipo(equipo)
 	if error is not None:
 		raise ErrorRemoto(error)
-	guion = guion_remoto(equipo, agente, argumentos, carpeta, quitar, anadir, programa)
+	guion =guion_remoto(equipo, agente, argumentos, carpeta, quitar, anadir, programa)
 	return [str(ssh), *opciones_ssh(equipo, terminal), "--", equipo.destino, 'exec "$SHELL" -l -c ' + shlex.quote(guion)]
 
 
@@ -304,20 +305,22 @@ def explicar_error_ssh(errores: str) -> str:
 	"""Traduce los errores habituales de SSH a una explicación con la solución."""
 	texto = errores.lower()
 	if "permission denied" in texto:
-		return ("El otro equipo no acepta tu clave SSH. Crea una clave con «ssh-keygen» y copia el contenido de "
+		return _("El otro equipo no acepta tu clave SSH. Crea una clave con «ssh-keygen» y copia el contenido de "
 			"tu archivo .ssh\\id_ed25519.pub al final de ~/.ssh/authorized_keys del otro equipo. Si la clave "
 			"tiene contraseña, añádela al agente de claves de Windows con «ssh-add».")
 	if "host key verification failed" in texto or "no matching host key" in texto:
-		return ("Es la primera conexión (o la huella del equipo ha cambiado). Abre una terminal, escribe "
+		return _("Es la primera conexión (o la huella del equipo ha cambiado). Abre una terminal, escribe "
 			"«ssh destino» y acepta la huella escribiendo «yes». Ctrl+IA no la acepta por su cuenta.")
 	if "could not resolve hostname" in texto or "name or service not known" in texto:
-		return "No se encuentra el equipo. Revisa el nombre o la dirección IP del destino."
+		return _("No se encuentra el equipo. Revisa el nombre o la dirección IP del destino.")
 	if "connection refused" in texto:
-		return ("El otro equipo rechaza la conexión. En el Mac, activa «Sesión remota» en Ajustes del Sistema, "
+		return _("El otro equipo rechaza la conexión. En el Mac, activa «Sesión remota» en Ajustes del Sistema, "
 			"General, Compartir; en Linux, instala y arranca el servidor OpenSSH.")
+	# «tiempo agotado» lo pone _ejecutar como marca interna: no se traduce.
 	if "timed out" in texto or "tiempo agotado" in texto:
-		return "El otro equipo no responde. Comprueba que está encendido y en la misma red (o el puerto)."
-	return "No se pudo conectar: " + (errores.strip().splitlines()[-1] if errores.strip() else "error desconocido")
+		return _("El otro equipo no responde. Comprueba que está encendido y en la misma red (o el puerto).")
+	return _("No se pudo conectar: {error}").format(
+		error=errores.strip().splitlines()[-1] if errores.strip() else _("error desconocido"))
 
 
 def comprobar(equipo: EquipoSSH, agentes: Iterable[str] = ("claude", "codex", "gemini", "antigravity", "ollama")) -> list[Resultado]:
@@ -325,11 +328,11 @@ def comprobar(equipo: EquipoSSH, agentes: Iterable[str] = ("claude", "codex", "g
 	try:
 		orden = orden_remota(equipo, "sh", ["-c", "echo ctrlia-conexion-ok"])
 	except ErrorRemoto as error:
-		return [Resultado("Conexión", False, str(error))]
+		return [Resultado(_("Conexión"), False, str(error))]
 	codigo, salida, errores = _ejecutar(orden, TIEMPO_COMPROBACION)
 	if "ctrlia-conexion-ok" not in salida:
-		return [Resultado("Conexión", False, explicar_error_ssh(errores or salida))]
-	resultados = [Resultado("Conexión", True, f"Conectado con {equipo.destino} sin contraseña.")]
+		return [Resultado(_("Conexión"), False, explicar_error_ssh(errores or salida))]
+	resultados = [Resultado(_("Conexión"), True, _("Conectado con {destino} sin contraseña.").format(destino=equipo.destino))]
 	lista = list(agentes)
 	pruebas = []
 	for agente in lista:
@@ -338,7 +341,7 @@ def comprobar(equipo: EquipoSSH, agentes: Iterable[str] = ("claude", "codex", "g
 	codigo, salida, errores = _ejecutar(orden_remota(equipo, "sh", ["-c", "; ".join(pruebas)]), TIEMPO_COMPROBACION)
 	bloques = {}
 	for trozo in salida.split("@@")[1:]:
-		nombre, _, resto = trozo.partition("\n")
+		nombre, _sep, resto = trozo.partition("\n")
 		bloques[nombre.strip()] = [linea for linea in resto.strip().splitlines() if linea.strip()]
 	encontrados = []
 	for agente in lista:
@@ -346,12 +349,17 @@ def comprobar(equipo: EquipoSSH, agentes: Iterable[str] = ("claude", "codex", "g
 		nombre = _NOMBRES.get(agente, agente)
 		if not lineas:
 			resultados.append(Resultado(nombre, False,
-				f"No se encuentra «{equipo.programa(agente)}» en el otro equipo. Si está instalado, escribe su ruta completa "
-				"en el equipo (por ejemplo /Users/ana/.local/bin/claude) o añade su carpeta al PATH en ~/.zshenv."))
+				_("No se encuentra «{programa}» en el otro equipo. Si está instalado, escribe su ruta completa "
+				"en el equipo (por ejemplo /Users/ana/.local/bin/claude) o añade su carpeta al PATH en ~/.zshenv.").format(
+					programa=equipo.programa(agente))))
 			continue
 		version = lineas[1] if len(lineas) > 1 else ""
 		encontrados.append(agente)
-		resultados.append(Resultado(nombre, True, f"Encontrado en {lineas[0]}" + (f", versión {version}." if version else ".")))
+		if version:
+			detalle = _("Encontrado en {ruta}, versión {version}.").format(ruta=lineas[0], version=version)
+		else:
+			detalle = _("Encontrado en {ruta}.").format(ruta=lineas[0])
+		resultados.append(Resultado(nombre, True, detalle))
 	resultados.extend(_comprobar_sesiones(equipo, encontrados))
 	return resultados
 
@@ -364,28 +372,29 @@ def _comprobar_sesiones(equipo: EquipoSSH, agentes: list[str]) -> list[Resultado
 	if "codex" in agentes:
 		codigo, salida, errores = _ejecutar(orden_remota(equipo, "codex", ["login", "status"]), TIEMPO_COMPROBACION)
 		if codigo == 0:
-			resultados.append(Resultado("Sesión de Codex", True, "Codex tiene la sesión iniciada."))
+			resultados.append(Resultado(_("Sesión de Codex"), True, _("Codex tiene la sesión iniciada.")))
 		else:
-			resultados.append(Resultado("Sesión de Codex", False,
-				"Codex no tiene la sesión iniciada en el otro equipo. Pulsa «Abrir una consola en el equipo» y escribe "
+			resultados.append(Resultado(_("Sesión de Codex"), False,
+				_("Codex no tiene la sesión iniciada en el otro equipo. Pulsa «Abrir una consola en el equipo» y escribe "
 				"«codex login --device-auth»: te da una dirección y un código para entrar desde el navegador de Windows. "
-				"Conviene poner cli_auth_credentials_store = \"file\" en ~/.codex/config.toml del otro equipo."))
+				"Conviene poner cli_auth_credentials_store = \"file\" en ~/.codex/config.toml del otro equipo.")))
 	if "claude" in agentes:
-		argumentos = ["-p", "Responde solo con la palabra ok.", "--output-format", "json", "--max-turns", "1"]
+		argumentos = ["-p", _("Responde solo con la palabra ok."), "--output-format", "json", "--max-turns", "1"]
 		codigo, salida, errores = _ejecutar(orden_remota(equipo, "claude", argumentos,
 			quitar=("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")), 90)
 		texto = (salida + errores).lower()
 		if codigo == 0 and '"is_error":false' in texto.replace(" ", ""):
-			resultados.append(Resultado("Sesión de Claude Code", True, "Claude Code tiene la sesión iniciada."))
+			resultados.append(Resultado(_("Sesión de Claude Code"), True, _("Claude Code tiene la sesión iniciada.")))
 		elif "not logged in" in texto or "login" in texto or "api key" in texto or "keychain" in texto:
-			resultados.append(Resultado("Sesión de Claude Code", False, EXPLICACION_LLAVERO_CLAUDE))
+			resultados.append(Resultado(_("Sesión de Claude Code"), False, _(EXPLICACION_LLAVERO_CLAUDE)))
 		else:
-			ultima = (errores or salida).strip().splitlines()[-1:] or ["sin respuesta"]
-			resultados.append(Resultado("Sesión de Claude Code", False, "Claude Code no respondió bien: " + ultima[0][:300]))
+			ultima = (errores or salida).strip().splitlines()[-1:] or [_("sin respuesta")]
+			resultados.append(Resultado(_("Sesión de Claude Code"), False,
+				_("Claude Code no respondió bien: {detalle}").format(detalle=ultima[0][:300])))
 	return resultados
 
 
-EXPLICACION_LLAVERO_CLAUDE = (
+EXPLICACION_LLAVERO_CLAUDE = N_(
 	"Claude Code no tiene la sesión iniciada por SSH. En un Mac es lo normal: guarda la sesión en el llavero, que "
 	"por SSH está bloqueado. Soluciones: en una terminal de Windows, «ssh -t destino claude» y dentro escribe /login "
 	"(la sesión queda en ~/.claude/.credentials.json); o en el Mac, «claude setup-token» y pon el token en "
@@ -416,7 +425,7 @@ def orden_tunel(equipo: EquipoSSH, puerto_local: int, puerto_remoto: int = 11434
 	"""``ssh -N -L``: reenvía un puerto de Windows al Ollama del otro equipo, sin abrirlo a la red."""
 	ssh = buscar_ssh()
 	if ssh is None:
-		raise ErrorRemoto("No se encuentra ssh.exe.")
+		raise ErrorRemoto(_("No se encuentra ssh.exe."))
 	error = validar_equipo(equipo)
 	if error is not None:
 		raise ErrorRemoto(error)
@@ -478,7 +487,8 @@ def leer_archivo(equipo: EquipoSSH, ruta: str) -> str | None:
 	if codigo == 3 and "ctrlia-no-existe" in errores:
 		return None
 	if codigo != 0:
-		raise ErrorRemoto(f"No se pudo leer {ruta} en «{equipo.nombre}»: {explicar_error_ssh(errores)}")
+		raise ErrorRemoto(_("No se pudo leer {ruta} en «{equipo}»: {error}").format(
+			ruta=ruta, equipo=equipo.nombre, error=explicar_error_ssh(errores)))
 	return salida
 
 
@@ -495,10 +505,11 @@ def escribir_archivo(equipo: EquipoSSH, ruta: str, contenido: str) -> None:
 			env=entorno_ssh(), creationflags=banderas, check=False,
 		)
 	except (subprocess.TimeoutExpired, OSError) as error:
-		raise ErrorRemoto(f"No se pudo escribir {ruta} en «{equipo.nombre}»: {error}") from error
+		raise ErrorRemoto(_("No se pudo escribir {ruta} en «{equipo}»: {error}").format(
+			ruta=ruta, equipo=equipo.nombre, error=error)) from error
 	if resultado.returncode != 0:
-		raise ErrorRemoto(f"No se pudo escribir {ruta} en «{equipo.nombre}»: "
-			+ explicar_error_ssh(resultado.stderr.decode("utf-8", "replace")))
+		raise ErrorRemoto(_("No se pudo escribir {ruta} en «{equipo}»: {error}").format(
+			ruta=ruta, equipo=equipo.nombre, error=explicar_error_ssh(resultado.stderr.decode("utf-8", "replace"))))
 
 
 def orden_consola(equipo: EquipoSSH, agente: str, argumentos: Iterable[str] = ()) -> list[str]:
@@ -514,8 +525,8 @@ def orden_terminal(equipo: EquipoSSH) -> list[str]:
 	"""
 	ssh = buscar_ssh()
 	if ssh is None:
-		raise ErrorRemoto("No se encuentra ssh.exe. Instala «Cliente OpenSSH» en Configuración de Windows, "
-			"Sistema, Características opcionales.")
+		raise ErrorRemoto(_("No se encuentra ssh.exe. Instala «Cliente OpenSSH» en Configuración de Windows, "
+			"Sistema, Características opcionales."))
 	error = validar_equipo(equipo)
 	if error is not None:
 		raise ErrorRemoto(error)
@@ -545,7 +556,7 @@ def leer_variables(texto: str) -> dict[str, str]:
 		nombre, igual, valor = linea.partition("=")
 		nombre = nombre.strip().removeprefix("export ").strip()
 		if not igual or not _RE_VARIABLE.match(nombre):
-			raise ErrorRemoto(f"«{linea}» no es una variable válida. Escribe una por línea, como NOMBRE=valor.")
+			raise ErrorRemoto(_("«{linea}» no es una variable válida. Escribe una por línea, como NOMBRE=valor.").format(linea=linea))
 		variables[nombre] = valor.strip()
 	return variables
 

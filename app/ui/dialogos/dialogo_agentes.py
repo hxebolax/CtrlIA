@@ -30,7 +30,7 @@ from app.ui.comun import _, nombre_agente
 
 log = logging.getLogger(__name__)
 
-TITULO = _("Conversación automática entre sesiones")
+TITULO = N_("Conversación automática entre sesiones")
 
 #: Cuánto se espera a los límites de uso antes de empezar sin saberlos (segundos).
 TIEMPO_LIMITES = 20.0
@@ -41,7 +41,7 @@ class DialogoConversacionSesiones(wx.Dialog):
 
 	def __init__(self, padre: wx.Window | None, origen: str, destinos: Sequence[str],
 			comprobar: Callable[[int], str] | None = None) -> None:
-		super().__init__(padre, title=TITULO, style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER, name=TITULO)
+		super().__init__(padre, title=_(TITULO), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER, name=_(TITULO))
 		self._comprobar = comprobar or (lambda _indice: "")
 		self.elegido: Preparacion | None = None
 		self._de_plantilla = ("", "")
@@ -65,7 +65,7 @@ class DialogoConversacionSesiones(wx.Dialog):
 		_e, self.plantilla = crear_campo(
 			panel, _("Pl&antilla:"), wx.Choice,
 			choices=[_("Sin plantilla: escribes tú las instrucciones")]
-				+ [f"{p.nombre}: {p.descripcion}" for p in dialogo_agentes.PLANTILLAS],
+				+ [_("{nombre}: {descripcion}").format(nombre=_(p.nombre), descripcion=_(p.descripcion)) for p in dialogo_agentes.PLANTILLAS],
 			ayuda=_("Un tipo de conversación ya pensado: rellena las instrucciones de las dos sesiones, que puedes cambiar "
 				"después. No cambia los permisos de las sesiones: revisa antes qué puede hacer cada una."),
 			sizer=raiz,
@@ -131,7 +131,7 @@ class DialogoConversacionSesiones(wx.Dialog):
 		"""Rellena las instrucciones; «Sin plantilla» solo quita lo que puso una plantilla, no lo que escribió la persona."""
 		indice = self.plantilla.GetSelection() - 1
 		plantilla = dialogo_agentes.PLANTILLAS[indice] if 0 <= indice < len(dialogo_agentes.PLANTILLAS) else None
-		nuevas = (plantilla.instruccion_a, plantilla.instruccion_b) if plantilla else ("", "")
+		nuevas = (_(plantilla.instruccion_a), _(plantilla.instruccion_b)) if plantilla else ("", "")
 		for campo, anterior, nueva in zip((self.instruccion_a, self.instruccion_b), self._de_plantilla, nuevas, strict=True):
 			if plantilla is not None or campo.GetValue() == anterior:
 				campo.SetValue(nueva)
@@ -352,7 +352,7 @@ def comprobar_limites(ventana: Any, proveedores: Sequence[str], seguir: Callable
 		ventana.__dict__.pop("_comprobando_limites", None)
 		if cercanos:
 			pregunta = _("{l}\n\nCada turno de la conversación automática gasta de tu cuenta. ¿Empezarla de todos modos?")
-			if confirmar(ventana, pregunta.format(l="\n".join(cercanos)), TITULO, peligroso=True) != wx.ID_YES:
+			if confirmar(ventana, pregunta.format(l="\n".join(cercanos)), _(TITULO), peligroso=True) != wx.ID_YES:
 				if si_no is not None:
 					si_no()
 				return
@@ -400,17 +400,17 @@ def empezar(ventana: Any) -> None:
 	anterior = actual(ventana)
 	if anterior is not None and anterior.activa:
 		mostrar_mensaje(ventana, _("Ya hay una conversación entre sesiones en marcha. {r} Detenla antes con Sesión, "
-			"Detener la conversación entre sesiones.").format(r=anterior.resumen()), TITULO)
+			"Detener la conversación entre sesiones.").format(r=anterior.resumen()), _(TITULO))
 		return
 	if gestor.ocupada(fila.clave):
 		mostrar_mensaje(ventana, _("«{t}» está trabajando. Espera a que termine su turno, o detenla, y vuelve a "
-			"empezar la conversación.").format(t=fila.titulo), TITULO)
+			"empezar la conversación.").format(t=fila.titulo), _(TITULO))
 		return
 	destinos = reenviar.destinos(ventana._todas, fila.clave, lambda f: gestor.proveedor(f.proveedor) is not None)
 	if not destinos:
 		mostrar_mensaje(ventana, _("No hay otra sesión con la que conversar. Puede ser cualquier sesión de Ctrl+IA, de "
 			"cualquier agente (no las de otros programas, ni las ocultas o archivadas). Crea una con Archivo, Nueva "
-			"sesión."), TITULO)
+			"sesión."), _(TITULO))
 		return
 	nombres = [_("{t}, {a}, {c}").format(t=d.titulo, a=nombre_agente(d.proveedor), c=d.carpeta or _("sin carpeta"))
 		for d in destinos]
@@ -519,10 +519,10 @@ def crear(ventana: Any, a: Participante, b: Participante, tarea: str, max_turnos
 
 	def avisar(texto: str, importante: bool) -> None:
 		if importante:
-			avisos.notificar(texto, TITULO, padre=ventana)
+			avisos.notificar(texto, _(TITULO), padre=ventana)
 			if not avisos.aplicacion_activa():
 				avisos.sonar("permiso")
-				avisos.notificacion_sistema(TITULO, texto[:200])
+				avisos.notificacion_sistema(_(TITULO), texto[:200])
 		else:
 			avisos.anunciar(texto)
 

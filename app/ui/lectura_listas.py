@@ -26,21 +26,21 @@ Opcion = Callable[[str, Any], Any]
 
 #: Columnas posibles de la lista de mensajes: id → (cabecera, ancho).
 COLUMNAS_MENSAJES: dict[str, tuple[str, int]] = {
-	"numero": (_("Número"), 70),
-	"quien": (_("Quién"), 110),
-	"mensaje": (_("Mensaje"), 640),
-	"indicadores": (_("Indicadores"), 200),
-	"hora": (_("Hora"), 120),
+	"numero": (N_("Número"), 70),
+	"quien": (N_("Quién"), 110),
+	"mensaje": (N_("Mensaje"), 640),
+	"indicadores": (N_("Indicadores"), 200),
+	"hora": (N_("Hora"), 120),
 }
 MENSAJES_PREDETERMINADAS = ["quien", "mensaje", "hora", "indicadores"]
 
 #: Columnas posibles de la lista de grupos.
 COLUMNAS_GRUPOS: dict[str, tuple[str, int]] = {
-	"nombre": (_("Nombre"), 260),
-	"sesiones": (_("Sesiones"), 90),
-	"descripcion": (_("Descripción"), 320),
-	"agente": (_("Agente predeterminado"), 150),
-	"carpeta": (_("Carpeta predeterminada"), 220),
+	"nombre": (N_("Nombre"), 260),
+	"sesiones": (N_("Sesiones"), 90),
+	"descripcion": (N_("Descripción"), 320),
+	"agente": (N_("Agente predeterminado"), 150),
+	"carpeta": (N_("Carpeta predeterminada"), 220),
 }
 GRUPOS_PREDETERMINADAS = ["nombre", "sesiones", "descripcion"]
 

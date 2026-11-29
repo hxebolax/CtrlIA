@@ -131,7 +131,16 @@ def notas_de_release(raiz: Path, version: str) -> str | None:
 	entrada = documentacion.notas_de_version(texto, version)
 	if entrada is None or not entrada.texto.strip():
 		return None
-	return entrada.texto.strip() + "\n"
+	notas = entrada.texto.strip() + "\n"
+	# Las notas en inglés (docs/en/changelog.md), si las hay, van debajo: la release es para todos.
+	try:
+		ingles = documentacion.notas_de_version(
+			(raiz / "docs" / "en" / documentacion.CHANGELOG).read_text(encoding="utf-8-sig"), version)
+	except OSError:
+		ingles = None
+	if ingles is not None and ingles.texto.strip():
+		notas += "\n---\n\n## English\n\n" + ingles.texto.strip() + "\n"
+	return notas
 
 
 def destino_configurado(config_local: Path = CONFIG_LOCAL) -> tuple[Path | None, str]:

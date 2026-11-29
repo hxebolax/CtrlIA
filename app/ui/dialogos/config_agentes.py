@@ -61,14 +61,22 @@ from app.ui.comun import _
 
 log = logging.getLogger(__name__)
 
-TODAS = _("Todas")
-SIN_DEFINIR = _("Sin definir")
+TODAS = N_("Todas")
+SIN_DEFINIR = N_("Sin definir")
+
+
+def _traducir(texto: str) -> str:
+	"""Un texto de los catálogos (marcado con ``N_``) en el idioma de la interfaz; vacío si está vacío.
+
+	Nunca ``_("")``: devolvería la cabecera del catálogo.
+	"""
+	return _(texto) if texto else texto
 
 
 def _texto_valor(fila: Fila, valor: Any, existe: bool) -> str:
 	if not existe:
-		defecto = fila.ajuste.defecto if fila.ajuste and fila.ajuste.defecto else _("el del agente")
-		return _("{s} (predeterminado: {d})").format(s=SIN_DEFINIR, d=defecto)
+		defecto = _traducir(fila.ajuste.defecto) if fila.ajuste and fila.ajuste.defecto else _("el del agente")
+		return _("{s} (predeterminado: {d})").format(s=_(SIN_DEFINIR), d=defecto)
 	return describir(fila.ajuste, valor)
 
 
@@ -77,17 +85,17 @@ def explicacion(fila: Fila, agente: AgenteConfigurable, ambito: str) -> str:
 	ajuste = fila.ajuste
 	if ajuste is None:
 		return _("Clave «{c}» del archivo que Ctrl+IA no conoce. Puedes cambiar su valor como JSON o quitarla.").format(c=fila.clave)
-	partes = [ajuste.ayuda or ajuste.etiqueta]
+	partes = [_traducir(ajuste.ayuda or ajuste.etiqueta)]
 	partes.append(_("Clave en el archivo: {c}.").format(c=ajuste.clave))
 	if ajuste.defecto:
-		partes.append(_("Si no se define: {d}.").format(d=ajuste.defecto))
+		partes.append(_("Si no se define: {d}.").format(d=_traducir(ajuste.defecto)))
 	if ajuste.ambitos and ambito not in ajuste.ambitos:
-		nombres = ", ".join(a.nombre for a in agente.ambitos if a.id in ajuste.ambitos)
+		nombres = ", ".join(_traducir(a.nombre) for a in agente.ambitos if a.id in ajuste.ambitos)
 		partes.append(_("Atención: en este archivo no tiene efecto; solo vale en: {a}.").format(a=nombres))
 	if ajuste.obsoleta:
 		partes.append(_("Esta opción ya no tiene efecto: puedes quitarla con Suprimir."))
 	if ajuste.riesgo:
-		partes.append(_("Cuidado: {r}").format(r=ajuste.riesgo))
+		partes.append(_("Cuidado: {r}").format(r=_traducir(ajuste.riesgo)))
 	return " ".join(partes)
 
 
@@ -96,7 +104,7 @@ class DialogoValor(wx.Dialog):
 
 	def __init__(self, padre: wx.Window | None, fila: Fila, valor: Any, existe: bool, texto_ayuda: str) -> None:
 		ajuste = fila.ajuste
-		nombre = ajuste.etiqueta if ajuste else fila.clave
+		nombre = _traducir(ajuste.etiqueta) if ajuste else fila.clave
 		super().__init__(padre, title=_("Cambiar «{n}»").format(n=nombre), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
 		self.fila = fila
 		self.tipo = ajuste.tipo if ajuste else JSON
@@ -114,7 +122,7 @@ class DialogoValor(wx.Dialog):
 				ayuda=_("Activado o desactivado."))
 			self.control.SetSelection(0 if (valor if existe else False) else 1)
 		elif self.tipo == OPCION:
-			etiquetas = [e for _v, e in ajuste.opciones] + ([_("Otro valor (escríbelo debajo)")] if ajuste.libre else [])
+			etiquetas = [_traducir(e) for _v, e in ajuste.opciones] + ([_("Otro valor (escríbelo debajo)")] if ajuste.libre else [])
 			_e, self.control = crear_campo(panel, _("&Valor:"), wx.Choice, sizer=raiz, choices=etiquetas,
 				ayuda=_("Elige el valor."))
 			valores = [v for v, _e in ajuste.opciones]
@@ -161,7 +169,7 @@ class DialogoValor(wx.Dialog):
 			texto = json.dumps(valor, ensure_ascii=False, indent=2) if existe else ""
 			_e, self.control = crear_campo(panel, _("&Valor (JSON):"), wx.TextCtrl, sizer=raiz, value=texto,
 				style=wx.TE_MULTILINE | wx.TE_DONTWRAP,
-				ayuda=_("Escribe el valor en formato JSON: true, false, un número, \"un texto\" entre comillas, [lista] u {objeto}."))
+				ayuda=_("Escribe el valor en formato JSON: true, false, un número, \"un texto\" entre comillas, [lista] o un objeto entre llaves."))
 			self.control.SetMinSize(self.FromDIP(wx.Size(460, 160)))
 		raiz.Add(crear_botonera(panel, wx.OK | wx.CANCEL), 0, wx.ALIGN_RIGHT | wx.ALL, 8)
 		for identificador, texto_boton in ((wx.ID_OK, _("Usa este valor. Se guarda al pulsar «Guardar» en la ventana anterior.")),
@@ -434,7 +442,7 @@ class DialogoConfigAgentes(wx.Dialog):
 			return
 		self.cambios.clear()
 		if rellenar_ambitos:
-			self.campo_ambito.Set([a.nombre for a in self.agente.ambitos])
+			self.campo_ambito.Set([_traducir(a.nombre) for a in self.agente.ambitos])
 			self.campo_ambito.SetSelection(0)
 		ambito = self.agente.ambito(self.ambito)
 		self.campo_carpeta.Enable(ambito.necesita_carpeta)
@@ -464,9 +472,9 @@ class DialogoConfigAgentes(wx.Dialog):
 				estado = _("{r}\nExiste.").format(r=ruta)
 			else:
 				estado = _("{r}\nNo existe todavía: se creará al guardar.").format(r=ruta)
-		self.campo_archivo.ChangeValue(f"{estado}\n{agente.nota}".strip())
+		self.campo_archivo.ChangeValue(f"{estado}\n{_traducir(agente.nota)}".strip())
 		self._filas = filas(agente, self.documento, self.ambito) if self.documento is not None else []
-		categorias = [TODAS, *list(dict.fromkeys(f.categoria for f in self._filas))]
+		categorias = [_(TODAS), *list(dict.fromkeys(_traducir(f.categoria) for f in self._filas))]
 		anterior = self.campo_categoria.GetStringSelection()
 		self.campo_categoria.Set(categorias)
 		self.campo_categoria.SetSelection(categorias.index(anterior) if anterior in categorias else 0)
@@ -489,10 +497,10 @@ class DialogoConfigAgentes(wx.Dialog):
 		texto = _texto_valor(fila, valor, existe)
 		if fila.clave in self.cambios:
 			texto += _(" (sin guardar)")
-		nombre = fila.ajuste.etiqueta if fila.ajuste else fila.clave
+		nombre = _traducir(fila.ajuste.etiqueta) if fila.ajuste else fila.clave
 		if fila.ajuste and fila.ajuste.riesgo:
 			nombre += _(" (cuidado)")
-		return [nombre, texto, fila.categoria, fila.clave]
+		return [nombre, texto, _traducir(fila.categoria), fila.clave]
 
 	def mostrar(self) -> None:
 		"""Rellena la lista con la categoría y el filtro elegidos, sin perder la opción seleccionada."""
@@ -501,9 +509,9 @@ class DialogoConfigAgentes(wx.Dialog):
 		actual = self.actual()
 		self._visibles = [
 			f for f in self._filas
-			if (categoria in ("", TODAS) or f.categoria == categoria)
-			and (not texto or coincide(" ".join((f.ajuste.etiqueta if f.ajuste else "", f.ajuste.ayuda if f.ajuste else "",
-				f.clave, f.categoria)), texto))
+			if (categoria in ("", _(TODAS)) or _traducir(f.categoria) == categoria)
+			and (not texto or coincide(" ".join((_traducir(f.ajuste.etiqueta) if f.ajuste else "",
+				_traducir(f.ajuste.ayuda) if f.ajuste else "", f.clave, _traducir(f.categoria))), texto))
 		]
 		self.lista.reemplazar_filas([self._valores_fila(f) for f in self._visibles], conservar_foco=False)
 		if actual is not None:
@@ -566,7 +574,7 @@ class DialogoConfigAgentes(wx.Dialog):
 		finally:
 			dialogo.Destroy()
 		self._poner(fila, nuevo)
-		voz.hablar(_("{n}: {v}. Sin guardar.").format(n=fila.ajuste.etiqueta if fila.ajuste else fila.clave,
+		voz.hablar(_("{n}: {v}. Sin guardar.").format(n=_traducir(fila.ajuste.etiqueta) if fila.ajuste else fila.clave,
 			v=describir(fila.ajuste, nuevo)))
 		return True
 
@@ -600,7 +608,7 @@ class DialogoConfigAgentes(wx.Dialog):
 		if fila is not None:
 			from app.ui.visor_ayuda import mostrar_documento
 
-			mostrar_documento(self, fila.ajuste.etiqueta if fila.ajuste else fila.clave,
+			mostrar_documento(self, _traducir(fila.ajuste.etiqueta) if fila.ajuste else fila.clave,
 				explicacion(fila, self.agente, self.ambito), forzar_texto=True)
 
 	def guardar(self) -> bool:
@@ -613,7 +621,7 @@ class DialogoConfigAgentes(wx.Dialog):
 			return False
 		por_clave = {f.clave: f for f in self._filas}
 		arriesgados = [
-			f"{por_clave[c].ajuste.etiqueta}: {por_clave[c].ajuste.riesgo}" for c, v in self.cambios.items()
+			f"{_traducir(por_clave[c].ajuste.etiqueta)}: {_traducir(por_clave[c].ajuste.riesgo)}" for c, v in self.cambios.items()
 			if c in por_clave and por_clave[c].ajuste and por_clave[c].ajuste.riesgo and v is not QUITAR
 		]
 		if arriesgados and confirmar(self, _("Vas a guardar cambios que conviene pensar:\n\n{l}\n\n¿Guardarlos?").format(

@@ -29,7 +29,7 @@ ROLES_REENVIABLES = ("asistente", "plan")
 LIMITES = {"codex": 32000}
 
 #: Lo que separa la respuesta del otro agente de las palabras de la persona.
-ANADE_LA_PERSONA = "La persona añade:"
+ANADE_LA_PERSONA = N_("La persona añade:")
 
 
 class Problema(NamedTuple):
@@ -58,11 +58,12 @@ def etiqueta(agente: str, titulo: str, automatico: bool = False) -> str:
 
 	:param automatico: lo pasa Ctrl+IA en una conversación automática entre sesiones, no la persona.
 	"""
-	titulo = " ".join((titulo or "").split()) or "Sin título"
+	titulo = " ".join((titulo or "").split()) or _("Sin título")
 	if automatico:
-		return (f"De {agente}, otro agente de IA; te lo pasa Ctrl+IA en la conversación automática desde su sesión "
-			f"«{titulo}» (no lo ha escrito la persona):")
-	return f"De {agente}, otro agente de IA; te lo reenvía la persona desde su sesión «{titulo}»:"
+		return _("De {agente}, otro agente de IA; te lo pasa Ctrl+IA en la conversación automática desde su sesión "
+			"«{titulo}» (no lo ha escrito la persona):").format(agente=agente, titulo=titulo)
+	return _("De {agente}, otro agente de IA; te lo reenvía la persona desde su sesión «{titulo}»:").format(
+		agente=agente, titulo=titulo)
 
 
 def texto_reenviado(mensaje: MensajeVista, agente: str, titulo: str, automatico: bool = False) -> str:
@@ -86,15 +87,16 @@ def demasiado_largo(proveedor: str, nombre_agente: str, texto: str) -> str:
 	"""Por qué ``texto`` no puede ir a una sesión de ``proveedor``, o ``""``."""
 	limite = LIMITES.get(proveedor)
 	if limite is not None and len(texto) > limite:
-		return (f"{nombre_agente} admite mensajes de hasta {limite:,} caracteres y este tiene {len(texto):,}. "
-			"Acórtalo y vuelve a enviarlo.").replace(",", ".")
+		return _("{agente} admite mensajes de hasta {limite} caracteres y este tiene {largo}. "
+			"Acórtalo y vuelve a enviarlo.").format(agente=nombre_agente, limite=f"{limite:,}".replace(",", "."),
+			largo=f"{len(texto):,}".replace(",", "."))
 	return ""
 
 
 def titulo_nueva(titulo_origen: str) -> str:
 	"""Título que se propone para una sesión nueva: sin él saldría de las primeras palabras de la etiqueta."""
-	titulo = " ".join((titulo_origen or "").split()) or "Sin título"
-	return f"Reenviado de {titulo}"
+	titulo = " ".join((titulo_origen or "").split()) or _("Sin título")
+	return _("Reenviado de {titulo}").format(titulo=titulo)
 
 
 def problema_conversacion(origen: FilaSesion, se_puede: bool, trabajando: bool, hay_otra: bool) -> Problema | None:
@@ -105,18 +107,20 @@ def problema_conversacion(origen: FilaSesion, se_puede: bool, trabajando: bool, 
 	:param hay_otra: solo puede haber una conversación a la vez.
 	"""
 	if hay_otra:
-		return Problema("ya hay una en marcha", "ya hay una conversación entre sesiones en marcha; detenla antes")
+		return Problema(_("ya hay una en marcha"), _("ya hay una conversación entre sesiones en marcha; detenla antes"))
 	if not origen.propia or not se_puede:
-		return Problema("esta sesión no es de Ctrl+IA", f"«{origen.titulo}» no es una sesión de Ctrl+IA")
+		return Problema(_("esta sesión no es de Ctrl+IA"), _("«{titulo}» no es una sesión de Ctrl+IA").format(titulo=origen.titulo))
 	if trabajando:
-		return Problema("esta sesión sigue trabajando", f"«{origen.titulo}» sigue trabajando; espera a que termine su turno")
+		return Problema(_("esta sesión sigue trabajando"),
+			_("«{titulo}» sigue trabajando; espera a que termine su turno").format(titulo=origen.titulo))
 	return None
 
 
 def problema_destino(titulo: str, trabajando: bool) -> Problema | None:
 	"""Por qué ``titulo`` no puede ser la otra mitad: un fin de turno ajeno se tomaría por su contestación."""
 	if trabajando:
-		return Problema("la otra sesión sigue trabajando", f"«{titulo}» sigue trabajando; espera a que termine su turno")
+		return Problema(_("la otra sesión sigue trabajando"),
+			_("«{titulo}» sigue trabajando; espera a que termine su turno").format(titulo=titulo))
 	return None
 
 
@@ -151,4 +155,4 @@ def mensaje_conjunto(enviado: str, agente: str, titulo: str, respuesta: str) -> 
 	if pasada is None:
 		return de_la_persona
 	texto = f"{etiqueta(agente, titulo, automatico=True)}\n\n{pasada}"
-	return f"{texto}\n\n{ANADE_LA_PERSONA}\n\n{de_la_persona}" if de_la_persona else texto
+	return f"{texto}\n\n{_(ANADE_LA_PERSONA)}\n\n{de_la_persona}" if de_la_persona else texto

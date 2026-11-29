@@ -59,7 +59,7 @@ class DialogoDeshacer(wx.Dialog):
 		self.lista.SetMinSize(self.FromDIP(wx.Size(700, 260)))
 		raiz.Add(etiqueta, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
 		raiz.Add(self.lista, 1, wx.EXPAND | wx.ALL, 8)
-		self.lista.reemplazar_filas([[cambio.ruta, _(cambio.texto(plan.rehacer))] for cambio in plan.cambios])
+		self.lista.reemplazar_filas([[cambio.ruta, cambio.texto(plan.rehacer)] for cambio in plan.cambios])
 		vincular_menu_contextual(self.lista, self._crear_menu)
 
 		self.avisos: wx.TextCtrl | None = None
@@ -107,4 +107,4 @@ class DialogoDeshacer(wx.Dialog):
 		return copiar_texto(self.plan.cambios[fila].ruta)
 
 	def copiar_lista(self) -> bool:
-		return copiar_texto("\n".join(f"{c.ruta}: {_(c.texto(self.plan.rehacer))}" for c in self.plan.cambios))
+		return copiar_texto("\n".join(f"{c.ruta}: {c.texto(self.plan.rehacer)}" for c in self.plan.cambios))

@@ -21,7 +21,8 @@ log = logging.getLogger(__name__)
 #: Nombres de los lanzadores que crea ``npm install -g @anthropic-ai/claude-code``.
 LANZADORES_CLAUDE = ("claude.cmd", "claude.ps1")
 
-AVISO_CLAUDE_NPM = (
+#: Se traduce con ``_()`` al devolverlo (:func:`aviso_claude_npm`).
+AVISO_CLAUDE_NPM = N_(
 	"Claude Code está instalado con npm, la forma antigua de instalarlo, y Ctrl+IA solo puede usar la versión "
 	"nativa (claude.exe), que es la segura. Para pasar a la versión nativa, abre una consola (por ejemplo, "
 	"Símbolo del sistema) y ejecuta: claude install. Si se niega porque ya existe la instalación de npm, "
@@ -31,15 +32,15 @@ AVISO_CLAUDE_NPM = (
 )
 
 
-#: Trozos de una ruta (en minúsculas y con ``/``) que dicen cómo se instaló un programa.
+#: Trozos de una ruta (en minúsculas y con ``/``) que dicen cómo se instaló un programa (se traduce al devolverlo).
 _INSTALADORES = (
-	("node_modules", "con npm"),
-	("/appdata/roaming/npm/", "con npm"),
-	("/windowsapps/", "de la Microsoft Store"),
-	("/winget/", "con WinGet"),
-	("/scoop/", "con Scoop"),
-	("/chocolatey/", "con Chocolatey"),
-	("/.local/bin/", "con su instalador oficial"),
+	("node_modules", N_("con npm")),
+	("/appdata/roaming/npm/", N_("con npm")),
+	("/windowsapps/", N_("de la Microsoft Store")),
+	("/winget/", N_("con WinGet")),
+	("/scoop/", N_("con Scoop")),
+	("/chocolatey/", N_("con Chocolatey")),
+	("/.local/bin/", N_("con su instalador oficial")),
 )
 
 
@@ -53,11 +54,11 @@ def como_instalado(ruta: str, disponible: bool) -> str:
 		return ""
 	ruta_normalizada = (ruta or "").replace("\\", "/").lower()
 	if "://" in ruta_normalizada:
-		return "servidor"
+		return pgettext("forma de instalación", "servidor")
 	for trozo, forma in _INSTALADORES:
 		if trozo in ruta_normalizada:
-			return forma
-	return "binario nativo" if ruta_normalizada else "desconocida"
+			return _(forma)
+	return _("binario nativo") if ruta_normalizada else pgettext("forma de instalación", "desconocida")
 
 
 def _carpetas_busqueda() -> list[Path]:
@@ -121,4 +122,4 @@ def aviso_claude_npm(buscar_nativo: Callable[[], Path | None] | None = None) -> 
 	if any(lanzador.suffix.lower() == ".cmd" and procesos._exe_tras_lanzador(lanzador) for lanzador in lanzadores):  # noqa: SLF001 - misma regla que buscar_ejecutable
 		return ""
 	log.info("Claude Code solo está instalado con npm: %s", ", ".join(str(r) for r in lanzadores))
-	return AVISO_CLAUDE_NPM
+	return _(AVISO_CLAUDE_NPM)

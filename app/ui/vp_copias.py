@@ -288,7 +288,7 @@ class MixinCopias:
 
 		def fallo(error: BaseException) -> None:
 			if isinstance(error, copias.ErrorFrase):
-				otra = self._pedir_frase(_("Restaurar desde una copia"), copias.PROBLEMAS_FRASE.get(str(error), ""))
+				otra = self._pedir_frase(_("Restaurar desde una copia"), _(copias.PROBLEMAS_FRASE[str(error)]) if str(error) in copias.PROBLEMAS_FRASE else "")
 				if otra:
 					self._abrir_copia(ruta, otra)
 			elif not isinstance(error, tareas.TareaCancelada):

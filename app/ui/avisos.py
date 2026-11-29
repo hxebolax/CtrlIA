@@ -76,11 +76,12 @@ EVENTOS_SONIDO: tuple[tuple[str, str], ...] = (
 	("servicio", N_("El servicio del agente tiene problemas y lo reintenta")),
 	("tarea_inicio", N_("Empieza un subagente o una orden en segundo plano")),
 	("tarea_fin", N_("Termina un subagente o una orden en segundo plano")),
+	("fin_lista", N_("Llegas al principio o al final de una lista")),
 )
 #: Carpeta (dentro de ``data/sounds``) del esquema «Propio».
 CARPETA_PROPIA = "propios"
 #: Segundos mínimos entre dos veces el mismo sonido (las herramientas llegan en ráfagas).
-INTERVALO_MINIMO = {"herramienta": 0.6, "archivo": 0.6}
+INTERVALO_MINIMO = {"herramienta": 0.6, "archivo": 0.6, "fin_lista": 0.05}
 INTERVALO_POR_DEFECTO = 0.25
 #: Nombres de herramientas que cambian archivos (en minúsculas, por fragmentos).
 _HERRAMIENTAS_DE_ARCHIVO = ("write", "edit", "patch", "escrib", "editar", "crear archivo", "modific", "notebook")

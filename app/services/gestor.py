@@ -18,6 +18,7 @@ responsable de volver al hilo principal.
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 import unicodedata
@@ -31,6 +32,7 @@ from app.services.agentes import remoto
 from app.services.agentes.base import (
 	Adjunto,
 	AjustesSesion,
+	BloqueoCreditos,
 	ClaseOpcion,
 	Conversacion,
 	Estado,
@@ -47,19 +49,21 @@ from app.services.puntos import MixinPuntos
 
 log = logging.getLogger(__name__)
 
-#: De dónde viene cada sesión (texto para la columna «Origen»).
+#: De dónde viene cada sesión (texto para la columna «Origen»; se traduce al mostrarlo, con ``_()``).
 NOMBRES_ORIGEN = {
 	"propia": "Ctrl+IA",
-	"terminal": "Terminal",
-	"escritorio": "App de Claude",
+	"terminal": N_("Terminal"),
+	"escritorio": N_("App de Claude"),
 	"cowork": "Cowork",
 	"ctrlia": "Ctrl+IA",
 	"codex": "Codex",
-	"antigravity": "App Antigravity",
+	"antigravity": N_("App Antigravity"),
 	"antigravity_cli": "Antigravity CLI",
-	"ollama_app": "App de Ollama",
-	"importada": "Importada",
-	"otra": "Otra",
+	"ollama_app": N_("App de Ollama"),
+	# Traductores: origen de una sesión (traída de un archivo de otro equipo).
+	"importada": N_("Importada"),
+	# Traductores: origen de una sesión (otro programa).
+	"otra": N_("Otra"),
 }
 
 #: Margen (segundos) al comparar la actividad con «leída hasta» o «terminada»:
@@ -70,13 +74,14 @@ RECIENTE_EN_USO = 120.0
 #: Agentes cuya sesión original se puede seguir (``--resume`` sin copia, ``thread/resume``).
 AGENTES_CON_ORIGINAL = ("claude", "codex")
 #: Por qué no se pueden leer los mensajes de una sesión de otro programa (``FilaSesion.sin_conversacion``).
-TEXTO_SIN_CONVERSACION = (
+#: Estos textos se traducen al usarlos, con ``_()``.
+TEXTO_SIN_CONVERSACION = N_(
 	"El otro programa ya no guarda los mensajes de esta sesión: Claude Code borra las "
 	"conversaciones antiguas pasado un tiempo (30 días, si no se ha cambiado), o la sesión se creó y no llegó "
 	"a tener mensajes. Se conservan su título, su carpeta y sus fechas."
 )
 #: Primer mensaje de una sesión cuyo original ya no está y se lee de la copia de ``data/conservadas``.
-TEXTO_CONSERVADA = (
+TEXTO_CONSERVADA = N_(
 	"Claude Code ya ha borrado esta conversación: lo que ves es la copia que conservó Ctrl+IA, solo para leer. "
 	"Claude Code ya no la recuerda: para seguirla, Ctrl+IA crea una sesión nueva y le cuenta la conversación anterior."
 )
@@ -85,11 +90,11 @@ ID_AVISO_CONSERVADA = "ctrlia-conservada"
 
 
 #: Lo que se le cuenta al agente de por qué recibe una conversación que no recuerda (``intercambio.contexto_para_continuar``).
-MOTIVO_CONSERVADA = (
+MOTIVO_CONSERVADA = N_(
 	"Claude Code ya borró esta conversación de su historial, así que tú no la tienes en tu memoria, pero Ctrl+IA conservó "
 	"una copia."
 )
-MOTIVO_SIN_TRANSCRIPCION = (
+MOTIVO_SIN_TRANSCRIPCION = N_(
 	"Esta sesión de Ctrl+IA se hizo contigo, pero Claude Code ya borró su conversación de su historial, así que tú no la "
 	"tienes en tu memoria."
 )
@@ -98,15 +103,60 @@ MOTIVO_SIN_TRANSCRIPCION = (
 class SesionEnUso(ValueError):
 	"""La sesión original está abierta o se ha usado hace muy poco en otro programa: seguirla a la vez las mezclaría."""
 
+
+class CreditosDeUso(ValueError):
+	"""El mensaje no se ha enviado: se cobraría en créditos de uso y la persona no lo ha elegido (``bloqueo``)."""
+
+	def __init__(self, bloqueo: BloqueoCreditos) -> None:
+		super().__init__(bloqueo.motivo)
+		self.bloqueo = bloqueo
+
+
+#: Mensaje que espera a que se reinicie el límite de uso que cortó su turno.
+@dataclass(slots=True)
+class Retenido:
+	texto: str
+	adjuntos: list[Adjunto]
+	proveedor: str
+	id_externo: str
+	#: Hora de reinicio del límite (segundos desde 1970).
+	reinicio: float
+
+
+#: Cada cuánto se mira si se ha reiniciado el límite (comparando la hora: así aguanta la suspensión del equipo).
+INTERVALO_RETENIDOS = 30.0
+#: Margen tras la hora de reinicio antes de volver a enviar.
+MARGEN_REINICIO = 5.0
+
+
+def es_limite_de_uso(texto: str) -> bool:
+	"""Si un error o aviso de un agente que no da datos dice que se ha llegado a un límite de uso (en inglés)."""
+	minusculas = (texto or "").lower()
+	if "usage limit" in minusculas or "you've hit your limit" in minusculas or "you have hit your limit" in minusculas:
+		return True
+	return "rate limit" in minusculas and re.search(r"\b(hit|reached)\b", minusculas) is not None
+
+
+def hora_reinicio(epoca: float) -> str:
+	"""«18:30», o «18:30 del 14/11» si no es hoy."""
+	momento = time.localtime(epoca)
+	hora = time.strftime("%H:%M", momento)
+	hoy = time.localtime()
+	if (momento.tm_year, momento.tm_yday) == (hoy.tm_year, hoy.tm_yday):
+		return hora
+	# Traductores: {hora} es «18:30» y {fecha}, día/mes («14/11»).
+	return _("{hora} del {fecha}").format(hora=hora, fecha=time.strftime("%d/%m", momento))
+
+#: Quién dice cada mensaje (se traduce al mostrarlo: ``_(mensaje.nombre_rol)``).
 ROLES = {
-	"usuario": "Tú",
-	"asistente": "Agente",
-	"herramienta": "Herramienta",
-	"sistema": "Aviso",
-	"error": "Error",
-	"cambio": "Cambio",
-	"plan": "Plan",
-	"razonamiento": "Razonamiento",
+	"usuario": N_("Tú"),
+	"asistente": N_("Agente"),
+	"herramienta": N_("Herramienta"),
+	"sistema": N_("Aviso"),
+	"error": N_("Error"),
+	"cambio": N_("Cambio"),
+	"plan": N_("Plan"),
+	"razonamiento": N_("Razonamiento"),
 }
 
 
@@ -156,19 +206,21 @@ class FilaSesion:
 
 	@property
 	def nombre_origen(self) -> str:
+		"""El origen ya traducido («Terminal», «Importada de PORTATIL»...)."""
 		if self.origen == "importada" and self.equipo:
-			return f"Importada de {self.equipo}"
+			return _("Importada de {equipo}").format(equipo=self.equipo)
+		origen = _(NOMBRES_ORIGEN.get(self.origen, self.origen))
 		if self.remota:
-			return f"{NOMBRES_ORIGEN.get(self.origen, self.origen)} en {self.equipo} (SSH)"
+			return _("{origen} en {equipo} (SSH)").format(origen=origen, equipo=self.equipo)
 		if self.conservada:
-			return f"{NOMBRES_ORIGEN.get(self.origen, self.origen)}, copia conservada"
-		return NOMBRES_ORIGEN.get(self.origen, self.origen)
+			return _("{origen}, copia conservada").format(origen=origen)
+		return origen
 
 	@property
 	def nombre_equipo(self) -> str:
 		"""A qué equipo pertenece: «Este equipo (Windows)», «Mac del estudio (macOS)»..."""
 		if not self.equipo:
-			return "Este equipo (Windows)"
+			return _("Este equipo (Windows)")
 		return f"{self.equipo} ({self.sistema})" if self.sistema else self.equipo
 
 
@@ -270,6 +322,17 @@ class GestorSesiones(MixinPuntos):
 		#: Última respuesta de cada turno y si en él hubo una pregunta de verdad (para las preguntas escritas).
 		self._ultima_respuesta: dict[str, str] = {}
 		self._turno_con_pregunta: dict[str, bool] = {}
+		#: Lo último que escribió la persona en cada sesión (texto tal cual y adjuntos): es lo que se retiene si un
+		#: límite de uso corta su turno.
+		self._ultimo_enviado: dict[str, tuple[str, list[Adjunto]]] = {}
+		#: Mensajes que esperan a que se reinicie el límite de uso que cortó su turno (``agentes.seguir_al_reiniciar_limite``).
+		self._retenidos: dict[str, Retenido] = {}
+		#: Sesiones en las que un límite cortó el turno sin decir cuándo se reinicia (se dice al acabar el turno).
+		self._limite_sin_hora: set[str] = set()
+		self._vigia_retenidos: threading.Thread | None = None
+		self._parar_vigia = threading.Event()
+		#: Lo que es de cada hilo: ``reenviando`` (el reenvío tras el límite no se cancela a sí mismo).
+		self._local = threading.local()
 		self._iniciar_puntos()
 
 	# ------------------------------------------------------------------
@@ -327,7 +390,7 @@ class GestorSesiones(MixinPuntos):
 				return error
 			except Exception as error:  # noqa: BLE001 - un agente roto no debe impedir ver los demás
 				log.exception("No se pudieron leer los límites de %s", proveedor.id)
-				return limites.ErrorLimites(f"No se han podido leer: {error}")
+				return limites.ErrorLimites(_("No se han podido leer: {error}").format(error=error))
 
 		elegidos = set(solo) if solo is not None else None
 		proveedores = [p for p in self.proveedores.values() if elegidos is None or p.id in elegidos]
@@ -341,17 +404,17 @@ class GestorSesiones(MixinPuntos):
 		for proveedor in proveedores:
 			futuro = futuros[proveedor.id]
 			if not futuro.done():
-				valor: Any = limites.ErrorLimites("No ha contestado a tiempo.")
+				valor: Any = limites.ErrorLimites(_("No ha contestado a tiempo."))
 			else:
 				valor = futuro.result()
 			if valor is None:
 				continue
 			pasivos = [str(datos.get("texto") or "") for datos in self.limites(proveedor.id).values() if datos.get("texto")]
 			if isinstance(valor, limites.ErrorLimites):
-				resultados.append(limites.ResultadoAgente(proveedor.nombre, error=str(valor), durante_sesion=pasivos))
+				resultados.append(limites.ResultadoAgente(_(proveedor.nombre), error=str(valor), durante_sesion=pasivos))
 			else:
 				self._limites_cuenta[proveedor.id] = valor
-				resultados.append(limites.ResultadoAgente(proveedor.nombre, valor))
+				resultados.append(limites.ResultadoAgente(_(proveedor.nombre), valor))
 		return resultados
 
 	def texto_parcial(self, clave: str) -> str:
@@ -390,7 +453,7 @@ class GestorSesiones(MixinPuntos):
 			if not isinstance(datos_importada, dict):
 				datos_importada = {}
 			filas.append(FilaSesion(
-				clave=sesion.clave, proveedor=sesion.proveedor, titulo=sesion.titulo or "Sesión sin título",
+				clave=sesion.clave, proveedor=sesion.proveedor, titulo=sesion.titulo or _("Sesión sin título"),
 				carpeta=sesion.carpeta, origen="importada" if importada else "propia", estado=estado,
 				actividad=sesion.actividad, creada=sesion.creada, no_leidas=0 if importada else sesion.no_leidas,
 				id_externo=sesion.id_externo, modelo=sesion.modelo,
@@ -453,7 +516,7 @@ class GestorSesiones(MixinPuntos):
 						continue
 					externas[sesion.clave] = sesion
 					filas.append(FilaSesion(
-						clave=sesion.clave, proveedor="claude", titulo=sesion.titulo or "Sesión de Claude",
+						clave=sesion.clave, proveedor="claude", titulo=sesion.titulo or _("Sesión de Claude"),
 						carpeta=sesion.carpeta, origen=sesion.origen, estado=sesion.estado, actividad=sesion.actividad,
 						creada=sesion.creada, archivada=sesion.archivada, id_externo=sesion.id,
 						ultimo_mensaje=_recortar(sesion.ultimo_mensaje), sin_conversacion=sesion.ruta_transcript is None,
@@ -474,7 +537,7 @@ class GestorSesiones(MixinPuntos):
 						clave = f"codex:{identificador}"
 						externas[clave] = hilo
 						filas.append(FilaSesion(
-							clave=clave, proveedor="codex", titulo=str(hilo.get("titulo") or "Hilo de Codex"),
+							clave=clave, proveedor="codex", titulo=str(hilo.get("titulo") or _("Hilo de Codex")),
 							carpeta=str(hilo.get("carpeta") or ""), origen="codex",
 							estado=str(hilo.get("estado") or Estado.INACTIVA), actividad=float(hilo.get("actualizado") or 0),
 							creada=float(hilo.get("creado") or 0), id_externo=identificador,
@@ -494,7 +557,7 @@ class GestorSesiones(MixinPuntos):
 					externas[clave] = conversacion
 					filas.append(FilaSesion(
 						clave=clave, proveedor="antigravity",
-						titulo=str(conversacion.get("titulo") or "Conversación de Antigravity"),
+						titulo=str(conversacion.get("titulo") or _("Conversación de Antigravity")),
 						carpeta=str(conversacion.get("carpeta") or ""), origen=str(conversacion.get("origen") or "antigravity"),
 						actividad=_segundos(conversacion.get("fecha")), creada=_segundos(conversacion.get("fecha")),
 						id_externo=identificador,
@@ -533,7 +596,7 @@ class GestorSesiones(MixinPuntos):
 						continue
 					externas[sesion.clave] = sesion
 					filas.append(FilaSesion(
-						clave=sesion.clave, proveedor="claude", titulo=sesion.titulo or "Sesión de Claude",
+						clave=sesion.clave, proveedor="claude", titulo=sesion.titulo or _("Sesión de Claude"),
 						carpeta=sesion.carpeta, origen=sesion.origen, estado=sesion.estado, actividad=sesion.actividad,
 						creada=sesion.creada, archivada=sesion.archivada, id_externo=sesion.id,
 						ultimo_mensaje=_recortar(sesion.ultimo_mensaje), equipo=equipo.nombre, sistema=equipo.nombre_sistema,
@@ -547,7 +610,7 @@ class GestorSesiones(MixinPuntos):
 						continue
 					externas[clave] = hilo
 					filas.append(FilaSesion(
-						clave=clave, proveedor="codex", titulo=str(hilo.get("titulo") or "Hilo de Codex"),
+						clave=clave, proveedor="codex", titulo=str(hilo.get("titulo") or _("Hilo de Codex")),
 						carpeta=str(hilo.get("carpeta") or ""), origen="codex",
 						estado=str(hilo.get("estado") or Estado.INACTIVA), actividad=float(hilo.get("actualizado") or 0),
 						creada=float(hilo.get("creado") or 0), id_externo=identificador,
@@ -594,13 +657,15 @@ class GestorSesiones(MixinPuntos):
 					ruta = historial_claude.ruta_conservada(identificador)
 					fuente = fuente if ruta is None else SimpleNamespace(conservada=True)
 			if ruta is None:
-				return [MensajeVista("sistema", "Conversación no disponible. " + TEXTO_SIN_CONVERSACION, time.time())]
+				return [MensajeVista("sistema", _("Conversación no disponible. {motivo}").format(motivo=_(TEXTO_SIN_CONVERSACION)),
+					time.time())]
 			lector = historial_claude.LectorTranscript(Path(ruta))
 			with self._candado:
 				self._lectores[clave] = lector
 			vista = [self._de_claude(m) for m in lector.leer_todo()]
 			if getattr(fuente, "conservada", False):
-				vista.insert(0, MensajeVista("sistema", TEXTO_CONSERVADA, vista[0].fecha if vista else time.time(), id=ID_AVISO_CONSERVADA))
+				vista.insert(0, MensajeVista("sistema", _(TEXTO_CONSERVADA), vista[0].fecha if vista else time.time(),
+					id=ID_AVISO_CONSERVADA))
 			return vista
 		if clave.startswith("codex:"):
 			proveedor = self.proveedores.get("codex")
@@ -639,7 +704,7 @@ class GestorSesiones(MixinPuntos):
 			return None
 		equipo = remoto.equipos(self._opcion).get(ident)
 		if equipo is None:
-			raise ValueError("El equipo de esta sesión ya no está en Herramientas, «Equipos por SSH».")
+			raise ValueError(_("El equipo de esta sesión ya no está en Herramientas, «Equipos por SSH»."))
 		return equipo
 
 	def _copia_remota(self, fuente: Any, minimo: float = 0.0) -> Path | None:
@@ -713,7 +778,7 @@ class GestorSesiones(MixinPuntos):
 		palabras = normalizar(consulta).split()
 		if not palabras:
 			return []
-		titulos = {sesion.clave: sesion.titulo or "Sesión sin título" for sesion in self.almacen.sesiones()}
+		titulos = {sesion.clave: sesion.titulo or _("Sesión sin título") for sesion in self.almacen.sesiones()}
 		titulos.update({clave: meta.titulo for clave, meta in self.almacen.metadatos().items() if meta.titulo})
 		resultados: list[tuple[str, str, MensajeVista]] = []
 		# Se recorre todo en Python (no con LIKE) para que «cancion» encuentre «canción».
@@ -723,7 +788,7 @@ class GestorSesiones(MixinPuntos):
 			if cancelado() or len(resultados) >= maximo:
 				return resultados
 			if coincide(fila["texto"] + "\n" + fila["detalle"], consulta):
-				resultados.append((fila["sesion"], titulos.get(fila["sesion"], "Sesión"),
+				resultados.append((fila["sesion"], titulos.get(fila["sesion"], _("Sesión")),
 					MensajeVista(fila["rol"], fila["texto"], fila["fecha"], fila["detalle"], fila["herramienta"], fila["id"])))
 		with self._candado:
 			externas = [fuente for clave, fuente in self._externas.items() if clave.startswith("claude:")]
@@ -769,8 +834,8 @@ class GestorSesiones(MixinPuntos):
 	def _titulo_externa(self, clave: str) -> str:
 		fuente = self.fuente_externa(clave)
 		if isinstance(fuente, dict):
-			return str(fuente.get("titulo") or "Sesión")
-		return str(getattr(fuente, "titulo", "") or "Sesión")
+			return str(fuente.get("titulo") or _("Sesión"))
+		return str(getattr(fuente, "titulo", "") or _("Sesión"))
 
 	def fuente_externa(self, clave: str) -> Any:
 		with self._candado:
@@ -783,7 +848,7 @@ class GestorSesiones(MixinPuntos):
 	def nueva_sesion(self, proveedor_id: str, ajustes: AjustesSesion) -> str:
 		"""Registra una sesión propia nueva (todavía sin enviar nada) y devuelve su clave."""
 		if proveedor_id not in self.proveedores:
-			raise ValueError("Agente desconocido")
+			raise ValueError(_("Agente desconocido"))
 		clave = nueva_clave()
 		ahora = time.time()
 		self.almacen.guardar_sesion(SesionPropia(
@@ -818,10 +883,10 @@ class GestorSesiones(MixinPuntos):
 		except (TypeError, ValueError):
 			hace = RECIENTE_EN_USO + 1
 		if abierta or estado in (Estado.TRABAJANDO, Estado.ESPERANDO_USUARIO, Estado.SEGUNDO_PLANO) or 0 <= hace < RECIENTE_EN_USO:
-			raise SesionEnUso(
+			raise SesionEnUso(_(
 				"La sesión original está abierta o se ha usado hace menos de dos minutos en el otro programa. "
 				"Si la siguieras aquí a la vez, las dos conversaciones se mezclarían."
-			)
+			))
 
 	def continuar_con_historial(self, clave_origen: str, titulo: str = "", original: bool = False) -> str:
 		"""«Continuar aquí» desde la interfaz (bloquea: lee el historial, quizá por SSH).
@@ -848,8 +913,8 @@ class GestorSesiones(MixinPuntos):
 				for m in anteriores
 			])
 		elif fallo:
-			self.almacen.anadir_mensaje(clave, "sistema", "No se ha podido traer aquí la conversación anterior (%s), "
-				"pero el agente la recuerda entera." % fallo)
+			self.almacen.anadir_mensaje(clave, "sistema", _("No se ha podido traer aquí la conversación anterior ({error}), "
+				"pero el agente la recuerda entera.").format(error=fallo))
 		return clave
 
 	def continuar_aqui(self, clave_origen: str, titulo: str = "", original: bool = False) -> str:
@@ -863,24 +928,24 @@ class GestorSesiones(MixinPuntos):
 		"""
 		if clave_origen.startswith(PREFIJO_IMPORTADA):
 			# Una importada no se sigue: se empieza otra sesión con ``preparar_desde_importada``.
-			raise ValueError(
+			raise ValueError(_(
 				"Esta sesión se importó de otro equipo y es de solo lectura: el agente de este equipo no la tiene. "
 				"«Continuar aquí» crea una sesión nueva en este equipo que le cuenta la conversación al agente."
-			)
+			))
 		proveedor_id, identificador = clave_origen.split(":", 1)
 		if clave_origen.startswith("ctrlia:"):
 			original = self.almacen.sesion(clave_origen)
 			if original is None or not original.id_externo:
-				raise ValueError("Esa sesión todavía no tiene nada que continuar")
+				raise ValueError(_("Esa sesión todavía no tiene nada que continuar"))
 			proveedor_id, identificador = original.proveedor, original.id_externo
 			carpeta = original.carpeta
-			titulo = titulo or f"{original.titulo} (continuación)"
+			titulo = titulo or _("{t} (continuación)").format(t=original.titulo)
 			modelo, esfuerzo, modo = original.modelo, original.esfuerzo, original.modo_permiso
 			datos_remotos = remoto.datos_remotos(original.extra)
 			if datos_remotos is not None:
 				# En otro equipo: la carpeta no se comprueba desde Windows y la continuación sigue allí.
 				if proveedor_id not in self.proveedores:
-					raise ValueError("Ese agente no está disponible")
+					raise ValueError(_("Ese agente no está disponible"))
 				ajustes = AjustesSesion(carpeta=PurePosixPath(carpeta), titulo=titulo, bifurcar_de=identificador,
 					modelo=modelo, esfuerzo=esfuerzo, modo_permiso=modo, extra={"remoto": dict(datos_remotos)})
 				return self.nueva_sesion(proveedor_id, ajustes)
@@ -888,15 +953,17 @@ class GestorSesiones(MixinPuntos):
 			fuente = self.fuente_externa(clave_origen)
 			if getattr(fuente, "conservada", False):
 				# ``--resume`` fallaría: se sigue con ``preparar_desde_conservada`` (una sesión nueva con el contexto).
-				raise ValueError(TEXTO_CONSERVADA)
+				raise ValueError(_(TEXTO_CONSERVADA))
 			carpeta = str(getattr(fuente, "carpeta", "") or (fuente.get("carpeta") if isinstance(fuente, dict) else "") or "")
 			titulo_original = str(getattr(fuente, "titulo", "") or (fuente.get("titulo") if isinstance(fuente, dict) else "") or "")
-			titulo = titulo or f"{titulo_original or 'Sesión'} (continuación)"
+			titulo = titulo or _("{t} (continuación)").format(t=titulo_original or _("Sesión"))
 			modelo = esfuerzo = modo = ""
 			if original and self.puede_seguir_original(clave_origen):
 				self._comprobar_libre(fuente)
-				if titulo.endswith(" (continuación)"):
-					titulo = titulo_original or titulo.removesuffix(" (continuación)")
+				# El mismo texto que se añade al título (en el idioma de la interfaz), sin el título.
+				sufijo = _("{t} (continuación)").format(t="")
+				if sufijo and titulo.endswith(sufijo):
+					titulo = titulo_original or titulo.removesuffix(sufijo)
 			else:
 				original = False
 			equipo = self._equipo_de_fuente(fuente)
@@ -907,11 +974,11 @@ class GestorSesiones(MixinPuntos):
 				carpeta = carpeta or str(Path.home())
 				modelo = str(fuente.get("modelo") or "") if isinstance(fuente, dict) else ""
 		if proveedor_id not in self.proveedores:
-			raise ValueError("Ese agente no está disponible")
+			raise ValueError(_("Ese agente no está disponible"))
 		if proveedor_id == "antigravity" and not clave_origen.startswith("ctrlia:"):
 			return self._retomar_antigravity(identificador, carpeta, titulo)
 		if not carpeta or not Path(carpeta).is_dir():
-			raise ValueError("La carpeta de esa sesión ya no existe")
+			raise ValueError(_("La carpeta de esa sesión ya no existe"))
 		if not modo:
 			# Una sesión de otro programa no guarda su modo: se usa el inicial de la configuración del agente.
 			try:
@@ -937,11 +1004,11 @@ class GestorSesiones(MixinPuntos):
 		from app.services import intercambio
 
 		if not clave.startswith("ctrlia:") or not clave_importada.startswith(PREFIJO_IMPORTADA):
-			raise ValueError("Solo una sesión de Ctrl+IA puede continuar una sesión importada")
+			raise ValueError(_("Solo una sesión de Ctrl+IA puede continuar una sesión importada"))
 		sesion = self.almacen.sesion(clave)
 		importada = self.almacen.sesion(clave_importada)
 		if sesion is None or importada is None:
-			raise ValueError("La sesión importada ya no existe")
+			raise ValueError(_("La sesión importada ya no existe"))
 		datos_importada = importada.extra.get("importada") if isinstance(importada.extra.get("importada"), dict) else {}
 		equipo = str(datos_importada.get("equipo") or "")
 		guardados = self.almacen.mensajes(clave_importada)
@@ -953,14 +1020,17 @@ class GestorSesiones(MixinPuntos):
 			for m in guardados
 		]
 		if contexto.recortada:
-			resumen = "recortada a lo más importante (el primer mensaje y los más recientes)"
+			aviso = _(
+				"Esta sesión continúa «{titulo}», importada de {equipo}. Arriba están sus "
+				"mensajes para leerlos; el agente de este equipo no los tiene, así que con tu primer mensaje le llegará la "
+				"conversación anterior, recortada a lo más importante (el primer mensaje y los más recientes). La sesión "
+				"importada no cambia.")
 		else:
-			resumen = "entera"
-		aviso = (
-			f"Esta sesión continúa «{importada.titulo}», importada de {equipo or 'otro equipo'}. Arriba están sus "
-			f"mensajes para leerlos; el agente de este equipo no los tiene, así que con tu primer mensaje le llegará la "
-			f"conversación anterior, {resumen}. La sesión importada no cambia."
-		)
+			aviso = _(
+				"Esta sesión continúa «{titulo}», importada de {equipo}. Arriba están sus "
+				"mensajes para leerlos; el agente de este equipo no los tiene, así que con tu primer mensaje le llegará la "
+				"conversación anterior, entera. La sesión importada no cambia.")
+		aviso = aviso.format(titulo=importada.titulo, equipo=equipo or _("otro equipo"))
 		copia.append({"rol": "sistema", "texto": aviso, "fecha": time.time()})
 		copia += [{"rol": m.rol, "texto": m.texto, "detalle": m.detalle, "herramienta": m.herramienta, "fecha": m.fecha,
 			"id_origen": m.id_origen, "datos": m.datos} for m in ya_tenia]
@@ -987,19 +1057,23 @@ class GestorSesiones(MixinPuntos):
 
 		sesion = self.almacen.sesion(clave)
 		if not clave.startswith("ctrlia:") or sesion is None:
-			raise ValueError("Solo una sesión de Ctrl+IA puede continuar una sesión conservada")
+			raise ValueError(_("Solo una sesión de Ctrl+IA puede continuar una sesión conservada"))
 		leidos = [m for m in mensajes if m.id != ID_AVISO_CONSERVADA]
 		titulo = self._titulo_externa(clave_conservada)
-		contexto = intercambio.contexto_para_continuar(leidos, titulo, "", "claude", motivo=MOTIVO_CONSERVADA)
+		contexto = intercambio.contexto_para_continuar(leidos, titulo, "", "claude", motivo=_(MOTIVO_CONSERVADA))
 		copia = [
 			{"rol": m.rol, "texto": m.texto, "detalle": m.detalle, "herramienta": m.herramienta, "fecha": m.fecha,
 				"datos": {"cambios": list(m.cambios or []), "anterior": True}}
 			for m in leidos
 		]
-		resumen = "recortada a lo más importante (el primer mensaje y los más recientes)" if contexto.recortada else "entera"
-		copia.append({"rol": "sistema", "fecha": time.time(), "texto":
-			f"Esta sesión continúa «{titulo}», de la que Claude Code ya borró la conversación. Arriba están sus mensajes para "
-			f"leerlos; con tu primer mensaje, al agente le llegará la conversación anterior, {resumen}."})
+		if contexto.recortada:
+			aviso = _("Esta sesión continúa «{titulo}», de la que Claude Code ya borró la conversación. Arriba están sus "
+				"mensajes para leerlos; con tu primer mensaje, al agente le llegará la conversación anterior, recortada a lo "
+				"más importante (el primer mensaje y los más recientes).")
+		else:
+			aviso = _("Esta sesión continúa «{titulo}», de la que Claude Code ya borró la conversación. Arriba están sus "
+				"mensajes para leerlos; con tu primer mensaje, al agente le llegará la conversación anterior, entera.")
+		copia.append({"rol": "sistema", "fecha": time.time(), "texto": aviso.format(titulo=titulo)})
 		self.almacen.reemplazar_mensajes(clave, copia)
 		self._dejar_contexto(clave, sesion, contexto.texto, desde_conservada=clave_conservada)
 		return contexto
@@ -1017,7 +1091,7 @@ class GestorSesiones(MixinPuntos):
 
 		sesion = self.almacen.sesion(clave)
 		if not clave.startswith("ctrlia:") or sesion is None:
-			raise ValueError("Solo se puede hacer con una sesión de Ctrl+IA")
+			raise ValueError(_("Solo se puede hacer con una sesión de Ctrl+IA"))
 		guardados = list(self.almacen.mensajes(clave))
 		pendiente = ""
 		for indice in range(len(guardados) - 1, -1, -1):
@@ -1031,12 +1105,17 @@ class GestorSesiones(MixinPuntos):
 				if s.id_externo == sesion.bifurcada_de and s.clave.startswith("ctrlia:")), None)
 			if origen is not None:
 				guardados = list(self.almacen.mensajes(origen.clave))
-		contexto = intercambio.contexto_para_continuar(guardados, sesion.titulo, "", sesion.proveedor, motivo=MOTIVO_SIN_TRANSCRIPCION)
+		contexto = intercambio.contexto_para_continuar(guardados, sesion.titulo, "", sesion.proveedor,
+			motivo=_(MOTIVO_SIN_TRANSCRIPCION))
 		self.cerrar_conversacion(clave)
 		self._dejar_contexto(clave, sesion, contexto.texto, id_externo="", bifurcada_de="")
-		self.almacen.anadir_mensaje(clave, "sistema", "Claude Code ya no tenía esta conversación. A partir de aquí es una "
-			"conversación nueva para el agente: con tu próximo mensaje recibirá lo que hay guardado en esta sesión" +
-			(", recortado porque es muy largo." if contexto.recortada else "."))
+		if contexto.recortada:
+			aviso = _("Claude Code ya no tenía esta conversación. A partir de aquí es una conversación nueva para el agente: "
+				"con tu próximo mensaje recibirá lo que hay guardado en esta sesión, recortado porque es muy largo.")
+		else:
+			aviso = _("Claude Code ya no tenía esta conversación. A partir de aquí es una conversación nueva para el agente: "
+				"con tu próximo mensaje recibirá lo que hay guardado en esta sesión.")
+		self.almacen.anadir_mensaje(clave, "sistema", aviso)
 		return pendiente
 
 	def _dejar_contexto(self, clave: str, sesion: SesionPropia, contexto: str, **cambios: Any) -> None:
@@ -1071,11 +1150,11 @@ class GestorSesiones(MixinPuntos):
 			titulo: str, original: bool = False, clave_origen: str = "") -> str:
 		"""Sesión propia que continúa en su mismo equipo por SSH una sesión que ya existía allí (copia u original)."""
 		if proveedor_id not in self.proveedores:
-			raise ValueError("Ese agente no está disponible")
+			raise ValueError(_("Ese agente no está disponible"))
 		if not identificador or identificador.startswith("local_"):
-			raise ValueError("Esta sesión de la app de Claude todavía no tiene conversación que continuar")
+			raise ValueError(_("Esta sesión de la app de Claude todavía no tiene conversación que continuar"))
 		if not carpeta:
-			raise ValueError("Esa sesión no dice en qué carpeta trabajaba")
+			raise ValueError(_("Esa sesión no dice en qué carpeta trabajaba"))
 		# La carpeta es del otro equipo: no se comprueba desde Windows. Sin modo elegido, el agente usa el suyo.
 		extra: dict[str, Any] = {"remoto": {"equipo": equipo.id, "nombre": equipo.nombre, "carpeta": carpeta}}
 		if original:
@@ -1095,12 +1174,12 @@ class GestorSesiones(MixinPuntos):
 		from app.services.historial import antigravity as historial_antigravity
 
 		if not historial_antigravity.se_puede_retomar(identificador):
-			raise ValueError(
+			raise ValueError(_(
 				"Esta conversación es de la app de escritorio de Antigravity, y Antigravity CLI no puede retomarla. "
 				"Pulsa Control+O para abrir su carpeta en la app y seguirla allí."
-			)
+			))
 		if not carpeta or not Path(carpeta).is_dir():
-			raise ValueError("La carpeta de esa sesión ya no existe")
+			raise ValueError(_("La carpeta de esa sesión ya no existe"))
 		ajustes = AjustesSesion(carpeta=Path(carpeta), titulo=titulo, id_externo=identificador)
 		return self.nueva_sesion("antigravity", ajustes)
 
@@ -1117,7 +1196,7 @@ class GestorSesiones(MixinPuntos):
 				return None
 			proveedor = self.proveedores.get(sesion.proveedor)
 			if proveedor is None:
-				raise ValueError("El agente de esta sesión no está disponible")
+				raise ValueError(_("El agente de esta sesión no está disponible"))
 			ajustes = AjustesSesion(
 				carpeta=Path(sesion.carpeta), modelo=sesion.modelo, esfuerzo=sesion.esfuerzo,
 				modo_permiso=sesion.modo_permiso, titulo=sesion.titulo, id_externo=sesion.id_externo,
@@ -1139,14 +1218,48 @@ class GestorSesiones(MixinPuntos):
 			self._conversaciones[clave] = conversacion
 			return conversacion
 
-	def enviar(self, clave: str, texto: str, adjuntos: Sequence[Adjunto] = (), ahora: bool = False) -> None:
+	def creditos(self, clave: str) -> BloqueoCreditos | None:
+		"""Si un mensaje a esa sesión se cobraría en créditos de uso (``None``: no; ver ``Proveedor.creditos_para``)."""
+		if not clave.startswith("ctrlia:"):
+			return None
+		conversacion = self.conversacion(clave, crear=False)
+		sesion = self.almacen.sesion(clave) if conversacion is None else None
+		if conversacion is None and sesion is None:
+			return None
+		proveedor = self.proveedores.get(sesion.proveedor if sesion is not None else self.proveedor_de(clave))
+		if proveedor is None:
+			return None
+		modelo = conversacion.ajustes.modelo if conversacion is not None else sesion.modelo
+		creditos_para = getattr(proveedor, "creditos_para", None)
+		if not callable(creditos_para):
+			return None
+		try:
+			return creditos_para(modelo)
+		except Exception:  # noqa: BLE001 - un agente que falla aquí no impide enviar
+			log.exception("No se pudo saber si el mensaje se cobraría en créditos de uso")
+			return None
+
+	def enviar(self, clave: str, texto: str, adjuntos: Sequence[Adjunto] = (), ahora: bool = False,
+			con_creditos: bool = False) -> int:
+		"""Guarda el mensaje de la persona y lo envía al agente. Devuelve el id del mensaje guardado.
+
+		:param con_creditos: la persona ha elegido, para este mensaje y solo para él, enviarlo aunque se cobre en
+			créditos de uso. Sin eso, si se cobraría (``creditos``), lanza ``CreditosDeUso`` sin guardar nada.
+		"""
 		conversacion = self.conversacion(clave)
 		if conversacion is None:
-			raise ValueError("Solo se puede escribir en las sesiones de Ctrl+IA")
+			raise ValueError(_("Solo se puede escribir en las sesiones de Ctrl+IA"))
+		bloqueo = self.creditos(clave)
+		if bloqueo is not None and not (bloqueo.preguntar and con_creditos):
+			raise CreditosDeUso(bloqueo)
+		# Escribir otra cosa en la sesión cancela el mensaje que esperaba a que se reiniciara el límite.
+		if not getattr(self._local, "reenviando", False):
+			self.cancelar_retenido(clave, "otro_mensaje")
 		datos = {"adjuntos": [str(a.ruta) for a in adjuntos]} if adjuntos else None
 		self._retirar_preguntas_escritas(clave)
 		with self._candado:
 			self._turno_con_pregunta.pop(clave, None)
+			self._ultimo_enviado[clave] = (texto, list(adjuntos))
 		id_mensaje = self.almacen.anadir_mensaje(clave, "usuario", texto, datos=datos)
 		self.almacen.actualizar_sesion(clave, actividad=time.time())
 		# Lo que se guarda y se ve es lo que escribió la persona; al agente le puede llegar con la
@@ -1156,14 +1269,18 @@ class GestorSesiones(MixinPuntos):
 		texto = self._con_importada(clave, conversacion, texto)
 		# Tras deshacer cambios de archivos, el agente lo sabe con este mensaje.
 		texto = self._con_deshacer(clave, conversacion, texto)
+		if bloqueo is not None:
+			log.info("Mensaje enviado con créditos de uso porque así lo ha elegido la persona")
+			conversacion.permitir_creditos(texto)
 		# Punto de restauración antes de que el agente toque nada: el mensaje sale tras él, desde un hilo.
 		if self._enviar_con_punto(clave, conversacion, id_mensaje, texto, adjuntos, ahora):
-			return
+			return id_mensaje
 		if ahora:
 			conversacion.enviar_ahora(texto)
 		else:
 			conversacion.enviar(texto, adjuntos)
 		self._apuntar_uuid_claude(clave, conversacion, id_mensaje)
+		return id_mensaje
 
 	def anadir_al_turno(self, clave: str, texto: str) -> int:
 		"""Guarda el mensaje y lo mete en el turno en marcha. Devuelve el id del mensaje guardado.
@@ -1175,7 +1292,7 @@ class GestorSesiones(MixinPuntos):
 		"""
 		conversacion = self.conversacion(clave, crear=False)
 		if conversacion is None:
-			raise ValueError("Solo se puede añadir un mensaje al turno de una conversación abierta")
+			raise ValueError(_("Solo se puede añadir un mensaje al turno de una conversación abierta"))
 		id_mensaje = self.almacen.anadir_mensaje(clave, "usuario", texto, datos={"anadido_al_turno": True})
 		with self._candado:
 			self._anadidos.setdefault(clave, []).append((id_mensaje, texto))
@@ -1219,6 +1336,23 @@ class GestorSesiones(MixinPuntos):
 				return
 			self.almacen.actualizar_mensaje(id_mensaje, datos=dict(guardado.datos, **{marca: True}))
 		datos["id_anadido"] = id_mensaje
+
+	def _mensaje_no_enviado(self, clave: str, datos: dict[str, Any]) -> None:
+		"""El agente devuelve un mensaje de su cola sin enviarlo: se busca el guardado para quitarlo de la lista.
+
+		Lo de la cola puede llevar delante lo que añade el gestor (skills, la conversación anterior): vale con que acabe
+		igual, como en ``Conversacion.retirar_de_cola``. Al cuadro vuelve el texto de la persona.
+		"""
+		enviado = str(datos.get("devolver_texto") or "")
+		for mensaje in self.almacen.ultimos_mensajes(clave, 50):
+			if mensaje.rol != "usuario" or mensaje.datos.get("no_entregado"):
+				continue
+			if mensaje.texto and (enviado == mensaje.texto or enviado.endswith("\n\n" + mensaje.texto)):
+				with self._candado_solicitudes:
+					self.almacen.actualizar_mensaje(mensaje.id, datos=dict(mensaje.datos, no_entregado=True))
+				datos["devolver_texto"] = mensaje.texto
+				datos["id_anadido"] = mensaje.id
+				return
 
 	def revisiones_automaticas(self, clave: str) -> list[Any]:
 		"""Las decisiones de la revisión automática de Codex en esta sesión (mensajes guardados), de la primera a la última."""
@@ -1281,12 +1415,13 @@ class GestorSesiones(MixinPuntos):
 			guardado["skills_presentadas"] = firma
 			self.almacen.actualizar_sesion(clave, extra=guardado)
 		if not datos:
-			return skills_sesion.AVISO_SIN_SKILLS + "\n\n" + texto
+			return _(skills_sesion.AVISO_SIN_SKILLS) + "\n\n" + texto
 		con_contenido = remota or (proveedor is not None and proveedor.id == "ollama")
 		return skills_sesion.presentacion(datos, con_contenido) + "\n\n" + texto
 
 	def detener(self, clave: str) -> list[str]:
 		"""Detiene el turno y devuelve los mensajes que estaban en cola."""
+		self.cancelar_retenido(clave, "detener")
 		# Los que esperaban su punto de restauración aún no habían salido: son los más recientes.
 		retenidos = self._retirar_envios(clave)
 		conversacion = self.conversacion(clave, crear=False)
@@ -1465,6 +1600,7 @@ class GestorSesiones(MixinPuntos):
 		return ocupadas + [clave for clave in self._sesiones_con_envio() if clave not in ocupadas]
 
 	def cerrar_conversacion(self, clave: str) -> None:
+		self.cancelar_retenido(clave, "cerrar")
 		try:
 			self.guardar_extra_del_agente(clave)
 		except Exception:  # noqa: BLE001 - al cerrar se guarda lo que se pueda
@@ -1496,22 +1632,22 @@ class GestorSesiones(MixinPuntos):
 		"""Pide al agente que resuma la conversación para liberar contexto (Claude ``/compact``, Codex ``thread/compact``)."""
 		conversacion = self.conversacion(clave)
 		if conversacion is None:
-			raise ValueError("Solo se puede compactar una sesión de Ctrl+IA")
+			raise ValueError(_("Solo se puede compactar una sesión de Ctrl+IA"))
 		if not conversacion.ajustes.id_externo and not conversacion.ajustes.bifurcar_de:
-			raise ValueError("Todavía no hay nada que compactar: la conversación no ha empezado")
+			raise ValueError(_("Todavía no hay nada que compactar: la conversación no ha empezado"))
 		capacidades = self._capacidades(clave)
 		if capacidades is None or not capacidades.compactar:
-			raise ValueError("Este agente no deja compactar la conversación desde Ctrl+IA")
+			raise ValueError(_("Este agente no deja compactar la conversación desde Ctrl+IA"))
 		if conversacion.ocupada:
-			raise ValueError("El agente está trabajando: espera a que termine o detenlo antes de compactar")
-		self.almacen.anadir_mensaje(clave, "sistema", "Has pedido compactar la conversación.")
+			raise ValueError(_("El agente está trabajando: espera a que termine o detenlo antes de compactar"))
+		self.almacen.anadir_mensaje(clave, "sistema", _("Has pedido compactar la conversación."))
 		conversacion.compactar()
 
 	def detener_tarea(self, clave: str, identificador: str) -> None:
 		"""Para una sola tarea en segundo plano (bloquea un momento: llamar desde un hilo)."""
 		conversacion = self.conversacion(clave, crear=False)
 		if conversacion is None:
-			raise ValueError("La conversación ya no está abierta: sus tareas se detuvieron al cerrarla")
+			raise ValueError(_("La conversación ya no está abierta: sus tareas se detuvieron al cerrarla"))
 		conversacion.detener_tarea(identificador)
 
 	def preguntar_aparte(self, clave: str, pregunta: str, al_texto: Callable[[str], None] | None = None,
@@ -1520,30 +1656,34 @@ class GestorSesiones(MixinPuntos):
 		proveedor_id = self.proveedor_de(clave)
 		proveedor = self.proveedores.get(proveedor_id)
 		if proveedor is None or not proveedor.capacidades.preguntar_aparte:
-			raise ValueError("Este agente no admite preguntas aparte")
+			raise ValueError(_("Este agente no admite preguntas aparte"))
 		ajustes = self._ajustes_de_origen(clave)
 		if not ajustes.id_externo:
-			raise ValueError("Esta sesión todavía no tiene ninguna respuesta del agente")
+			raise ValueError(_("Esta sesión todavía no tiene ninguna respuesta del agente"))
+		bloqueo = proveedor.creditos_para(ajustes.modelo)
+		if bloqueo is not None:
+			# Una pregunta aparte nunca se manda con créditos de uso: no hay a quién preguntar antes.
+			raise CreditosDeUso(bloqueo)
 		return proveedor.preguntar_aparte(ajustes, pregunta, al_texto, cancelar)
 
 	def _ajustes_de_origen(self, clave: str) -> AjustesSesion:
 		"""Cómo se llama en su agente la conversación de una sesión, para leerla (preguntar aparte, bifurcar)."""
 		if clave.startswith(PREFIJO_IMPORTADA):
-			raise ValueError("Una sesión importada no existe en el agente de este equipo")
+			raise ValueError(_("Una sesión importada no existe en el agente de este equipo"))
 		if clave.startswith("ctrlia:"):
 			sesion = self.almacen.sesion(clave)
 			if sesion is None:
-				raise ValueError("La sesión ya no existe")
+				raise ValueError(_("La sesión ya no existe"))
 			if remoto.es_remota(sesion.extra):
-				raise ValueError("Esto todavía no se puede hacer con una sesión de otro equipo")
+				raise ValueError(_("Esto todavía no se puede hacer con una sesión de otro equipo"))
 			return AjustesSesion(carpeta=Path(sesion.carpeta), modelo=sesion.modelo, esfuerzo=sesion.esfuerzo,
 				modo_permiso=sesion.modo_permiso, titulo=sesion.titulo, id_externo=sesion.id_externo,
 				extra={k: v for k, v in sesion.extra.items() if k in ("carpetas_adicionales",)})
 		fuente = self.fuente_externa(clave)
 		if getattr(fuente, "conservada", False):
-			raise ValueError(TEXTO_CONSERVADA)
+			raise ValueError(_(TEXTO_CONSERVADA))
 		if self._equipo_de_fuente(fuente) is not None:
-			raise ValueError("Esto todavía no se puede hacer con una sesión de otro equipo")
+			raise ValueError(_("Esto todavía no se puede hacer con una sesión de otro equipo"))
 		carpeta = str(getattr(fuente, "carpeta", "") or (fuente.get("carpeta") if isinstance(fuente, dict) else "") or "")
 		titulo = str(getattr(fuente, "titulo", "") or (fuente.get("titulo") if isinstance(fuente, dict) else "") or "")
 		return AjustesSesion(carpeta=Path(carpeta or Path.home()), titulo=titulo, id_externo=clave.split(":", 1)[1])
@@ -1576,24 +1716,24 @@ class GestorSesiones(MixinPuntos):
 		lleva copiados los mensajes hasta ese punto, para leerla entera.
 		"""
 		if modo not in ("bifurcar", "reintentar"):
-			raise ValueError("Modo desconocido")
+			raise ValueError(_("Modo desconocido"))
 		proveedor_id = self.proveedor_de(clave)
 		proveedor = self.proveedores.get(proveedor_id)
 		if proveedor is None or not proveedor.capacidades.bifurcar_en_mensaje:
-			raise ValueError("Este agente no sabe empezar una conversación desde un mensaje")
+			raise ValueError(_("Este agente no sabe empezar una conversación desde un mensaje"))
 		if modo == "reintentar" and mensajes[indice].rol != "usuario":
-			raise ValueError("«Reintentar desde aquí» se hace sobre un mensaje tuyo")
+			raise ValueError(_("«Reintentar desde aquí» se hace sobre un mensaje tuyo"))
 		ancla = self.ancla_para(mensajes, indice, modo, proveedor_id)
 		if not ancla:
-			raise ValueError("Ese mensaje no tiene la marca que necesita el agente para cortar ahí la conversación. "
-				"Suele pasar con mensajes de antes de la versión 1.6.0 de Ctrl+IA o que no llegaron al agente.")
+			raise ValueError(_("Ese mensaje no tiene la marca que necesita el agente para cortar ahí la conversación. "
+				"Suele pasar con mensajes de antes de la versión 1.6.0 de Ctrl+IA o que no llegaron al agente."))
 		origen = self._ajustes_de_origen(clave)
 		if not origen.id_externo:
-			raise ValueError("Esta sesión todavía no existe en el agente")
+			raise ValueError(_("Esta sesión todavía no existe en el agente"))
 		if not origen.carpeta.is_dir():
-			raise ValueError("La carpeta de esa sesión ya no existe")
+			raise ValueError(_("La carpeta de esa sesión ya no existe"))
 		sesion = self.almacen.sesion(clave) if clave.startswith("ctrlia:") else None
-		titulo = (sesion.titulo if sesion is not None else origen.titulo) or "Sesión"
+		titulo = (sesion.titulo if sesion is not None else origen.titulo) or _("Sesión")
 		modo_permiso = sesion.modo_permiso if sesion is not None else ""
 		if not modo_permiso:
 			try:
@@ -1605,8 +1745,12 @@ class GestorSesiones(MixinPuntos):
 			for nombre in ("estilo", "skills", "instrucciones", "carpetas_adicionales"):
 				if sesion.extra.get(nombre):
 					extra[nombre] = sesion.extra[nombre]
-		sufijo = " (reintento)" if modo == "reintentar" else " (bifurcada)"
-		ajustes = AjustesSesion(carpeta=origen.carpeta, titulo=titulo + sufijo, bifurcar_de=origen.id_externo,
+		if modo == "reintentar":
+			titulo = _("{t} (reintento)").format(t=titulo)
+		else:
+			# Traductores: título de una sesión copiada desde un mensaje de otra.
+			titulo = _("{t} (bifurcada)").format(t=titulo)
+		ajustes = AjustesSesion(carpeta=origen.carpeta, titulo=titulo, bifurcar_de=origen.id_externo,
 			modelo=sesion.modelo if sesion is not None else "", esfuerzo=sesion.esfuerzo if sesion is not None else "",
 			modo_permiso=modo_permiso, extra=extra)
 		nueva = self.nueva_sesion(proveedor_id, ajustes)
@@ -1621,6 +1765,11 @@ class GestorSesiones(MixinPuntos):
 		return nueva
 
 	def cerrar_todo(self) -> None:
+		# Al salir, lo que esperaba al reinicio del límite ya no se envía.
+		self._parar_vigia.set()
+		with self._candado:
+			self._retenidos.clear()
+			self._limite_sin_hora.clear()
 		for clave in list(self._conversaciones):
 			try:
 				self.guardar_extra_del_agente(clave)
@@ -1661,6 +1810,8 @@ class GestorSesiones(MixinPuntos):
 			self.almacen.fijar_metadato(clave, titulo=titulo)
 
 	def ocultar(self, clave: str, oculta: bool = True) -> None:
+		if oculta:
+			self.cancelar_retenido(clave, "archivar")  # archivar es ocultar
 		self.almacen.fijar_metadato(clave, oculta=oculta)
 
 	def marcar_favorita(self, clave: str, favorita: bool) -> None:
@@ -1679,7 +1830,7 @@ class GestorSesiones(MixinPuntos):
 				self._externas.pop(clave, None)
 			return
 		if not clave.startswith(("ctrlia:", PREFIJO_IMPORTADA)):
-			raise ValueError("Solo se pueden borrar las sesiones de Ctrl+IA; las demás se pueden ocultar.")
+			raise ValueError(_("Solo se pueden borrar las sesiones de Ctrl+IA; las demás se pueden ocultar."))
 		sesion = self.almacen.sesion(clave)
 		self.cerrar_conversacion(clave)
 		self.almacen.borrar_sesion(clave)
@@ -1772,11 +1923,170 @@ class GestorSesiones(MixinPuntos):
 		except Exception:  # noqa: BLE001 - un fallo al guardar no debe perder el evento en pantalla
 			log.exception("No se pudo guardar un evento de %s", evento.tipo)
 		self._al_evento(clave, evento)
+		try:
+			self._revisar_limite(clave, evento)
+		except Exception:  # noqa: BLE001 - guardar el mensaje para el reinicio del límite es un extra
+			log.exception("No se pudo revisar si un límite de uso cortó el turno")
 		if evento.tipo is TipoEvento.FIN_TURNO:
 			try:
 				self._pregunta_escrita(clave, evento)
 			except Exception:  # noqa: BLE001 - detectar la pregunta es un extra
 				log.exception("No se pudo revisar si el agente terminó preguntando")
+
+	# ------------------------------------------------------------------
+	# Seguir solo cuando se reinicia el límite de uso
+	# ------------------------------------------------------------------
+
+	def retenido(self, clave: str) -> Retenido | None:
+		"""El mensaje de esa sesión que espera a que se reinicie el límite de uso, si lo hay."""
+		with self._candado:
+			return self._retenidos.get(clave)
+
+	def cancelar_retenido(self, clave: str, motivo: str = "") -> bool:
+		"""Ya no se vuelve a enviar el mensaje que esperaba al reinicio del límite. ``True`` si había uno."""
+		with self._candado:
+			quitado = self._retenidos.pop(clave, None)
+			self._limite_sin_hora.discard(clave)
+		if quitado is not None:
+			log.info("Cancelado el reenvío tras el límite de uso (%s)", motivo or "sin motivo")
+		return quitado is not None
+
+	def _avisar(self, clave: str, texto: str, **datos: Any) -> None:
+		"""Un aviso del propio gestor: se guarda en la conversación y llega a la interfaz como los del agente."""
+		self._recibir(clave, Evento(TipoEvento.AVISO, texto, {"retencion": True, **datos}))
+
+	def _revisar_limite(self, clave: str, evento: Evento) -> None:
+		"""Un límite de uso ha cortado el turno: se guarda el mensaje para volver a enviarlo cuando se reinicie.
+
+		Lo dicen los adaptadores con ``limite_alcanzado`` (y ``reinicio``) en un ``ERROR`` o ``AVISO``; de los demás
+		agentes se reconoce por el texto (sin hora: no se retiene, y se dice al acabar el turno).
+		"""
+		datos = evento.datos
+		if datos.get("retencion") or not clave.startswith("ctrlia:"):
+			return
+		if evento.tipo is TipoEvento.FIN_TURNO:
+			with self._candado:
+				sin_hora = clave in self._limite_sin_hora and clave not in self._retenidos
+				self._limite_sin_hora.discard(clave)
+			if datos.get("correcto") and not datos.get("interrumpido"):
+				# El turno ha acabado bien (el agente siguió con otro modelo, por ejemplo): no lo cortó ningún límite.
+				if self.cancelar_retenido(clave, "el turno terminó bien"):
+					self._avisar(clave, _("El agente ha terminado de responder: ya no hace falta volver a enviar tu mensaje "
+						"cuando se reinicie el límite de uso."))
+				return
+			if sin_hora:
+				self._avisar_sin_hora(clave)
+			return
+		if evento.tipo not in (TipoEvento.ERROR, TipoEvento.AVISO) or datos.get("sugerencia"):
+			return
+		if not datos.get("limite_alcanzado") and not es_limite_de_uso(evento.texto):
+			return
+		if not self._opcion("agentes.seguir_al_reiniciar_limite", True):
+			return
+		if datos.get("buscando_reinicio"):
+			return  # el adaptador pregunta la hora y la dice en otro aviso con ``limite_alcanzado``
+		reinicio = _segundos(datos.get("reinicio")) if datos.get("limite_alcanzado") else 0.0
+		if reinicio > 1e11:
+			reinicio /= 1000.0  # en milisegundos
+		if reinicio > time.time():
+			self._retener(clave, reinicio)
+			return
+		with self._candado:
+			if clave in self._retenidos:
+				return  # ya llegó la hora por otro aviso del mismo límite
+		if self.ocupada(clave):
+			with self._candado:
+				self._limite_sin_hora.add(clave)  # puede llegar la hora antes del fin del turno
+		else:
+			self._avisar_sin_hora(clave)
+
+	def _avisar_sin_hora(self, clave: str) -> None:
+		self._avisar(clave, _("Has llegado al límite de uso, pero el agente no ha dicho cuándo se reinicia: Ctrl+IA no "
+			"volverá a enviar tu mensaje solo. Envíalo otra vez cuando quieras."))
+
+	def _retener(self, clave: str, reinicio: float) -> None:
+		with self._candado:
+			ultimo = self._ultimo_enviado.get(clave)
+		sesion = self.almacen.sesion(clave)
+		if ultimo is None or sesion is None:
+			log.info("Un límite de uso ha cortado un turno que no abrió un mensaje de esta sesión: no se retiene nada")
+			return
+		conversacion = self.conversacion(clave, crear=False)
+		id_externo = conversacion.ajustes.id_externo if conversacion is not None else sesion.id_externo
+		with self._candado:
+			anterior = self._retenidos.get(clave)
+			self._retenidos[clave] = Retenido(ultimo[0], list(ultimo[1]), sesion.proveedor, id_externo or "", reinicio)
+			self._limite_sin_hora.discard(clave)
+		log.info("Mensaje retenido hasta que se reinicie el límite de uso (%s)", time.strftime("%H:%M", time.localtime(reinicio)))
+		if anterior is None or anterior.reinicio != reinicio:
+			self._avisar(clave, _("Has llegado al límite de uso. Ctrl+IA volverá a enviar tu mensaje cuando se reinicie, a las "
+				"{hora}. Control+punto lo cancela.").format(hora=hora_reinicio(reinicio)), mensaje_retenido=True)
+		self._arrancar_vigia()
+
+	def _arrancar_vigia(self) -> None:
+		with self._candado:
+			if self._vigia_retenidos is not None or self._parar_vigia.is_set():
+				return
+			hilo = self._vigia_retenidos = threading.Thread(target=self._vigilar_retenidos, name="reinicio-limite",
+				daemon=True)
+		hilo.start()
+
+	def _vigilar_retenidos(self) -> None:
+		"""Cada ``INTERVALO_RETENIDOS`` mira la hora (no un temporizador largo: así aguanta la suspensión del equipo)."""
+		while not self._parar_vigia.wait(INTERVALO_RETENIDOS):
+			try:
+				self.revisar_retenidos()
+			except Exception:  # noqa: BLE001 - el vigía no puede morir por un fallo
+				log.exception("Falló el repaso de los mensajes que esperan al reinicio del límite")
+			with self._candado:
+				if not self._retenidos:
+					self._vigia_retenidos = None
+					return
+		with self._candado:
+			self._vigia_retenidos = None
+
+	def revisar_retenidos(self, ahora: float | None = None) -> None:
+		"""Vuelve a enviar los mensajes cuyo límite ya se ha reiniciado (con ``MARGEN_REINICIO`` de margen)."""
+		ahora = time.time() if ahora is None else ahora
+		with self._candado:
+			listos = [(clave, r) for clave, r in self._retenidos.items() if ahora >= r.reinicio + MARGEN_REINICIO]
+		for clave, retenido in listos:
+			self._reenviar_retenido(clave, retenido)
+
+	def _reenviar_retenido(self, clave: str, retenido: Retenido) -> None:
+		with self._candado:
+			if self._retenidos.get(clave) is not retenido:
+				return  # cancelado mientras tanto
+		sesion = self.almacen.sesion(clave)
+		conversacion = self.conversacion(clave, crear=False)
+		id_externo = conversacion.ajustes.id_externo if conversacion is not None else (sesion.id_externo if sesion else "")
+		if sesion is None or sesion.proveedor != retenido.proveedor or (retenido.id_externo and id_externo != retenido.id_externo):
+			self.cancelar_retenido(clave, "la sesión ha cambiado")
+			if sesion is not None:
+				self._avisar(clave, _("El límite de uso se ha reiniciado, pero la sesión ya no es la misma conversación: no se "
+					"vuelve a enviar tu mensaje."))
+			return
+		if self.ocupada(clave):
+			return  # hay otro turno en marcha: se mira en el próximo repaso
+		with self._candado:
+			if self._retenidos.get(clave) is not retenido:
+				return
+			del self._retenidos[clave]
+		self._local.reenviando = True
+		try:
+			id_mensaje = self.enviar(clave, retenido.texto, retenido.adjuntos)
+		except CreditosDeUso as error:
+			self._avisar(clave, _("El límite de uso se ha reiniciado, pero tu mensaje no se ha vuelto a enviar: {motivo}").format(
+				motivo=error.bloqueo.motivo))
+			return
+		except Exception as error:  # noqa: BLE001 - se dice y se registra; la persona puede enviarlo a mano
+			log.exception("No se pudo volver a enviar el mensaje tras el reinicio del límite")
+			self._avisar(clave, _("El límite de uso se ha reiniciado, pero no se ha podido volver a enviar tu mensaje: "
+				"{error}").format(error=error))
+			return
+		finally:
+			self._local.reenviando = False
+		self._avisar(clave, _("El límite de uso se ha reiniciado: vuelvo a enviar tu mensaje."), mensaje_reenviado=id_mensaje)
 
 	def _pregunta_escrita(self, clave: str, evento: Evento) -> None:
 		"""Si el turno acabó con una pregunta escrita en la respuesta (no con su herramienta), se ofrece como pregunta.
@@ -1864,11 +2174,14 @@ class GestorSesiones(MixinPuntos):
 			if existente and salida:
 				filas = [m for m in almacen.mensajes(clave, existente - 1) if m.id == existente]
 				detalle = filas[0].detalle if filas else ""
+				# Sin traducir: se guarda y extraccion.py busca «Resultado:» y «Error:» en el detalle; se traduce al mostrarlo
+				# (app.ui.textos_guardados).
 				encabezado = "Error" if datos.get("error") else "Resultado"
 				almacen.actualizar_mensaje(existente, detalle=(detalle + "\n\n" if detalle else "") + f"{encabezado}:\n{salida}")
 				datos["id_mensaje"] = existente
 		elif tipo is TipoEvento.ARCHIVO:
 			ruta = str(datos.get("ruta") or evento.texto)
+			# Sin traducir: extraccion.py lee después la ruta de este texto guardado («Archivo ...: ruta (movido a ...)»).
 			nombre_tipo = {"nuevo": "Archivo nuevo", "borrado": "Archivo borrado"}.get(str(datos.get("tipo")), "Archivo modificado")
 			diff = str(datos.get("diff") or "")
 			destino = str(datos.get("destino") or "")
@@ -1890,7 +2203,12 @@ class GestorSesiones(MixinPuntos):
 			cambio = self.actividad.aplicar(clave, datos)
 			if cambio is not None:
 				datos["_cambio"] = cambio
+		elif tipo is TipoEvento.AVISO and datos.get("sugerencia"):
+			pass  # el mensaje que sugiere el agente va al cuadro de respuesta, no a la conversación
 		elif tipo is TipoEvento.AVISO:
+			if datos.get("no_enviado_creditos") and datos.get("devolver_texto"):
+				# Un mensaje en cola que no salió por los créditos de uso: vuelve tal como lo escribió la persona.
+				self._mensaje_no_enviado(clave, datos)
 			if not datos.get("en_cola") and not datos.get("solo_estado"):
 				# La decisión de la revisión automática de Codex se guarda con su aviso: «Permisos de la sesión» la lee de ahí.
 				revision = datos.get("revision_automatica")
@@ -1912,18 +2230,18 @@ class GestorSesiones(MixinPuntos):
 
 				regla = str(datos.get("regla") or "")
 				opciones = [
-					OpcionPermiso("permitir_reintentar", "Permitir y reintentar", ClaseOpcion.PERMITIR,
-						"Añade la regla de permiso y pide a Antigravity que lo vuelva a intentar."),
+					OpcionPermiso("permitir_reintentar", _("Permitir y reintentar"), ClaseOpcion.PERMITIR,
+						_("Añade la regla de permiso y pide a Antigravity que lo vuelva a intentar.")),
 				]
 				servidor = regla_servidor_mcp(regla)
 				if servidor and servidor != regla:
-					opciones.append(OpcionPermiso(OPCION_SERVIDOR_REINTENTAR, "Permitir todo el servidor y reintentar",
-						ClaseOpcion.PERMITIR, "Añade la regla %s, que permite todas las herramientas de ese servidor MCP, "
-						"y pide a Antigravity que lo vuelva a intentar." % servidor))
-				opciones.append(OpcionPermiso("no_permitir", "No permitir", ClaseOpcion.DENEGAR))
+					opciones.append(OpcionPermiso(OPCION_SERVIDOR_REINTENTAR, _("Permitir todo el servidor y reintentar"),
+						ClaseOpcion.PERMITIR, _("Añade la regla {regla}, que permite todas las herramientas de ese servidor MCP, "
+						"y pide a Antigravity que lo vuelva a intentar.").format(regla=servidor)))
+				opciones.append(OpcionPermiso("no_permitir", _("No permitir"), ClaseOpcion.DENEGAR))
 				solicitud = SolicitudPermiso(
 					str(datos["solicitud_id"]), TipoSolicitud.HERRAMIENTA, evento.texto,
-					detalle=evento.texto + "\n\nRegla que se añadiría: " + regla,
+					detalle=evento.texto + "\n\n" + _("Regla que se añadiría: {regla}").format(regla=regla),
 					herramienta=regla, opciones=opciones,
 				)
 				with self._candado:
@@ -2009,6 +2327,7 @@ def resumen_solicitud(solicitud: SolicitudPermiso) -> dict[str, Any]:
 
 
 def _marca_paso(estado: str) -> str:
+	# Sin traducir: extraccion.py reconoce estas marcas en el texto guardado del plan («[hecho] paso»).
 	estado = (estado or "").lower()
 	if estado in ("completed", "hecho", "done", "completado"):
 		return "[hecho]"

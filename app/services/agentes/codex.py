@@ -143,9 +143,19 @@ def _opcion_global(clave: str, defecto: bool = False) -> bool:
 		log.debug("No se pudo leer %s", clave, exc_info=True)
 		return defecto
 #: Lo que se dice de un hilo que Codex ya no tiene.
-MENSAJE_HILO_DESAPARECIDO = "Codex ya no tiene esta conversación; puedes borrarla de la lista."
+MENSAJE_HILO_DESAPARECIDO = N_("Codex ya no tiene esta conversación; puedes borrarla de la lista.")
 #: Clave de las instrucciones de la sesión en ``additionalContext`` de ``turn/start``.
 CLAVE_INSTRUCCIONES = "ctrlia_instrucciones"
+#: Clave de lo que Codex no tiene en Ctrl+IA, en ``additionalContext`` de cada ``turn/start`` (1.8.0).
+CLAVE_CAPACIDADES = "ctrlia_capacidades"
+#: Lo que se le dice: sin esto, manda a la persona a activar cosas que aquí no existen. Se traduce al enviarlo.
+NOTA_CAPACIDADES = N_(
+	"Esta conversación usa Codex a través de Ctrl+IA (app-server): el navegador integrado, la extensión de navegador, el "
+	"uso del ordenador y Codex Cloud no están disponibles y no hay ningún ajuste que los active. Si una tarea los "
+	"necesita, dilo y usa lo que sí tienes."
+)
+#: Segundos que se espera a ``account/rateLimits/read`` para saber cuándo se reinicia un límite alcanzado.
+TIEMPO_REINICIO_LIMITE = 10.0
 #: Segundos mínimos entre dos trozos de salida de una misma orden en marcha (``ACTIVIDAD``).
 INTERVALO_SALIDA = 0.5
 #: Caracteres de salida de una orden en marcha que se pasan, como mucho, en vivo.
@@ -163,18 +173,23 @@ MAX_ELEMENTOS_ENTRADA = 21
 #: Segundos que se espera el inicio de sesión de un servidor MCP (``mcpServer/oauth/login``).
 SEGUNDOS_OAUTH_MCP = 180
 #: Lo que se dice si se pide compactar con ajustes cambiados que aún no ha recibido Codex.
-MENSAJE_AJUSTES_PENDIENTES = ("Has cambiado los ajustes de esta sesión: envía antes un mensaje normal para que Codex los "
+MENSAJE_AJUSTES_PENDIENTES = N_("Has cambiado los ajustes de esta sesión: envía antes un mensaje normal para que Codex los "
 	"reciba y luego compacta.")
-#: Comandos de barra que Ctrl+IA atiende para Codex (nombre, descripción).
+#: Comandos de barra que Ctrl+IA atiende para Codex (nombre, descripción marcada con ``N_``: se traduce al mostrarla).
 COMANDOS_CODEX: tuple[tuple[str, str], ...] = (
-	("/compact", "Compacta ahora el contexto de esta conversación."),
-	("/plan", "Cambia entre el modo Plan (Codex propone un plan antes de cambiar nada) y el predeterminado."),
-	("/memories on", "Deja que esta conversación use las memorias de Codex y aporte a ellas."),
-	("/memories off", "Desactiva las memorias de Codex en esta conversación."),
-	("/goal", "Dice el objetivo de Codex de esta conversación y lo que lleva gastado."),
-	("/goal pause", "Pone en pausa el objetivo; el turno en marcha puede terminar."),
-	("/goal clear", "Quita el objetivo."),
+	("/compact", N_("Compacta ahora el contexto de esta conversación.")),
+	("/plan", N_("Cambia entre el modo Plan (Codex propone un plan antes de cambiar nada) y el predeterminado.")),
+	("/memories on", N_("Deja que esta conversación use las memorias de Codex y aporte a ellas.")),
+	("/memories off", N_("Desactiva las memorias de Codex en esta conversación.")),
+	("/goal", N_("Dice el objetivo de Codex de esta conversación y lo que lleva gastado.")),
+	("/goal pause", N_("Pone en pausa el objetivo; el turno en marcha puede terminar.")),
+	("/goal clear", N_("Quita el objetivo.")),
 )
+
+
+def _comandos_traducidos() -> list[tuple[str, str]]:
+	""":data:`COMANDOS_CODEX` con las descripciones en el idioma de la interfaz."""
+	return [(comando, _(descripcion)) for comando, descripcion in COMANDOS_CODEX]
 
 
 class ErrorCodex(Exception):
@@ -215,50 +230,50 @@ class _Modo:
 	revisor: str = "user"
 
 
-#: Lo que cuentan los modos con revisión automática. La persona los elige expresamente para cada sesión;
-#: nunca son los de fábrica.
-_AYUDA_REVISION = (
-	"Las peticiones que te haría las decide Codex, con un subagente que valora el riesgo: puede permitirlas o "
-	"denegarlas. No da acceso sin límites, y cada decisión se anuncia y queda en «Permisos de la sesión»."
-)
-
+#: Los textos de los modos se marcan con ``N_`` y se traducen al mostrarlos. Los modos con revisión automática
+#: los elige la persona expresamente para cada sesión; nunca son los de fábrica.
 _MODOS: tuple[_Modo, ...] = (
 	_Modo(
 		"solo_lectura",
-		"Solo lectura",
-		"Codex puede leer tus archivos, pero te pedirá permiso antes de cambiar nada o ejecutar órdenes que escriban.",
+		N_("Solo lectura"),
+		N_("Codex puede leer tus archivos, pero te pedirá permiso antes de cambiar nada o ejecutar órdenes que escriban."),
 		"read-only",
 		"on-request",
 		{"type": "readOnly"},
 	),
 	_Modo(
 		"espacio_trabajo",
-		"Trabajar en la carpeta del proyecto",
-		"Codex puede leer y modificar archivos dentro de la carpeta del proyecto. Te preguntará antes de salir de ella o de usar internet.",
+		N_("Trabajar en la carpeta del proyecto"),
+		N_("Codex puede leer y modificar archivos dentro de la carpeta del proyecto. Te preguntará antes de salir de ella o "
+			"de usar internet."),
 		"workspace-write",
 		"on-request",
 		{"type": "workspaceWrite"},
 	),
 	_Modo(
 		"sin_preguntas",
-		"Carpeta del proyecto sin preguntar",
-		"Como el anterior, pero Codex nunca te pide permiso: si algo no se puede hacer dentro de la carpeta, simplemente no lo hace.",
+		N_("Carpeta del proyecto sin preguntar"),
+		N_("Como el anterior, pero Codex nunca te pide permiso: si algo no se puede hacer dentro de la carpeta, simplemente "
+			"no lo hace."),
 		"workspace-write",
 		"never",
 		{"type": "workspaceWrite"},
 	),
 	_Modo(
 		"acceso_total",
-		"Acceso total al equipo (peligroso)",
-		"Codex puede leer, cambiar y borrar cualquier archivo del equipo y usar internet sin restricciones. Úsalo solo si confías plenamente en lo que le pides.",
+		N_("Acceso total al equipo (peligroso)"),
+		N_("Codex puede leer, cambiar y borrar cualquier archivo del equipo y usar internet sin restricciones. Úsalo solo si "
+			"confías plenamente en lo que le pides."),
 		"danger-full-access",
 		"on-request",
 		{"type": "dangerFullAccess"},
 	),
 	_Modo(
 		"solo_lectura_auto",
-		"Solo lectura, con revisión automática",
-		"Codex puede leer tus archivos. " + _AYUDA_REVISION,
+		N_("Solo lectura, con revisión automática"),
+		N_("Codex puede leer tus archivos. Las peticiones que te haría las decide Codex, con un subagente que valora el "
+			"riesgo: puede permitirlas o denegarlas. No da acceso sin límites, y cada decisión se anuncia y queda en "
+			"«Permisos de la sesión»."),
 		"read-only",
 		"on-request",
 		{"type": "readOnly"},
@@ -266,8 +281,10 @@ _MODOS: tuple[_Modo, ...] = (
 	),
 	_Modo(
 		"espacio_trabajo_auto",
-		"Carpeta del proyecto, con revisión automática",
-		"Codex puede leer y modificar archivos dentro de la carpeta del proyecto. " + _AYUDA_REVISION,
+		N_("Carpeta del proyecto, con revisión automática"),
+		N_("Codex puede leer y modificar archivos dentro de la carpeta del proyecto. Las peticiones que te haría las decide "
+			"Codex, con un subagente que valora el riesgo: puede permitirlas o denegarlas. No da acceso sin límites, y cada "
+			"decisión se anuncia y queda en «Permisos de la sesión»."),
 		"workspace-write",
 		"on-request",
 		{"type": "workspaceWrite"},
@@ -284,20 +301,22 @@ def _modo(identificador: str) -> _Modo:
 	return next(modo for modo in _MODOS if modo.id == MODO_PREDETERMINADO)
 
 
-_ESFUERZOS = (
-	OpcionLista("", "Predeterminado del modelo"),
-	OpcionLista("low", "Bajo", "Responde antes pensando menos."),
-	OpcionLista("medium", "Medio", "Equilibrio entre rapidez y calidad."),
-	OpcionLista("high", "Alto", "Piensa más; tarda más y gasta más cuota."),
-	OpcionLista("xhigh", "Muy alto", "El máximo razonamiento; lento y con mucho gasto de cuota."),
-)
+def _esfuerzos() -> list[OpcionLista]:
+	"""Niveles de razonamiento, en el idioma de la interfaz."""
+	return [
+		OpcionLista("", _("Predeterminado del modelo")),
+		OpcionLista("low", pgettext("nivel de esfuerzo", "Bajo"), _("Responde antes pensando menos.")),
+		OpcionLista("medium", pgettext("nivel de esfuerzo", "Medio"), _("Equilibrio entre rapidez y calidad.")),
+		OpcionLista("high", pgettext("nivel de esfuerzo", "Alto"), _("Piensa más; tarda más y gasta más cuota.")),
+		OpcionLista("xhigh", pgettext("nivel de esfuerzo", "Muy alto"), _("El máximo razonamiento; lento y con mucho gasto de cuota.")),
+	]
 
-#: Decisiones de aprobación v2: id del protocolo → (etiqueta, clase).
+#: Decisiones de aprobación v2: id del protocolo → (etiqueta marcada con ``N_``, clase).
 _DECISIONES: dict[str, tuple[str, ClaseOpcion]] = {
-	"accept": ("Permitir una vez", ClaseOpcion.PERMITIR),
-	"acceptForSession": ("Permitir durante esta sesión", ClaseOpcion.PERMITIR_SESION),
-	"decline": ("Denegar", ClaseOpcion.DENEGAR),
-	"cancel": ("Denegar y detener el turno", ClaseOpcion.CANCELAR),
+	"accept": (N_("Permitir una vez"), ClaseOpcion.PERMITIR),
+	"acceptForSession": (N_("Permitir durante esta sesión"), ClaseOpcion.PERMITIR_SESION),
+	"decline": (N_("Denegar"), ClaseOpcion.DENEGAR),
+	"cancel": (N_("Denegar y detener el turno"), ClaseOpcion.CANCELAR),
 }
 _DECISIONES_POR_DEFECTO = ("accept", "acceptForSession", "decline", "cancel")
 
@@ -340,62 +359,71 @@ _GIT_BORRAN_CON_D = frozenset({"push", "branch", "tag"})
 #: Entradas que se revisan como mucho al buscar repositorios git anidados (más: se pregunta).
 LIMITE_EXPLORACION_GIT = 20000
 #: Ayuda de «Permitir durante esta sesión» de Codex, que Codex recuerda él mismo.
-AYUDA_SESION_CODEX = (
+AYUDA_SESION_CODEX = N_(
 	"Codex lo recordará hasta que cierres esta sesión o se reinicie Codex, aunque mientras tanto cambies a un "
 	"modo de permisos más restrictivo: cambiar el modo no lo retira."
 )
 #: Restricción de cada sandbox de Codex: cuanto más bajo, más restrictivo.
 _NIVEL_SANDBOX = {"readOnly": 0, "workspaceWrite": 1, "dangerFullAccess": 2}
 _NOMBRE_SANDBOX = {
-	"readOnly": "solo lectura",
-	"workspaceWrite": "escritura en la carpeta del proyecto",
-	"dangerFullAccess": "acceso total",
+	"readOnly": N_("solo lectura"),
+	"workspaceWrite": N_("escritura en la carpeta del proyecto"),
+	"dangerFullAccess": N_("acceso total"),
 }
 
-#: En qué quedó una revisión automática (``GuardianApprovalReviewStatus``, sin ``inProgress``).
+#: En qué quedó una revisión automática (``GuardianApprovalReviewStatus``, sin ``inProgress``): frase completa;
+#: ``{accion}`` es lo que se revisó.
 _DECISIONES_REVISION = {
-	"approved": "ha permitido esta acción",
-	"denied": "ha denegado esta acción",
-	"timedOut": "no ha terminado a tiempo: no se ha aprobado nada",
-	"aborted": "se ha detenido: no se ha aprobado nada",
+	"approved": N_("La revisión automática de Codex ha permitido esta acción. {accion}."),
+	"denied": N_("La revisión automática de Codex ha denegado esta acción. {accion}."),
+	"timedOut": N_("La revisión automática de Codex no ha terminado a tiempo: no se ha aprobado nada. {accion}."),
+	"aborted": N_("La revisión automática de Codex se ha detenido: no se ha aprobado nada. {accion}."),
 }
-_RIESGOS_REVISION = {"low": "bajo", "medium": "medio", "high": "alto", "critical": "crítico"}
+#: Nivel de riesgo de una revisión automática (completa «Riesgo: …»).
+_RIESGOS_REVISION = {"low": N_("bajo"), "medium": N_("medio"), "high": N_("alto"), "critical": N_("crítico")}
 
+#: Estado de cada paso del plan: son datos (``extraccion`` los reconoce en español), no se traducen aquí.
 _ESTADOS_PLAN = {"pending": "pendiente", "inProgress": "en curso", "completed": "hecho"}
+#: Tipo de cambio de un archivo: dato de los eventos ``ARCHIVO`` (no se traduce); el texto sale de ``_TEXTOS_CAMBIO``.
 _TIPOS_CAMBIO = {"add": "nuevo", "delete": "borrado", "update": "modificado"}
+_TEXTOS_CAMBIO = {
+	"nuevo": N_("Archivo nuevo: {ruta}"),
+	"borrado": N_("Archivo borrado: {ruta}"),
+	"modificado": N_("Archivo modificado: {ruta}"),
+}
 #: Lo que se dice de un ``fileChange`` que no se aplicó, según su ``status``.
 _CAMBIOS_SIN_APLICAR = {
-	"declined": "No se han aplicado los cambios en archivos: se denegaron.",
-	"failed": "Codex no ha podido aplicar los cambios en archivos.",
+	"declined": N_("No se han aplicado los cambios en archivos: se denegaron."),
+	"failed": N_("Codex no ha podido aplicar los cambios en archivos."),
 }
 
 _MENSAJES_ERROR = {
-	"contextWindowExceeded": "La conversación ya no cabe en el contexto del modelo. Empieza una nueva o pide a Codex que la resuma.",
-	"sessionBudgetExceeded": "Se ha agotado el presupuesto de esta sesión de Codex.",
-	"usageLimitExceeded": "Has alcanzado el límite de uso de tu plan de ChatGPT. Espera a que se reinicie o revisa tu plan.",
-	"rateLimitExceeded": "Demasiadas peticiones seguidas a OpenAI. Espera un poco y vuelve a intentarlo.",
-	"serverOverloaded": "Los servidores de OpenAI están saturados. Prueba de nuevo dentro de un rato.",
-	"unauthorized": "Codex no tiene la sesión iniciada o ha caducado. Inicia sesión de nuevo con tu cuenta de ChatGPT.",
-	"internalServerError": "OpenAI ha tenido un error interno. Vuelve a intentarlo.",
-	"sandboxError": "Ha fallado el entorno aislado (sandbox) de Codex.",
-	"cyberPolicy": "OpenAI ha bloqueado la petición por su política de seguridad.",
-	"misalignmentPolicyViolation": "OpenAI ha bloqueado la petición por su política de uso.",
-	"tooManyDenials": "Codex se ha detenido porque se le han denegado demasiadas acciones.",
-	"httpConnectionFailed": "No se pudo conectar con OpenAI. Comprueba tu conexión a internet.",
-	"responseStreamConnectionFailed": "No se pudo conectar con OpenAI. Comprueba tu conexión a internet.",
-	"responseStreamDisconnected": "Se ha cortado la conexión con OpenAI a mitad de la respuesta.",
-	"responseTooManyFailedAttempts": "OpenAI no ha respondido tras varios intentos.",
-	"activeTurnNotSteerable": "Codex no admite mensajes nuevos en este momento del turno.",
+	"contextWindowExceeded": N_("La conversación ya no cabe en el contexto del modelo. Empieza una nueva o pide a Codex que la resuma."),
+	"sessionBudgetExceeded": N_("Se ha agotado el presupuesto de esta sesión de Codex."),
+	"usageLimitExceeded": N_("Has alcanzado el límite de uso de tu plan de ChatGPT. Espera a que se reinicie o revisa tu plan."),
+	"rateLimitExceeded": N_("Demasiadas peticiones seguidas a OpenAI. Espera un poco y vuelve a intentarlo."),
+	"serverOverloaded": N_("Los servidores de OpenAI están saturados. Prueba de nuevo dentro de un rato."),
+	"unauthorized": N_("Codex no tiene la sesión iniciada o ha caducado. Inicia sesión de nuevo con tu cuenta de ChatGPT."),
+	"internalServerError": N_("OpenAI ha tenido un error interno. Vuelve a intentarlo."),
+	"sandboxError": N_("Ha fallado el entorno aislado (sandbox) de Codex."),
+	"cyberPolicy": N_("OpenAI ha bloqueado la petición por su política de seguridad."),
+	"misalignmentPolicyViolation": N_("OpenAI ha bloqueado la petición por su política de uso."),
+	"tooManyDenials": N_("Codex se ha detenido porque se le han denegado demasiadas acciones."),
+	"httpConnectionFailed": N_("No se pudo conectar con OpenAI. Comprueba tu conexión a internet."),
+	"responseStreamConnectionFailed": N_("No se pudo conectar con OpenAI. Comprueba tu conexión a internet."),
+	"responseStreamDisconnected": N_("Se ha cortado la conexión con OpenAI a mitad de la respuesta."),
+	"responseTooManyFailedAttempts": N_("OpenAI no ha respondido tras varios intentos."),
+	"activeTurnNotSteerable": N_("Codex no admite mensajes nuevos en este momento del turno."),
 }
 
 
 #: Error de un modelo retirado o que la cuenta ya no puede usar.
-MENSAJE_MODELO_NO_DISPONIBLE = (
+MENSAJE_MODELO_NO_DISPONIBLE = N_(
 	"El modelo de esta conversación ya no está disponible en Codex para tu cuenta. Elige otro modelo en "
 	"Opciones de la sesión (Ctrl+Mayús+O) y vuelve a enviar el mensaje."
 )
 #: Fallo al resumir el historial antes del turno («remote compact task»), sin más pistas.
-MENSAJE_RESUMEN_FALLIDO = (
+MENSAJE_RESUMEN_FALLIDO = N_(
 	"Codex no ha podido resumir el historial de esta conversación antes de responder. Suele pasar cuando el "
 	"modelo original de la conversación ya no está disponible o los servidores de OpenAI están saturados. "
 	"Vuelve a intentarlo; si se repite, elige otro modelo en Opciones de la sesión (Ctrl+Mayús+O) o empieza "
@@ -410,27 +438,61 @@ _RE_MODELO_NO_DISPONIBLE = re.compile(
 def _texto_error_modelo(mensaje: str) -> str:
 	"""Explicación de un error de modelo retirado o de resumen fallido; ``""`` si no es eso."""
 	if _RE_MODELO_NO_DISPONIBLE.search(mensaje):
-		return MENSAJE_MODELO_NO_DISPONIBLE
+		return _(MENSAJE_MODELO_NO_DISPONIBLE)
 	if "compact task" in mensaje.lower():
-		return MENSAJE_RESUMEN_FALLIDO
+		return _(MENSAJE_RESUMEN_FALLIDO)
 	return ""
 
 
 def _texto_error(error: Any) -> str:
-	"""Mensaje en español para un ``TurnError`` sin volcar cuerpos crudos largos."""
+	"""Mensaje para la persona (en su idioma) para un ``TurnError`` sin volcar cuerpos crudos largos."""
 	if not isinstance(error, dict):
-		return "Codex ha devuelto un error."
+		return _("Codex ha devuelto un error.")
 	explicado = _texto_error_modelo(str(error.get("message") or "") + " " + str(error.get("additionalDetails") or ""))
 	if explicado:
 		return explicado
-	info = error.get("codexErrorInfo")
-	clave = info if isinstance(info, str) else (next(iter(info), "") if isinstance(info, dict) and info else "")
+	clave = _clave_error(error)
 	if clave in _MENSAJES_ERROR:
-		return _MENSAJES_ERROR[clave]
+		return _(_MENSAJES_ERROR[clave])
 	mensaje = str(error.get("message") or "").strip()
 	if not mensaje:
-		return "Codex ha devuelto un error."
-	return "Codex ha devuelto un error: " + _recortar_linea(mensaje, 300)
+		return _("Codex ha devuelto un error.")
+	return _("Codex ha devuelto un error: {mensaje}").format(mensaje=_recortar_linea(mensaje, 300))
+
+
+def _clave_error(error: Any) -> str:
+	"""La clave de ``codexErrorInfo`` de un ``TurnError`` («usageLimitExceeded»...), o «»."""
+	info = error.get("codexErrorInfo") if isinstance(error, dict) else None
+	return info if isinstance(info, str) else (next(iter(info), "") if isinstance(info, dict) and info else "")
+
+
+def reinicio_limite(limites: Any, ahora: float | None = None) -> float | None:
+	"""El reinicio futuro más cercano de las ventanas al 100 % (segundos desde 1970), o ``None`` si no se sabe.
+
+	Vale para ``account/rateLimits/updated`` (``primary``/``secondary``) y para la respuesta de
+	``account/rateLimits/read`` (``rateLimits`` y ``rateLimitsByLimitId``).
+	"""
+	if not isinstance(limites, dict):
+		return None
+	ahora = time.time() if ahora is None else ahora
+	cubos = [limites.get("rateLimits") if "rateLimits" in limites else limites]
+	otros = limites.get("rateLimitsByLimitId")
+	if isinstance(otros, dict):
+		cubos += list(otros.values())
+	reinicios = []
+	for cubo in cubos:
+		if not isinstance(cubo, dict):
+			continue
+		for nombre in ("primary", "secondary"):
+			ventana = cubo.get(nombre)
+			if not isinstance(ventana, dict):
+				continue
+			usado, reinicio = ventana.get("usedPercent"), ventana.get("resetsAt")
+			if isinstance(usado, bool) or isinstance(reinicio, bool):
+				continue
+			if isinstance(usado, (int, float)) and usado >= 100 and isinstance(reinicio, (int, float)) and reinicio > ahora:
+				reinicios.append(float(reinicio))
+	return min(reinicios) if reinicios else None
 
 
 def _recortar_linea(texto: str, maximo: int) -> str:
@@ -442,21 +504,45 @@ def _recortar(texto: str, maximo: int = MAX_SALIDA) -> str:
 	"""Recorta salidas largas: la interfaz y el lector de pantalla no necesitan megas."""
 	if len(texto) <= maximo:
 		return texto
-	return texto[:maximo] + "\n[Salida recortada: faltan %d caracteres]" % (len(texto) - maximo)
+	faltan = len(texto) - maximo
+	return texto[:maximo] + "\n" + ngettext("[Salida recortada: falta {n} carácter]", "[Salida recortada: faltan {n} caracteres]",
+		faltan).format(n=faltan)
 
 
 def _texto_ventana(minutos: Any) -> str:
+	"""Duración de la ventana de un límite; completa «… del límite {ventana}» («semanal», «de 5 horas»)."""
 	if not isinstance(minutos, int) or minutos <= 0:
 		return ""
 	if minutos == 10080:
-		return "semanal"
+		# Traductores: completa «el 30 % del límite …».
+		return _("semanal")
 	if minutos % 1440 == 0:
 		dias = minutos // 1440
-		return "de 1 día" if dias == 1 else "de %d días" % dias
+		# Traductores: completa «el 30 % del límite …».
+		return ngettext("de {n} día", "de {n} días", dias).format(n=dias)
 	if minutos % 60 == 0:
 		horas = minutos // 60
-		return "de 1 hora" if horas == 1 else "de %d horas" % horas
-	return "de %d minutos" % minutos
+		# Traductores: completa «el 30 % del límite …».
+		return ngettext("de {n} hora", "de {n} horas", horas).format(n=horas)
+	# Traductores: completa «el 30 % del límite …».
+	return ngettext("de {n} minuto", "de {n} minutos", minutos).format(n=minutos)
+
+
+def _texto_limite(porcentaje: Any, ventana: str) -> str:
+	"""«el 30 % del límite semanal» (completa «Has usado …»)."""
+	if ventana:
+		# Traductores: {ventana} es «semanal», «de 5 horas»...; completa «Has usado …».
+		return _("el {porcentaje} % del límite {ventana}").format(porcentaje=porcentaje, ventana=ventana)
+	# Traductores: completa «Has usado …».
+	return _("el {porcentaje} % del límite").format(porcentaje=porcentaje)
+
+
+def _texto_cambio(tipo: str, ruta: str, destino: Any = None) -> str:
+	"""«Archivo modificado: ruta» (y «(movido a destino)» si se movió). ``tipo`` es un valor de :data:`_TIPOS_CAMBIO`."""
+	texto = _(_TEXTOS_CAMBIO.get(tipo, _TEXTOS_CAMBIO["modificado"])).format(ruta=ruta)
+	if destino:
+		texto += " " + _("(movido a {destino})").format(destino=destino)
+	return texto
 
 
 def _en_hilo(funcion: Callable[..., Any], *args: Any, nombre: str = "codex-tarea") -> None:
@@ -518,7 +604,7 @@ class _ServidorCodex:
 			self._proceso.iniciar()
 		except OSError as error:
 			self.muerto = True
-			raise ErrorCodex("No se pudo lanzar Codex: %s" % error, muerto=True) from error
+			raise ErrorCodex(_("No se pudo lanzar Codex: {error}").format(error=error), muerto=True) from error
 		try:
 			self.info = self.peticion(
 				"initialize",
@@ -529,7 +615,7 @@ class _ServidorCodex:
 				tiempo=tiempo,
 			) or {}
 			if not self.notificar("initialized", {}):
-				raise ErrorCodex("Codex se cerró durante el arranque", muerto=True)
+				raise ErrorCodex(_("Codex se cerró durante el arranque"), muerto=True)
 		except ErrorCodex:
 			self.terminar()
 			raise
@@ -552,7 +638,7 @@ class _ServidorCodex:
 	def registrar(self, id_hilo: str, conversacion: ConversacionCodex) -> None:
 		with self._candado:
 			if self.muerto:
-				raise ErrorCodex("Codex se ha cerrado", muerto=True)
+				raise ErrorCodex(_("Codex se ha cerrado"), muerto=True)
 			self._hilos[id_hilo] = conversacion
 
 	def quitar(self, id_hilo: str) -> None:
@@ -578,19 +664,19 @@ class _ServidorCodex:
 		espera = _Espera()
 		with self._candado:
 			if self.muerto:
-				raise ErrorCodex("Codex no está en marcha", muerto=True, sin_enviar=True)
+				raise ErrorCodex(_("Codex no está en marcha"), muerto=True, sin_enviar=True)
 			identificador = next(self._ids)
 			self._esperas[identificador] = espera
 		mensaje = {"id": identificador, "method": metodo, "params": params if params is not None else {}}
 		if not self._proceso.escribir_json(mensaje):
 			with self._candado:
 				self._esperas.pop(identificador, None)
-			raise ErrorCodex("No se pudo escribir a Codex", muerto=True)
+			raise ErrorCodex(_("No se pudo escribir a Codex"), muerto=True)
 		if not espera.evento.wait(tiempo):
 			with self._candado:
 				self._esperas.pop(identificador, None)
 			log.warning("Codex no respondió a %s en %s s", metodo, tiempo)
-			raise ErrorCodex("Codex no ha respondido a tiempo", tiempo_agotado=True)
+			raise ErrorCodex(_("Codex no ha respondido a tiempo"), tiempo_agotado=True)
 		if espera.error is not None:
 			raise espera.error
 		return espera.resultado
@@ -630,7 +716,7 @@ class _ServidorCodex:
 		error = mensaje.get("error")
 		if error is not None:
 			if isinstance(error, dict):
-				texto = str(error.get("message") or "error desconocido")
+				texto = str(error.get("message") or _("error desconocido"))
 				codigo = error.get("code") if isinstance(error.get("code"), int) else None
 			else:
 				texto, codigo = str(error), None
@@ -776,7 +862,7 @@ class _ServidorCodex:
 			conversaciones = list(self._hilos.values())
 			self._hilos.clear()
 		for espera in esperas:
-			espera.error = ErrorCodex("Codex se ha cerrado", muerto=True)
+			espera.error = ErrorCodex(_("Codex se ha cerrado"), muerto=True)
 			espera.evento.set()
 		for conversacion in conversaciones:
 			conversacion._servidor_caido(self, codigo, self.ultimo_error())  # noqa: SLF001
@@ -862,6 +948,8 @@ class ConversacionCodex(Conversacion):
 		self._compactacion_pedida = False
 		#: Servidores MCP en los que esta sesión ha empezado a iniciar sesión (solo de esos se avisa al acabar).
 		self._inicios_mcp: set[str] = set()
+		#: Lo último de ``account/rateLimits/updated``: de ahí sale cuándo se reinicia un límite alcanzado.
+		self._ultimos_limites: dict[str, Any] = {}
 
 	# -- API pública ----------------------------------------------------------
 
@@ -900,13 +988,14 @@ class ConversacionCodex(Conversacion):
 					self._interrumpir_pendiente = False
 					self._error_en_turno = False
 		if cerrada:
-			self._emitir(TipoEvento.ERROR, "Esta conversación con Codex está cerrada.")
+			self._emitir(TipoEvento.ERROR, _("Esta conversación con Codex está cerrada."))
 			return
 		if encolado:
 			if llena:
-				self._emitir(TipoEvento.AVISO, "La cola está llena (%d mensajes). Espera a que Codex termine." % MAX_COLA)
+				self._emitir(TipoEvento.AVISO, ngettext("La cola está llena ({n} mensaje). Espera a que Codex termine.",
+					"La cola está llena ({n} mensajes). Espera a que Codex termine.", MAX_COLA).format(n=MAX_COLA))
 			else:
-				self._emitir(TipoEvento.AVISO, "Mensaje en cola: se enviará cuando Codex termine.", en_cola=len(self._cola))
+				self._emitir(TipoEvento.AVISO, _("Mensaje en cola: se enviará cuando Codex termine."), en_cola=len(self._cola))
 			return
 		self._cambiar_estado(Estado.TRABAJANDO)
 		_en_hilo(self._arrancar_turno, texto, tuple(adjuntos), nombre="codex-turno")
@@ -922,7 +1011,7 @@ class ConversacionCodex(Conversacion):
 		if not ocupada:
 			self.enviar(texto)
 			return
-		self._emitir(TipoEvento.AVISO, "Deteniendo a Codex para pasarle tu mensaje.")
+		self._emitir(TipoEvento.AVISO, _("Deteniendo a Codex para pasarle tu mensaje."))
 		self.detener()
 
 	def inventario(self) -> Any:
@@ -933,7 +1022,7 @@ class ConversacionCodex(Conversacion):
 			srv = self._proveedor.servidor(self.ajustes.extra)
 		except ErrorCodex as error:
 			resultado = inventario.Inventario("Codex")
-			resultado.nota = "No se ha podido preguntar a Codex: %s" % error
+			resultado.nota = _("No se ha podido preguntar a Codex: {error}").format(error=error)
 			return resultado
 		respuestas: list[Any] = []
 		carpeta = str(self.ajustes.carpeta) if not remoto.es_remota(self.ajustes.extra) else ""
@@ -962,7 +1051,7 @@ class ConversacionCodex(Conversacion):
 			if turno:
 				self._anadidos_pendientes += 1
 		if not turno:
-			self._devolver_texto(texto, "Codex no está trabajando en un turno ahora mismo; tu mensaje no se ha enviado.")
+			self._devolver_texto(texto, _("Codex no está trabajando en un turno ahora mismo; tu mensaje no se ha enviado."))
 			return
 		_en_hilo(self._anadir_al_turno, texto, turno, nombre="codex-anadir")
 
@@ -1012,7 +1101,7 @@ class ConversacionCodex(Conversacion):
 		if not quedan and activo:
 			self._cambiar_estado(Estado.TRABAJANDO)
 		if srv is None or not srv.responder(pendiente.rpc_id, resultado):
-			self._emitir(TipoEvento.ERROR, "No se pudo entregar tu respuesta a Codex: el programa ya no está en marcha.")
+			self._emitir(TipoEvento.ERROR, _("No se pudo entregar tu respuesta a Codex: el programa ya no está en marcha."))
 
 	def cerrar(self) -> None:
 		with self._candado:
@@ -1057,22 +1146,22 @@ class ConversacionCodex(Conversacion):
 			elif nombre == "/memories":
 				modo = "enabled" if argumento == "on" else "disabled"
 				srv.peticion("thread/memoryMode/set", {"threadId": hilo, "mode": modo})
-				self._emitir(TipoEvento.AVISO, "Las memorias de Codex están activadas en esta conversación." if modo == "enabled"
-					else "Las memorias de Codex están desactivadas en esta conversación.")
+				self._emitir(TipoEvento.AVISO, _("Las memorias de Codex están activadas en esta conversación.") if modo == "enabled"
+					else _("Las memorias de Codex están desactivadas en esta conversación."))
 			elif nombre == "/goal" and argumento == "pause":
 				srv.peticion("thread/goal/set", {"threadId": hilo, "status": "paused", "origin": "user"})
-				self._emitir(TipoEvento.AVISO, "El objetivo de Codex está en pausa; el turno en marcha puede terminar.")
+				self._emitir(TipoEvento.AVISO, _("El objetivo de Codex está en pausa; el turno en marcha puede terminar."))
 			elif nombre == "/goal" and argumento == "clear":
 				srv.peticion("thread/goal/clear", {"threadId": hilo, "origin": "user"})
-				self._emitir(TipoEvento.AVISO, "Se ha quitado el objetivo de Codex de esta conversación.")
+				self._emitir(TipoEvento.AVISO, _("Se ha quitado el objetivo de Codex de esta conversación."))
 			elif nombre == "/goal":
 				respuesta = srv.peticion("thread/goal/get", {"threadId": hilo})
 				self._emitir(TipoEvento.AVISO, texto_objetivo(respuesta))
 		except ErrorCodex as error:
 			if error.codigo == ERROR_NO_ADMITIDO:
-				texto = "Esta versión de Codex no admite %s. Actualiza Codex y vuelve a intentarlo." % nombre
+				texto = _("Esta versión de Codex no admite {comando}. Actualiza Codex y vuelve a intentarlo.").format(comando=nombre)
 			else:
-				texto = "Codex no ha podido hacer %s. %s" % (nombre, _explicar(error))
+				texto = _("Codex no ha podido hacer {comando}. {explicacion}").format(comando=nombre, explicacion=_explicar(error))
 			self._emitir(TipoEvento.AVISO, texto)
 
 	def _cambiar_plan(self, srv: _ServidorCodex, argumento: str) -> None:
@@ -1087,15 +1176,15 @@ class ConversacionCodex(Conversacion):
 			respuesta = srv.peticion("collaborationMode/list", {}) or {}
 			modos = [m.get("mode") for m in respuesta.get("data") or [] if isinstance(m, dict)] if isinstance(respuesta, dict) else []
 			if "plan" not in modos:
-				self._emitir(TipoEvento.AVISO, "Esta versión de Codex no tiene el modo Plan.")
+				self._emitir(TipoEvento.AVISO, _("Esta versión de Codex no tiene el modo Plan."))
 				return
 		with self._candado:
 			self._colaboracion = nuevo
 		if nuevo == "plan":
-			self._emitir(TipoEvento.AVISO, "Modo Plan: desde el próximo mensaje, Codex hablará contigo y propondrá un plan antes "
-				"de cambiar nada. Escribe /plan otra vez para volver al modo predeterminado.", modo_colaboracion=nuevo)
+			self._emitir(TipoEvento.AVISO, _("Modo Plan: desde el próximo mensaje, Codex hablará contigo y propondrá un plan antes "
+				"de cambiar nada. Escribe /plan otra vez para volver al modo predeterminado."), modo_colaboracion=nuevo)
 		else:
-			self._emitir(TipoEvento.AVISO, "Modo predeterminado: desde el próximo mensaje, Codex trabaja como siempre.",
+			self._emitir(TipoEvento.AVISO, _("Modo predeterminado: desde el próximo mensaje, Codex trabaja como siempre."),
 				modo_colaboracion=nuevo)
 
 	def compactar(self) -> None:
@@ -1105,20 +1194,20 @@ class ConversacionCodex(Conversacion):
 		"""
 		with self._candado:
 			if self._cerrada:
-				raise RuntimeError("Esta conversación con Codex está cerrada.")
+				raise RuntimeError(_("Esta conversación con Codex está cerrada."))
 			if self._turno_activo:
-				raise RuntimeError("Codex está trabajando. Espera a que termine o detenlo, y vuelve a intentarlo.")
+				raise RuntimeError(_("Codex está trabajando. Espera a que termine o detenlo, y vuelve a intentarlo."))
 			if not self._hilo_id and not self.ajustes.id_externo:
-				raise RuntimeError("Todavía no hay nada que compactar en esta conversación.")
+				raise RuntimeError(_("Todavía no hay nada que compactar en esta conversación."))
 			if self._firma_aplicada is not None and self._firma_aplicada != self._firma():
-				raise RuntimeError(MENSAJE_AJUSTES_PENDIENTES)
+				raise RuntimeError(_(MENSAJE_AJUSTES_PENDIENTES))
 			self._turno_activo = True
 			self._detenido = False
 			self._interrumpir_pendiente = False
 			self._error_en_turno = False
 			self._compactacion_pedida = True
 		self._cambiar_estado(Estado.TRABAJANDO)
-		self._emitir(TipoEvento.AVISO, "Codex está compactando el contexto de esta conversación.", compactando=True)
+		self._emitir(TipoEvento.AVISO, _("Codex está compactando el contexto de esta conversación."), compactando=True)
 		_en_hilo(self._compactar, nombre="codex-compactar")
 
 	def _compactar(self) -> None:
@@ -1129,11 +1218,11 @@ class ConversacionCodex(Conversacion):
 			srv.peticion("thread/compact/start", {"threadId": hilo})
 		except ErrorCodex as error:
 			if error.hilo_desaparecido:
-				self._fallo_turno(MENSAJE_HILO_DESAPARECIDO, hilo_desaparecido=True)
+				self._fallo_turno(_(MENSAJE_HILO_DESAPARECIDO), hilo_desaparecido=True)
 			elif error.codigo == ERROR_NO_ADMITIDO:
-				self._fallo_turno("Esta versión de Codex no sabe compactar la conversación desde Ctrl+IA. Actualiza Codex.")
+				self._fallo_turno(_("Esta versión de Codex no sabe compactar la conversación desde Ctrl+IA. Actualiza Codex."))
 			else:
-				self._fallo_turno("Codex no ha podido compactar la conversación. " + _explicar(error))
+				self._fallo_turno(_("Codex no ha podido compactar la conversación. {explicacion}").format(explicacion=_explicar(error)))
 			return
 		# Codex compacta en un turno propio (turn/started ... turn/completed). Si no llega a empezarlo, no se queda colgado.
 		temporizador = threading.Timer(60.0, self._vigilar_compactacion)
@@ -1200,7 +1289,7 @@ class ConversacionCodex(Conversacion):
 		trozo, orden["pendiente"] = orden["pendiente"], ""
 		queda = MAX_SALIDA_VIVA - orden["pasados"]
 		if len(trozo) > queda:
-			trozo = trozo[:queda] + "\n[Salida recortada: el resto, al terminar la orden]"
+			trozo = trozo[:queda] + "\n" + _("[Salida recortada: el resto, al terminar la orden]")
 		orden["pasados"] += len(trozo)
 		orden["ultimo"] = ahora
 		return trozo
@@ -1228,17 +1317,17 @@ class ConversacionCodex(Conversacion):
 			datos: dict[str, Any] = {"id": hilo, "clase": "subagente", "segundo_plano": True, "detenible": False,
 				"estado": _ESTADOS_SUBAGENTE.get(str(estado_agente.get("status") or ""), "en_marcha")}
 			if herramienta == "spawnAgent":
-				datos["titulo"] = _recortar_linea(encargo, 200) or "Subagente de Codex"
+				datos["titulo"] = _recortar_linea(encargo, 200) or _("Subagente de Codex")
 				if encargo:
 					datos["encargo"] = encargo
 				if item.get("model"):
 					datos["tipo_agente"] = str(item["model"])
 			paso = _PASOS_SUBAGENTE.get(herramienta)
 			if paso:
-				datos["paso"] = paso
+				datos["paso"] = _(paso)
 			mensaje = str(estado_agente.get("message") or "").strip()
 			if mensaje:
-				datos["paso_nuevo"] = "Dice: " + _recortar_linea(mensaje, 500)
+				datos["paso_nuevo"] = _("Dice: {mensaje}").format(mensaje=_recortar_linea(mensaje, 500))
 				if datos["estado"] != "en_marcha":
 					datos["resumen"] = mensaje
 			self._emitir(TipoEvento.ACTIVIDAD, "", **datos)
@@ -1293,7 +1382,7 @@ class ConversacionCodex(Conversacion):
 		for proceso in sorted(nuevos):
 			orden = str(vivos[proceso].get("command") or "")
 			self._emitir(TipoEvento.ACTIVIDAD, "", id=proceso, clase="orden", estado="en_marcha", segundo_plano=True,
-				detenible=True, titulo=_recortar_linea(orden, 200) or "Orden en segundo plano", orden=orden)
+				detenible=True, titulo=_recortar_linea(orden, 200) or _("Orden en segundo plano"), orden=orden)
 		for proceso in sorted(acabados):
 			self._emitir(TipoEvento.ACTIVIDAD, "", id=proceso, estado="completada", detenible=False)
 
@@ -1303,19 +1392,20 @@ class ConversacionCodex(Conversacion):
 			srv = self._srv
 			hilo = self._hilo_id
 		if srv is None or not hilo:
-			raise RuntimeError("Codex no está abierto en esta sesión: no hay tareas que detener.")
+			raise RuntimeError(_("Codex no está abierto en esta sesión: no hay tareas que detener."))
 		try:
 			respuesta = srv.peticion("thread/backgroundTerminals/terminate", {"threadId": hilo, "processId": id_tarea})
 		except ErrorCodex as error:
 			if error.codigo == ERROR_NO_ADMITIDO:
-				raise RuntimeError("Esta versión de Codex no sabe detener tareas en segundo plano. Actualiza Codex.") from error
-			raise RuntimeError("Codex no ha podido detener la tarea. " + _explicar(error)) from error
+				raise RuntimeError(_("Esta versión de Codex no sabe detener tareas en segundo plano. Actualiza Codex.")) from error
+			raise RuntimeError(_("Codex no ha podido detener la tarea. {explicacion}").format(
+				explicacion=_explicar(error))) from error
 		with self._candado:
 			self._terminales.discard(id_tarea)
 		if isinstance(respuesta, dict) and respuesta.get("terminated") is False:
 			self._emitir(TipoEvento.ACTIVIDAD, "", id=id_tarea, estado="completada", detenible=False,
-				paso_nuevo="Ya había terminado")
-			self._emitir(TipoEvento.AVISO, "Esa tarea en segundo plano ya había terminado.")
+				paso_nuevo=_("Ya había terminado"))
+			self._emitir(TipoEvento.AVISO, _("Esa tarea en segundo plano ya había terminado."))
 			return
 		self._emitir(TipoEvento.ACTIVIDAD, "", id=id_tarea, estado="detenida", detenible=False)
 
@@ -1326,7 +1416,7 @@ class ConversacionCodex(Conversacion):
 		try:
 			srv = self._proveedor.servidor(self.ajustes.extra)
 		except ErrorCodex as error:
-			raise RuntimeError("No se ha podido preguntar a Codex: " + error.mensaje) from error
+			raise RuntimeError(_("No se ha podido preguntar a Codex: {error}").format(error=error.mensaje)) from error
 		with self._candado:
 			hilo = self._hilo_id if self._srv is srv else ""
 		filas: list[dict[str, Any]] = []
@@ -1346,7 +1436,8 @@ class ConversacionCodex(Conversacion):
 					break
 				vistos.add(cursor)
 		except ErrorCodex as error:
-			raise RuntimeError("Codex no ha dicho el estado de sus servidores MCP. " + _explicar(error)) from error
+			raise RuntimeError(_("Codex no ha dicho el estado de sus servidores MCP. {explicacion}").format(
+				explicacion=_explicar(error))) from error
 		return lista_mcp_desde_codex(filas)
 
 	def mcp_en_vivo(self) -> bool:
@@ -1360,7 +1451,8 @@ class ConversacionCodex(Conversacion):
 			srv = self._proveedor.servidor(self.ajustes.extra)
 			srv.peticion("config/mcpServer/reload", {})
 		except ErrorCodex as error:
-			raise RuntimeError("Codex no ha podido reconectar sus servidores MCP. " + _explicar(error)) from error
+			raise RuntimeError(_("Codex no ha podido reconectar sus servidores MCP. {explicacion}").format(
+				explicacion=_explicar(error))) from error
 		with self._candado:
 			self._mcp_fallidos.discard(nombre)
 
@@ -1379,10 +1471,11 @@ class ConversacionCodex(Conversacion):
 				self._inicios_mcp.add(nombre)
 			respuesta = srv.peticion("mcpServer/oauth/login", params) or {}
 		except ErrorCodex as error:
-			raise RuntimeError("Codex no ha podido empezar el inicio de sesión en «%s». %s" % (nombre, _explicar(error))) from error
+			raise RuntimeError(_("Codex no ha podido empezar el inicio de sesión en «{nombre}». {explicacion}").format(
+				nombre=nombre, explicacion=_explicar(error))) from error
 		url = respuesta.get("authorizationUrl") if isinstance(respuesta, dict) else None
 		if not isinstance(url, str) or not url.startswith(("https://", "http://")):
-			raise RuntimeError("Codex no ha dado una dirección para iniciar sesión en «%s»." % nombre)
+			raise RuntimeError(_("Codex no ha dado una dirección para iniciar sesión en «{nombre}».").format(nombre=nombre))
 		return url
 
 	def orden_inicio_sesion_mcp(self, nombre: str) -> list[str] | None:
@@ -1403,11 +1496,17 @@ class ConversacionCodex(Conversacion):
 		if p["success"]:
 			with self._candado:
 				self._mcp_fallidos.discard(nombre)
-			self._emitir(TipoEvento.AVISO, "Has iniciado sesión en la herramienta externa «%s» de Codex." % nombre, mcp=nombre)
+			self._emitir(TipoEvento.AVISO, _("Has iniciado sesión en la herramienta externa «{nombre}» de Codex.").format(nombre=nombre),
+				mcp=nombre)
 		else:
 			motivo = _recortar_linea(str(p.get("error") or ""), 300)
-			self._emitir(TipoEvento.AVISO, "No se ha completado el inicio de sesión en la herramienta externa «%s» de Codex%s"
-				% (nombre, ": " + motivo if motivo else "."), mcp=nombre)
+			if motivo:
+				texto = _("No se ha completado el inicio de sesión en la herramienta externa «{nombre}» de Codex: {motivo}").format(
+					nombre=nombre, motivo=motivo)
+			else:
+				texto = _("No se ha completado el inicio de sesión en la herramienta externa «{nombre}» de Codex.").format(
+					nombre=nombre)
+			self._emitir(TipoEvento.AVISO, texto, mcp=nombre)
 
 	# -- Trabajo en hilos de fondo --------------------------------------------
 
@@ -1444,8 +1543,8 @@ class ConversacionCodex(Conversacion):
 		aviso_modelo = ""
 		if disponibles and ajustes.modelo and ajustes.modelo not in disponibles:
 			sustituto = disponibles[0]
-			aviso_modelo = ("El modelo «%s» ya no está en la lista de Codex; esta sesión usará «%s». Para elegir otro, "
-				"abre Opciones de la sesión (Ctrl+Mayús+O)." % (ajustes.modelo, sustituto))
+			aviso_modelo = _("El modelo «{modelo}» ya no está en la lista de Codex; esta sesión usará «{sustituto}». Para "
+				"elegir otro, abre Opciones de la sesión (Ctrl+Mayús+O).").format(modelo=ajustes.modelo, sustituto=sustituto)
 			log.info("Modelo %s retirado en Codex; se usa %s", ajustes.modelo, sustituto)
 			ajustes.modelo = sustituto
 		if ajustes.modelo:
@@ -1476,7 +1575,7 @@ class ConversacionCodex(Conversacion):
 			if (metodo == "thread/resume" and not error.muerto and not error.tiempo_agotado
 					and hilo_desaparecido(srv, ajustes.id_externo)):
 				log.warning("Codex ya no tiene el hilo %s", ajustes.id_externo)
-				raise ErrorCodex(MENSAJE_HILO_DESAPARECIDO, error.codigo, hilo_desaparecido=True) from error
+				raise ErrorCodex(_(MENSAJE_HILO_DESAPARECIDO), error.codigo, hilo_desaparecido=True) from error
 			claro = error_de_proveedor(error, proveedor)
 			if claro is not None:
 				raise claro from error
@@ -1484,7 +1583,7 @@ class ConversacionCodex(Conversacion):
 		hilo = respuesta.get("thread") if isinstance(respuesta, dict) else None
 		id_hilo = hilo.get("id") if isinstance(hilo, dict) else None
 		if not isinstance(id_hilo, str) or not id_hilo:
-			raise ErrorCodex("Codex no ha devuelto el identificador de la conversación")
+			raise ErrorCodex(_("Codex no ha devuelto el identificador de la conversación"))
 		srv.registrar(id_hilo, self)
 		with self._candado:
 			self._srv = srv
@@ -1500,9 +1599,10 @@ class ConversacionCodex(Conversacion):
 		if disponibles and not ajustes.modelo and modelo and modelo not in disponibles:
 			# La copia hereda el modelo de la original, que ya no existe: se pide el primero de la lista en cada turno.
 			sustituto = disponibles[0]
-			aviso_modelo = ("La conversación original usaba el modelo «%s», que ya no está en la lista de Codex; esta "
-				"sesión usará «%s». Antes de responder, Codex resumirá el historial con el modelo nuevo, lo que puede "
-				"tardar un poco. Para elegir otro, abre Opciones de la sesión (Ctrl+Mayús+O)." % (modelo, sustituto))
+			aviso_modelo = _("La conversación original usaba el modelo «{modelo}», que ya no está en la lista de Codex; esta "
+				"sesión usará «{sustituto}». Antes de responder, Codex resumirá el historial con el modelo nuevo, lo que puede "
+				"tardar un poco. Para elegir otro, abre Opciones de la sesión (Ctrl+Mayús+O).").format(
+					modelo=modelo, sustituto=sustituto)
 			log.info("La copia de Codex heredaba el modelo retirado %s; se usa %s", modelo, sustituto)
 			with self._candado:
 				ajustes.modelo = sustituto
@@ -1510,7 +1610,7 @@ class ConversacionCodex(Conversacion):
 		log.info("Hilo de Codex listo (%s) con %s", metodo, modelo or "modelo predeterminado")
 		self._emitir(
 			TipoEvento.INICIADO,
-			"Codex está listo" + (" con el modelo %s" % modelo if modelo else ""),
+			_("Codex está listo con el modelo {modelo}").format(modelo=modelo) if modelo else _("Codex está listo"),
 			id_externo=id_hilo,
 			modelo=modelo,
 			modo=modo.id,
@@ -1541,7 +1641,7 @@ class ConversacionCodex(Conversacion):
 		modo = corte.get("modo")
 		turno = turno_de_ancla(corte.get("ancla"))
 		if modo not in ("bifurcar", "reintentar") or not turno:
-			raise ErrorCodex("No se sabe hasta qué mensaje copiar esta conversación de Codex.")
+			raise ErrorCodex(_("No se sabe hasta qué mensaje copiar esta conversación de Codex."))
 		verificar_turno(srv, origen, turno, antes=modo == "reintentar")
 		return {"lastTurnId": turno} if modo == "bifurcar" else {"beforeTurnId": turno}
 
@@ -1592,8 +1692,9 @@ class ConversacionCodex(Conversacion):
 			return
 		with self._candado:
 			self._skills_codex = {nombre: ruta for nombre, ruta, _descripcion in skills}
-		comandos = [*COMANDOS_CODEX, *(("$" + nombre, descripcion) for nombre, _ruta, descripcion in skills)]
-		self._emitir(TipoEvento.COMANDOS, "%d comandos disponibles." % len(comandos), comandos=comandos)
+		comandos = [*_comandos_traducidos(), *(("$" + nombre, descripcion) for nombre, _ruta, descripcion in skills)]
+		self._emitir(TipoEvento.COMANDOS, ngettext("{n} comando disponible.", "{n} comandos disponibles.", len(comandos)).format(
+			n=len(comandos)), comandos=comandos)
 
 	def _params_herramientas_ctrlia(self) -> dict[str, Any]:
 		"""Las herramientas de Ctrl+IA del hilo: el servidor MCP HTTP local con el token de la sesión.
@@ -1639,8 +1740,9 @@ class ConversacionCodex(Conversacion):
 				self._aviso_sandbox_dado = True
 		if not avisar:
 			return
-		texto = ("Codex trabaja en %s aunque pediste «%s»: no podrá hacer todo lo que permite ese modo."
-			% (_NOMBRE_SANDBOX[tipo], modo.etiqueta))
+		# Traductores: {sandbox} es «solo lectura», «acceso total»...; {modo}, el nombre del modo de permisos.
+		texto = _("Codex trabaja en {sandbox} aunque pediste «{modo}»: no podrá hacer todo lo que permite ese modo.").format(
+			sandbox=_(_NOMBRE_SANDBOX[tipo]), modo=_(modo.etiqueta))
 		listo = None
 		if preguntar and srv is not None and ES_WINDOWS and not remoto.es_remota(self.ajustes.extra):
 			try:
@@ -1649,13 +1751,13 @@ class ConversacionCodex(Conversacion):
 			except ErrorCodex:
 				log.debug("Codex no ha dicho si su aislamiento de Windows está listo", exc_info=True)
 		if listo == "notConfigured":
-			texto += (" El aislamiento de Windows de Codex (sandbox del agente) no está configurado en este equipo. "
+			texto += " " + _("El aislamiento de Windows de Codex (sandbox del agente) no está configurado en este equipo. "
 				"Configúralo desde la app Codex y vuelve a abrir la sesión.")
 		elif listo == "updateRequired":
-			texto += (" El aislamiento de Windows de Codex (sandbox del agente) necesita actualizarse. Actualízalo "
+			texto += " " + _("El aislamiento de Windows de Codex (sandbox del agente) necesita actualizarse. Actualízalo "
 				"desde la app Codex y vuelve a abrir la sesión.")
 		else:
-			texto += " Revisa la configuración de Codex (sandbox_mode y el aislamiento de Windows)."
+			texto += " " + _("Revisa la configuración de Codex (sandbox_mode y el aislamiento de Windows).")
 		log.warning("Codex aplica el sandbox %s aunque se pidió %s (preparación de Windows: %s)", tipo, pedido, listo)
 		self._emitir(TipoEvento.AVISO, texto, sandbox_efectivo=tipo, sandbox_pedido=pedido, aislamiento_windows=listo or "")
 
@@ -1677,9 +1779,9 @@ class ConversacionCodex(Conversacion):
 		if not avisar:
 			return
 		if modo.revisor == "auto_review":
-			texto = "Codex no ha aceptado la revisión automática en esta sesión: te preguntará a ti, como siempre."
+			texto = _("Codex no ha aceptado la revisión automática en esta sesión: te preguntará a ti, como siempre.")
 		else:
-			texto = ("Esta conversación de Codex tenía la revisión automática de aprobaciones. Ctrl+IA le pide en cada "
+			texto = _("Esta conversación de Codex tenía la revisión automática de aprobaciones. Ctrl+IA le pide en cada "
 				"mensaje que te pregunte a ti, como dice el modo de la sesión.")
 		log.warning("Codex revisa con %s aunque el modo pide %s", efectivo, modo.revisor)
 		self._emitir(TipoEvento.AVISO, texto, revisor_efectivo=efectivo)
@@ -1689,15 +1791,16 @@ class ConversacionCodex(Conversacion):
 			srv = self._asegurar_hilo()
 		except ErrorCodex as error:
 			if error.hilo_desaparecido:
-				self._fallo_turno(MENSAJE_HILO_DESAPARECIDO, hilo_desaparecido=True)
+				self._fallo_turno(_(MENSAJE_HILO_DESAPARECIDO), hilo_desaparecido=True)
 			else:
-				self._fallo_turno("No se pudo abrir la conversación con Codex. " + _explicar(error))
+				self._fallo_turno(_("No se pudo abrir la conversación con Codex. {explicacion}").format(explicacion=_explicar(error)))
 			return
 		remota = remoto.es_remota(self.ajustes.extra)
 		try:
 			texto_envio = self._texto_para_codex(texto)
 		except OSError as error:
-			self._fallo_turno("No se ha podido preparar tu mensaje largo para Codex (%s). No se ha enviado." % error)
+			self._fallo_turno(_("No se ha podido preparar tu mensaje largo para Codex ({error}). No se ha enviado.").format(
+				error=error))
 			return
 		with self._candado:
 			if self._interrumpir_pendiente or self._cerrada:
@@ -1721,9 +1824,12 @@ class ConversacionCodex(Conversacion):
 				params["sandboxPolicy"] = politica
 				params["approvalPolicy"] = modo.aprobacion
 			instrucciones = self._instrucciones()
+			# Van con cada turno, como contexto de la aplicación (no como palabras de la persona). Lo que Codex no tiene
+			# aquí va siempre, en su propia clave (mismo formato, ``AdditionalContextEntry``).
+			contexto = {CLAVE_CAPACIDADES: {"kind": "application", "value": _(NOTA_CAPACIDADES)}}
 			if instrucciones:
-				# Van con cada turno, como contexto de la aplicación (no como palabras de la persona).
-				params["additionalContext"] = {CLAVE_INSTRUCCIONES: {"kind": "application", "value": instrucciones}}
+				contexto[CLAVE_INSTRUCCIONES] = {"kind": "application", "value": instrucciones}
+			params["additionalContext"] = contexto
 			modelo_colaboracion = self.ajustes.modelo or self._modelo_hilo
 			if self._colaboracion and modelo_colaboracion:
 				params["collaborationMode"] = {"mode": self._colaboracion, "settings": {
@@ -1737,9 +1843,10 @@ class ConversacionCodex(Conversacion):
 			respuesta = srv.peticion("turn/start", params, tiempo=None) or {}
 		except ErrorCodex as error:
 			if error.muerto:
-				self._fallo_turno("Codex se ha cerrado antes de empezar a responder. Tu mensaje no se reenviará automáticamente.")
+				self._fallo_turno(_("Codex se ha cerrado antes de empezar a responder. Tu mensaje no se reenviará "
+					"automáticamente."))
 			else:
-				self._fallo_turno("Codex no ha aceptado el mensaje. " + _explicar(error))
+				self._fallo_turno(_("Codex no ha aceptado el mensaje. {explicacion}").format(explicacion=_explicar(error)))
 			return
 		with self._candado:
 			if "sandboxPolicy" in params:
@@ -1765,22 +1872,24 @@ class ConversacionCodex(Conversacion):
 			hilo = self._hilo_id
 		try:
 			if srv is None or not hilo:
-				raise ErrorCodex("Codex no está en marcha", muerto=True, sin_enviar=True)
+				raise ErrorCodex(_("Codex no está en marcha"), muerto=True, sin_enviar=True)
 			try:
 				texto_envio = self._texto_para_codex(texto)
 			except OSError as error:
-				raise ErrorCodex("No se ha podido preparar el mensaje largo: %s" % error, sin_enviar=True) from error
+				raise ErrorCodex(_("No se ha podido preparar el mensaje largo: {error}").format(error=error),
+					sin_enviar=True) from error
 			srv.peticion("turn/steer", {"threadId": hilo, "input": _entrada(texto_envio, (), skills=self._skills_en(texto)),
 				"expectedTurnId": turno})
 		except ErrorCodex as error:
 			if error.sin_enviar:
-				self._devolver_texto(texto, "Codex no está en marcha; tu mensaje no se ha enviado.")
+				self._devolver_texto(texto, _("Codex no está en marcha; tu mensaje no se ha enviado."))
 			elif error.codigo == ERROR_PETICION_INVALIDA:
 				log.info("turn/steer rechazado: %s", error.mensaje)
 				with self._candado:
 					termino = turno in self._turnos_terminados or self._turno_id != turno
-				self._devolver_texto(texto, "El turno de Codex ya había terminado; tu mensaje no se ha enviado." if termino
-					else "Codex no ha aceptado el mensaje en el turno en marcha. " + _explicar(error))
+				self._devolver_texto(texto, _("El turno de Codex ya había terminado; tu mensaje no se ha enviado.") if termino
+					else _("Codex no ha aceptado el mensaje en el turno en marcha. {explicacion}").format(
+						explicacion=_explicar(error)))
 			else:
 				log.info("turn/steer sin confirmar: %s", error.mensaje)
 				self._sin_confirmar(texto, error)
@@ -1788,21 +1897,21 @@ class ConversacionCodex(Conversacion):
 		finally:
 			with self._candado:
 				self._anadidos_pendientes = max(0, self._anadidos_pendientes - 1)
-		self._emitir(TipoEvento.AVISO, "Codex ha recibido tu mensaje en el turno en marcha.", anadido=True, texto_anadido=texto)
+		self._emitir(TipoEvento.AVISO, _("Codex ha recibido tu mensaje en el turno en marcha."), anadido=True, texto_anadido=texto)
 
 	def _devolver_texto(self, texto: str, motivo: str) -> None:
 		"""Avisa de que un mensaje no se entregó y pide a la interfaz que lo devuelva al cuadro."""
-		self._emitir(TipoEvento.AVISO, motivo + " El texto vuelve al cuadro de respuesta.", devolver_texto=texto)
+		self._emitir(TipoEvento.AVISO, motivo + " " + _("El texto vuelve al cuadro de respuesta."), devolver_texto=texto)
 
 	def _sin_confirmar(self, texto: str, error: ErrorCodex) -> None:
 		"""Codex puede tener el mensaje: se dice así, y ni vuelve al cuadro ni se reenvía."""
 		if error.muerto:
-			motivo = "Codex se ha cerrado sin confirmar si recibió tu mensaje."
+			motivo = _("Codex se ha cerrado sin confirmar si recibió tu mensaje.")
 		elif error.tiempo_agotado:
-			motivo = "Codex no ha confirmado a tiempo si recibió tu mensaje."
+			motivo = _("Codex no ha confirmado a tiempo si recibió tu mensaje.")
 		else:
-			motivo = "Codex no ha confirmado si recibió tu mensaje. " + _explicar(error)
-		self._emitir(TipoEvento.AVISO, motivo + " " + NOTA_SIN_CONFIRMAR, sin_confirmar=texto)
+			motivo = _("Codex no ha confirmado si recibió tu mensaje. {explicacion}").format(explicacion=_explicar(error))
+		self._emitir(TipoEvento.AVISO, motivo + " " + _(NOTA_SIN_CONFIRMAR), sin_confirmar=texto)
 
 	def _interrumpir(self, turno: str) -> None:
 		with self._candado:
@@ -1817,7 +1926,8 @@ class ConversacionCodex(Conversacion):
 				sigue = self._turno_activo and self._turno_id == turno
 			if not error.muerto and sigue:
 				log.warning("No se pudo interrumpir el turno de Codex: %s", error.mensaje)
-				self._emitir(TipoEvento.AVISO, "Codex no ha confirmado la detención. " + _explicar(error))
+				self._emitir(TipoEvento.AVISO, _("Codex no ha confirmado la detención. {explicacion}").format(
+					explicacion=_explicar(error)))
 
 	def _despedirse(self, srv: _ServidorCodex, hilo: str, turno: str | None) -> None:
 		"""Al cerrar: detiene el turno y deja de escuchar el hilo (sin borrarlo)."""
@@ -1847,7 +1957,7 @@ class ConversacionCodex(Conversacion):
 		for solicitud_id in retirar:
 			self._emitir(TipoEvento.PERMISO_RETIRADO, id=solicitud_id)
 		self._emitir(TipoEvento.ERROR, mensaje, **datos)
-		self._emitir(TipoEvento.FIN_TURNO, "El turno ha fallado", correcto=False, interrumpido=False, resumen=mensaje)
+		self._emitir(TipoEvento.FIN_TURNO, _("El turno ha fallado"), correcto=False, interrumpido=False, resumen=mensaje)
 		self._cambiar_estado(Estado.ERROR)
 		self._avisar_cola(en_cola)
 
@@ -1865,7 +1975,7 @@ class ConversacionCodex(Conversacion):
 				self._turno_activo = True
 			self._relanzar_tras_detener = False
 			en_cola = len(self._cola)
-		self._emitir(TipoEvento.FIN_TURNO, "Detenido", correcto=False, interrumpido=interrumpido, resumen="")
+		self._emitir(TipoEvento.FIN_TURNO, pgettext("turno", "Detenido"), correcto=False, interrumpido=interrumpido, resumen="")
 		if siguiente is not None:
 			_en_hilo(self._arrancar_turno, siguiente[0], siguiente[1], nombre="codex-turno")
 			return
@@ -1876,7 +1986,7 @@ class ConversacionCodex(Conversacion):
 		if en_cola:
 			self._emitir(
 				TipoEvento.AVISO,
-				"Hay %d mensaje%s en cola sin enviar." % (en_cola, "" if en_cola == 1 else "s"),
+				ngettext("Hay {n} mensaje en cola sin enviar.", "Hay {n} mensajes en cola sin enviar.", en_cola).format(n=en_cola),
 				en_cola=en_cola,
 			)
 
@@ -1890,12 +2000,13 @@ class ConversacionCodex(Conversacion):
 		if not activo:
 			log.info("Codex se cerró con la conversación inactiva; se retomará al enviar")
 			return
-		mensaje = "Codex se ha cerrado de forma inesperada"
 		if codigo is not None:
-			mensaje += " (código %s)" % codigo
-		mensaje += ". Tu último mensaje no se reenviará automáticamente."
+			mensaje = _("Codex se ha cerrado de forma inesperada (código {codigo}). Tu último mensaje no se reenviará "
+				"automáticamente.").format(codigo=codigo)
+		else:
+			mensaje = _("Codex se ha cerrado de forma inesperada. Tu último mensaje no se reenviará automáticamente.")
 		if detalle:
-			mensaje += " Detalle: " + detalle
+			mensaje += " " + _("Detalle: {detalle}").format(detalle=detalle)
 		self._fallo_turno(mensaje)
 
 	# -- Notificaciones (hilo lector: NUNCA esperar respuestas aquí) ----------
@@ -1944,13 +2055,14 @@ class ConversacionCodex(Conversacion):
 		elif metodo == "guardianWarning":
 			mensaje = str(p.get("message") or "").strip()
 			if mensaje:
-				self._emitir(TipoEvento.AVISO, "Aviso de la revisión automática de Codex: " + _recortar_linea(mensaje, 500))
+				self._emitir(TipoEvento.AVISO, _("Aviso de la revisión automática de Codex: {mensaje}").format(
+					mensaje=_recortar_linea(mensaje, 500)))
 		elif metodo == "error":
 			self._error(p)
 		elif metodo == "warning":
 			mensaje = str(p.get("message") or "").strip()
 			if mensaje:
-				self._emitir(TipoEvento.AVISO, "Aviso de Codex: " + _recortar_linea(mensaje, 500))
+				self._emitir(TipoEvento.AVISO, _("Aviso de Codex: {mensaje}").format(mensaje=_recortar_linea(mensaje, 500)))
 		elif metodo == "serverRequest/resolved":
 			self._solicitud_resuelta(str(p.get("requestId")))
 		elif metodo == "item/commandExecution/outputDelta":
@@ -1977,7 +2089,8 @@ class ConversacionCodex(Conversacion):
 
 	def _revision_empezada(self, p: dict[str, Any]) -> None:
 		"""Codex revisa una petición por su cuenta: solo a la barra de estado, sin voz ni mensaje guardado."""
-		self._emitir(TipoEvento.AVISO, "Codex está revisando: " + _describir_accion_revision(p.get("action")), solo_estado=True)
+		self._emitir(TipoEvento.AVISO, _("Codex está revisando: {accion}").format(accion=_describir_accion_revision(p.get("action"))),
+			solo_estado=True)
 
 	def _revision_terminada(self, p: dict[str, Any]) -> None:
 		"""Codex ha decidido una petición (``item/autoApprovalReview/completed``, esquema de codex-cli 0.163).
@@ -1994,12 +2107,14 @@ class ConversacionCodex(Conversacion):
 		accion = _describir_accion_revision(p.get("action"))
 		riesgo = revision.get("riskLevel")
 		riesgo = _RIESGOS_REVISION.get(riesgo, "") if isinstance(riesgo, str) else ""
+		# Traductores: nivel de riesgo («bajo», «medio», «alto», «crítico»); completa «Riesgo: …».
+		riesgo = _(riesgo) if riesgo else ""
 		motivo = _recortar_linea(str(revision.get("rationale") or ""), 500)
-		texto = "La revisión automática de Codex %s. %s." % (_DECISIONES_REVISION[estado], accion)
+		texto = _(_DECISIONES_REVISION[estado]).format(accion=accion)
 		if riesgo:
-			texto += " Riesgo: %s." % riesgo
+			texto += " " + _("Riesgo: {riesgo}.").format(riesgo=riesgo)
 		if motivo:
-			texto += " Motivo: %s" % motivo
+			texto += " " + _("Motivo: {motivo}").format(motivo=motivo)
 		self._emitir(TipoEvento.AVISO, texto, revision_automatica={"id": str(p.get("reviewId") or ""), "estado": estado,
 			"accion": accion, "riesgo": riesgo, "motivo": motivo})
 
@@ -2017,12 +2132,12 @@ class ConversacionCodex(Conversacion):
 				return
 			self._mcp_fallidos.add(nombre)
 		if p.get("failureReason") == "reauthenticationRequired":
-			texto = ("La herramienta externa «%s» de Codex necesita que vuelvas a iniciar sesión en ella. "
-				"Hazlo con «codex mcp login %s» en una consola." % (nombre, nombre))
+			texto = _("La herramienta externa «{nombre}» de Codex necesita que vuelvas a iniciar sesión en ella. "
+				"Hazlo con «codex mcp login {nombre}» en una consola.").format(nombre=nombre)
 		else:
-			texto = "La herramienta externa «%s» de Codex no se ha podido iniciar." % nombre
+			texto = _("La herramienta externa «{nombre}» de Codex no se ha podido iniciar.").format(nombre=nombre)
 			if p.get("error"):
-				texto += " Motivo: %s" % _recortar_linea(str(p["error"]), 300)
+				texto += " " + _("Motivo: {motivo}").format(motivo=_recortar_linea(str(p["error"]), 300))
 		log.warning("Servidor MCP de Codex sin arrancar: %s (%s)", nombre, p.get("error") or p.get("failureReason") or "")
 		self._emitir(TipoEvento.AVISO, texto, mcp=nombre)
 
@@ -2090,7 +2205,7 @@ class ConversacionCodex(Conversacion):
 			if not error_emitido:
 				self._emitir(TipoEvento.ERROR, resumen)
 		interrumpido = estado == "interrupted"
-		texto = "Turno terminado" if correcto else ("Turno detenido" if interrumpido else "El turno ha fallado")
+		texto = _("Turno terminado") if correcto else (_("Turno detenido") if interrumpido else _("El turno ha fallado"))
 		self._emitir(TipoEvento.FIN_TURNO, texto, correcto=correcto, interrumpido=interrumpido, resumen=resumen, id=id_turno or "")
 		if siguiente is not None:
 			self._cambiar_estado(Estado.TRABAJANDO)
@@ -2104,7 +2219,9 @@ class ConversacionCodex(Conversacion):
 		id_item = item.get("id", "")
 		if tipo == "commandExecution":
 			orden = str(item.get("command") or "")
-			self._emitir(TipoEvento.HERRAMIENTA, "Ejecutar: " + orden, herramienta="Ejecutar", detalle="Ejecutar: " + orden, id=id_item)
+			# «herramienta» y el detalle («Ejecutar: …») se guardan y extraccion.py los lee: no se traducen.
+			self._emitir(TipoEvento.HERRAMIENTA, _("Ejecutar: {orden}").format(orden=orden), herramienta="Ejecutar",
+				detalle="Ejecutar: " + orden, id=id_item)
 			if id_item:
 				with self._candado:
 					self._ordenes_vivas[str(id_item)] = {"pendiente": "", "ultimo": 0.0, "pasados": 0}
@@ -2112,21 +2229,25 @@ class ConversacionCodex(Conversacion):
 					titulo=_recortar_linea(orden, 200), orden=orden, segundo_plano=False, detenible=False)
 		elif tipo == "mcpToolCall":
 			nombre = "%s.%s" % (item.get("server", ""), item.get("tool", ""))
-			detalle = "Herramienta %s del servidor %s" % (item.get("tool", ""), item.get("server", ""))
+			detalle = _("Herramienta {herramienta} del servidor {servidor}").format(herramienta=item.get("tool", ""),
+				servidor=item.get("server", ""))
 			self._emitir(TipoEvento.HERRAMIENTA, detalle, herramienta=nombre, detalle=detalle, id=id_item)
 		elif tipo == "dynamicToolCall":
 			nombre = str(item.get("tool") or "")
-			self._emitir(TipoEvento.HERRAMIENTA, "Herramienta " + nombre, herramienta=nombre, detalle="Herramienta " + nombre, id=id_item)
+			detalle = _("Herramienta {nombre}").format(nombre=nombre)
+			self._emitir(TipoEvento.HERRAMIENTA, detalle, herramienta=nombre, detalle=detalle, id=id_item)
 		elif tipo == "webSearch":
 			consulta = str(item.get("query") or "")
-			detalle = "Buscar en la web" + (": " + consulta if consulta else "")
+			detalle = _("Buscar en la web: {consulta}").format(consulta=consulta) if consulta else _("Buscar en la web")
 			self._emitir(TipoEvento.HERRAMIENTA, detalle, herramienta="Buscar en la web", detalle=detalle, id=id_item)
 		elif tipo == "imageView":
-			detalle = "Ver imagen: %s" % item.get("path", "")
+			detalle = _("Ver imagen: {ruta}").format(ruta=item.get("path", ""))
 			self._emitir(TipoEvento.HERRAMIENTA, detalle, herramienta="Ver imagen", detalle=detalle, id=id_item)
 		elif tipo == "collabAgentToolCall":
-			detalle = "Subagente: %s" % _recortar_linea(str(item.get("prompt") or item.get("tool") or ""), 200)
-			self._emitir(TipoEvento.HERRAMIENTA, detalle, herramienta="Subagente", detalle=detalle, id=id_item)
+			encargo = _recortar_linea(str(item.get("prompt") or item.get("tool") or ""), 200)
+			# El detalle («Subagente: …») se guarda y extraccion.py lo lee: no se traduce.
+			self._emitir(TipoEvento.HERRAMIENTA, _("Subagente: {encargo}").format(encargo=encargo), herramienta="Subagente",
+				detalle="Subagente: %s" % encargo, id=id_item)
 			self._actividad_subagentes(item)
 		elif tipo == "fileChange":
 			# Se guardan para enseñar el diff si Codex pide permiso para aplicarlos.
@@ -2149,14 +2270,14 @@ class ConversacionCodex(Conversacion):
 			error = estado in ("failed", "declined") or (isinstance(codigo, int) and codigo != 0)
 			salida = _recortar(str(item.get("aggregatedOutput") or ""))
 			if estado == "declined":
-				salida = salida or "Orden denegada."
+				salida = salida or _("Orden denegada.")
 			self._emitir(TipoEvento.HERRAMIENTA_FIN, salida, herramienta="Ejecutar", salida=salida, error=error, codigo=codigo, id=id_item)
 			self._fin_orden(str(id_item), estado, error)
 		elif tipo == "mcpToolCall":
 			nombre = "%s.%s" % (item.get("server", ""), item.get("tool", ""))
 			fallo = item.get("error")
 			if isinstance(fallo, dict):
-				salida = _recortar(str(fallo.get("message") or "Error"))
+				salida = _recortar(str(fallo.get("message") or _("Error")))
 			else:
 				salida = _recortar(_texto_contenido_mcp(item.get("result")))
 			self._emitir(TipoEvento.HERRAMIENTA_FIN, salida, herramienta=nombre, salida=salida, error=fallo is not None, id=id_item)
@@ -2184,12 +2305,13 @@ class ConversacionCodex(Conversacion):
 			self._avisar_compactado(id_turno)
 		elif tipo == "imageGeneration":
 			ruta = item.get("savedPath") or ""
-			self._emitir(TipoEvento.AVISO, "Codex ha generado una imagen" + (": %s" % ruta if ruta else "."))
+			self._emitir(TipoEvento.AVISO, _("Codex ha generado una imagen: {ruta}").format(ruta=ruta) if ruta
+				else _("Codex ha generado una imagen."))
 
 	def _cambios_completados(self, item: dict[str, Any]) -> None:
 		estado = item.get("status")
 		if estado in _CAMBIOS_SIN_APLICAR:
-			self._emitir(TipoEvento.AVISO, _CAMBIOS_SIN_APLICAR[estado])
+			self._emitir(TipoEvento.AVISO, _(_CAMBIOS_SIN_APLICAR[estado]))
 			return
 		for cambio in item.get("changes") or []:
 			if not isinstance(cambio, dict):
@@ -2198,7 +2320,7 @@ class ConversacionCodex(Conversacion):
 			clase = cambio.get("kind") or {}
 			tipo = _TIPOS_CAMBIO.get(clase.get("type", "") if isinstance(clase, dict) else str(clase), "modificado")
 			destino = clase.get("move_path") if isinstance(clase, dict) else None
-			texto = "Archivo %s: %s" % (tipo, ruta) + (" (movido a %s)" % destino if destino else "")
+			texto = _texto_cambio(tipo, ruta, destino)
 			self._emitir_datos(
 				TipoEvento.ARCHIVO,
 				texto,
@@ -2222,7 +2344,7 @@ class ConversacionCodex(Conversacion):
 			if id_turno and self._compactado_en == id_turno:
 				return
 			self._compactado_en = id_turno if isinstance(id_turno, str) else None
-		self._emitir(TipoEvento.AVISO, "Se ha compactado el contexto", compactado=True)
+		self._emitir(TipoEvento.AVISO, _("Se ha compactado el contexto"), compactado=True)
 
 	def _uso(self, uso: dict[str, Any]) -> None:
 		total = uso.get("total") or {}
@@ -2240,16 +2362,22 @@ class ConversacionCodex(Conversacion):
 		)
 
 	def _limites(self, limites: dict[str, Any]) -> None:
+		if isinstance(limites, dict):
+			with self._candado:
+				self._ultimos_limites = dict(limites)  # para saber cuándo se reinicia un límite alcanzado
 		primaria = limites.get("primary") or {}
 		secundaria = limites.get("secondary") or {}
 		if not isinstance(primaria, dict) or "usedPercent" not in primaria:
 			return
 		ventana = _texto_ventana(primaria.get("windowDurationMins"))
-		texto = "Has usado el %s %% del límite%s" % (primaria.get("usedPercent"), " " + ventana if ventana else "")
+		limite = _texto_limite(primaria.get("usedPercent"), ventana)
+		texto = _("Has usado {limite}").format(limite=limite)
 		datos_secundaria = None
 		if isinstance(secundaria, dict) and "usedPercent" in secundaria:
 			ventana2 = _texto_ventana(secundaria.get("windowDurationMins"))
-			texto += " y el %s %% del límite%s" % (secundaria.get("usedPercent"), " " + ventana2 if ventana2 else "")
+			# Traductores: {limite} y {otro} son «el 30 % del límite semanal», «el 10 % del límite de 5 horas».
+			texto = _("Has usado {limite} y {otro}").format(limite=limite,
+				otro=_texto_limite(secundaria.get("usedPercent"), ventana2))
 			datos_secundaria = {
 				"porcentaje": secundaria.get("usedPercent"),
 				"ventana": ventana2,
@@ -2268,11 +2396,46 @@ class ConversacionCodex(Conversacion):
 	def _error(self, p: dict[str, Any]) -> None:
 		texto = _texto_error(p.get("error"))
 		if p.get("willRetry"):
-			self._emitir(TipoEvento.AVISO, "Fallo temporal; Codex lo vuelve a intentar. " + texto)
+			self._emitir(TipoEvento.AVISO, _("Fallo temporal; Codex lo vuelve a intentar. {error}").format(error=texto))
 			return
 		with self._candado:
 			self._error_en_turno = True
+			limites = dict(self._ultimos_limites)
+		if _clave_error(p.get("error")) == "usageLimitExceeded":
+			# Límite de uso alcanzado: con la hora de su reinicio, el gestor puede volver a enviar el mensaje entonces.
+			reinicio = reinicio_limite(limites)
+			if reinicio is not None:
+				self._emitir(TipoEvento.ERROR, texto, limite_alcanzado=True, reinicio=reinicio)
+				return
+			# Sin ventana al 100 % conocida: el error sale ya (antes del fin del turno) y la hora se pregunta a Codex en
+			# otro hilo (este es el que lee sus respuestas); llega después en un aviso.
+			self._emitir(TipoEvento.ERROR, texto, limite_alcanzado=True, buscando_reinicio=True)
+			threading.Thread(target=self._buscar_reinicio_limite, name="codex-reinicio-limite", daemon=True).start()
+			return
 		self._emitir(TipoEvento.ERROR, texto)
+
+	def _buscar_reinicio_limite(self) -> None:
+		"""Pregunta ``account/rateLimits/read`` cuándo se reinicia el límite alcanzado y lo dice con un aviso.
+
+		El aviso lleva ``limite_alcanzado`` y ``reinicio`` (``None`` si no se sabe): así el gestor decide si vuelve a
+		enviar el mensaje. Solo va a la barra de estado: el gestor ya lo cuenta.
+		"""
+		reinicio: float | None = None
+		with self._candado:
+			srv = self._srv
+		if srv is not None:
+			try:
+				respuesta = srv.peticion("account/rateLimits/read", {"excludeResetCreditDetails": True},
+					tiempo=TIEMPO_REINICIO_LIMITE) or {}
+				reinicio = reinicio_limite(respuesta)
+			except ErrorCodex as error:
+				log.info("No se pudo saber cuándo se reinicia el límite de Codex: %s", error.mensaje)
+		if reinicio is not None:
+			texto = _("Codex dice que tu límite de uso se reinicia a las {hora}.").format(
+				hora=time.strftime("%H:%M", time.localtime(reinicio)))
+		else:
+			texto = _("Codex no ha dicho cuándo se reinicia tu límite de uso.")
+		self._emitir(TipoEvento.AVISO, texto, limite_alcanzado=True, reinicio=reinicio, solo_estado=True)
 
 	# -- Peticiones del servidor (hilo lector) --------------------------------
 
@@ -2287,8 +2450,8 @@ class ConversacionCodex(Conversacion):
 			if permitida:
 				# El usuario lo permitió «durante esta sesión»: se contesta por él, una vez.
 				srv.responder(rpc_id, {"decision": "accept"})
-				self._emitir(TipoEvento.AVISO, "Permitido «%s», como dijiste para esta sesión." % _recortar_linea(str(p.get("command") or ""), 200),
-					permitido_por_regla=permitida)
+				self._emitir(TipoEvento.AVISO, _("Permitido «{orden}», como dijiste para esta sesión.").format(
+					orden=_recortar_linea(str(p.get("command") or ""), 200)), permitido_por_regla=permitida)
 				return
 			solicitud = self._solicitud_orden(rpc_id, p)
 		elif metodo == "item/fileChange/requestApproval":
@@ -2312,14 +2475,17 @@ class ConversacionCodex(Conversacion):
 		if solicitud is None:
 			log.warning("Petición de Codex no admitida: %s (%s)", metodo, ", ".join(sorted(p)) if isinstance(p, dict) else "")
 			srv.responder_error(rpc_id, ERROR_NO_ADMITIDO, TEXTO_NO_ADMITIDO)
-			self._emitir(TipoEvento.AVISO, "Codex ha pedido algo que Ctrl+IA aún no sabe mostrar (%s); se ha rechazado. "
-				"Si se repite, crea un paquete de diagnóstico en Herramientas y envíalo al autor." % metodo, metodo=metodo)
+			self._emitir(TipoEvento.AVISO, _("Codex ha pedido algo que Ctrl+IA aún no sabe mostrar ({metodo}); se ha rechazado. "
+				"Si se repite, crea un paquete de diagnóstico en Herramientas y envíalo al autor.").format(metodo=metodo),
+				metodo=metodo)
 			return
 		if origen:
 			# La pide un subagente que lanzó esta conversación; se dice así.
 			titulo = solicitud.titulo.removeprefix("Codex ")
-			solicitud.titulo = "Petición de un subagente de Codex: " + titulo[:1].lower() + titulo[1:]
-			solicitud.detalle = ("La pide un subagente que Codex ha lanzado en esta conversación.\n" + solicitud.detalle).rstrip()
+			# Traductores: {titulo} es el título de la petición sin «Codex» («quiere ejecutar una orden»).
+			solicitud.titulo = _("Petición de un subagente de Codex: {titulo}").format(titulo=titulo[:1].lower() + titulo[1:])
+			solicitud.detalle = (_("La pide un subagente que Codex ha lanzado en esta conversación.") + "\n"
+				+ solicitud.detalle).rstrip()
 			solicitud.datos["subagente"] = origen
 		with self._candado:
 			self._solicitudes[solicitud.id] = _Pendiente(rpc_id, metodo, p, solicitud, origen)
@@ -2356,17 +2522,18 @@ class ConversacionCodex(Conversacion):
 	def _solicitud_orden(self, rpc_id: Any, p: dict[str, Any]) -> SolicitudPermiso:
 		lineas = []
 		if p.get("kind") == "writeStdin":
-			lineas.append("Escribir en una orden que ya está en marcha.")
+			lineas.append(_("Escribir en una orden que ya está en marcha."))
 		orden = p.get("command")
 		if orden:
-			lineas.append("Orden: %s" % orden)
+			lineas.append(_("Orden: {orden}").format(orden=orden))
 		if p.get("cwd"):
-			lineas.append("Carpeta: %s" % p["cwd"])
+			lineas.append(_("Carpeta: {carpeta}").format(carpeta=p["cwd"]))
 		if p.get("reason"):
-			lineas.append("Motivo: %s" % p["reason"])
+			lineas.append(_("Motivo: {motivo}").format(motivo=p["reason"]))
 		red = p.get("networkApprovalContext")
 		if isinstance(red, dict) and red.get("host"):
-			lineas.append("Acceso a internet: %s (%s)" % (red.get("host"), red.get("protocol", "")))
+			lineas.append(_("Acceso a internet: {servidor} ({protocolo})").format(servidor=red.get("host"),
+				protocolo=red.get("protocol", "")))
 		extra = p.get("additionalPermissions")
 		if isinstance(extra, dict) and extra:
 			lineas.extend(_describir_permisos(extra))
@@ -2386,15 +2553,18 @@ class ConversacionCodex(Conversacion):
 			datos["regla"] = regla_de_orden(prefijo, contexto)
 			opciones = [o for o in opciones if o.id != "acceptForSession"]
 			posicion = next(i for i, o in enumerate(opciones) if o.id == "accept") + 1
-			dentro = " dentro de %s" % _nombre_interprete(contexto) if contexto else ""
+			if contexto:
+				etiqueta = _("Permitir «{orden}» con cualquier argumento dentro de {interprete} durante esta sesión").format(
+					orden=texto_prefijo, interprete=_nombre_interprete(contexto))
+			else:
+				etiqueta = _("Permitir «{orden}» con cualquier argumento durante esta sesión").format(orden=texto_prefijo)
 			opciones.insert(posicion, OpcionPermiso(
-				OPCION_PERMITIR_SESION, "Permitir «%s» con cualquier argumento%s durante esta sesión" % (texto_prefijo, dentro),
-				ClaseOpcion.PERMITIR_SESION, self._ayuda_regla(prefijo, contexto),
+				OPCION_PERMITIR_SESION, etiqueta, ClaseOpcion.PERMITIR_SESION, self._ayuda_regla(prefijo, contexto),
 			))
 		return SolicitudPermiso(
 			id=str(rpc_id),
 			tipo=TipoSolicitud.HERRAMIENTA,
-			titulo="Codex quiere ejecutar una orden",
+			titulo=_("Codex quiere ejecutar una orden"),
 			detalle="\n".join(lineas),
 			herramienta="Ejecutar",
 			opciones=opciones,
@@ -2480,48 +2650,48 @@ class ConversacionCodex(Conversacion):
 		permite, la orden puede cambiar cualquier archivo tuyo y usar internet.
 		"""
 		if self._sin_aislamiento():
-			return "En el modo actual, Codex ejecuta las órdenes sin aislamiento (sandbox), con acceso a todo el equipo."
+			return _("En el modo actual, Codex ejecuta las órdenes sin aislamiento (sandbox), con acceso a todo el equipo.")
 		if p.get("kind") == "writeStdin" or p.get("additionalPermissions") or p.get("networkApprovalContext"):
 			return ""
-		return ("Si la permites, esta orden puede ejecutarse fuera del aislamiento (sandbox) de Codex, con acceso a "
+		return _("Si la permites, esta orden puede ejecutarse fuera del aislamiento (sandbox) de Codex, con acceso a "
 			"todos tus archivos y a internet.")
 
 	def _ayuda_regla(self, prefijo: Sequence[str], contexto: str = "") -> str:
 		"""Ayuda (Ctrl+H) de «Permitir … con cualquier argumento durante esta sesión»."""
 		texto_prefijo = " ".join(prefijo)
 		partes = [
-			"Ctrl+IA lo recordará y contestará «Permitir una vez» por ti cada vez que Codex quiera ejecutar «%s» en "
-			"esta sesión, solo en la carpeta raíz de la sesión y nunca con órdenes compuestas." % texto_prefijo,
+			_("Ctrl+IA lo recordará y contestará «Permitir una vez» por ti cada vez que Codex quiera ejecutar «{orden}» en "
+			"esta sesión, solo en la carpeta raíz de la sesión y nunca con órdenes compuestas.").format(orden=texto_prefijo),
 		]
 		if contexto:
-			partes.append("Solo cuando Codex la ejecute con este mismo intérprete: %s." % contexto)
+			partes.append(_("Solo cuando Codex la ejecute con este mismo intérprete: {interprete}.").format(interprete=contexto))
 		if self._sin_aislamiento():
-			partes.append("En el modo actual, Codex ejecuta todas las órdenes sin aislamiento (sandbox), con acceso a todo "
-				"el equipo.")
+			partes.append(_("En el modo actual, Codex ejecuta todas las órdenes sin aislamiento (sandbox), con acceso a todo "
+				"el equipo."))
 		else:
-			partes.append("Atención: Codex suele pedir permiso para una orden cuando quiere ejecutarla fuera de su "
+			partes.append(_("Atención: Codex suele pedir permiso para una orden cuando quiere ejecutarla fuera de su "
 				"aislamiento (sandbox); con esta regla, esas órdenes se ejecutarán así, con acceso a todos tus archivos y a "
-				"internet, sin volver a preguntarte.")
+				"internet, sin volver a preguntarte."))
 		if es_orden_git(prefijo):
-			partes.append("Con git, siempre se pregunta si la orden fuerza o borra (por ejemplo --force, -f, --delete, "
+			partes.append(_("Con git, siempre se pregunta si la orden fuerza o borra (por ejemplo --force, -f, --delete, "
 				"--mirror o una rama con +), si va a otra carpeta o repositorio, o si hay otro repositorio dentro de la "
-				"carpeta; un «git push» normal sigue la configuración del repositorio.")
-		partes.append("Puedes quitarlo en Sesión, Permisos de la sesión.")
+				"carpeta; un «git push» normal sigue la configuración del repositorio."))
+		partes.append(_("Puedes quitarlo en Sesión, Permisos de la sesión."))
 		return " ".join(partes)
 
 	def _solicitud_archivos(self, rpc_id: Any, p: dict[str, Any]) -> SolicitudPermiso:
 		lineas = []
 		if p.get("reason"):
-			lineas.append("Motivo: %s" % p["reason"])
+			lineas.append(_("Motivo: {motivo}").format(motivo=p["reason"]))
 		if p.get("grantRoot"):
-			lineas.append("Pide poder escribir en %s durante el resto de la sesión." % p["grantRoot"])
+			lineas.append(_("Pide poder escribir en {carpeta} durante el resto de la sesión.").format(carpeta=p["grantRoot"]))
 		with self._candado:
 			cambios = list(self._cambios_archivo.get(p.get("itemId", ""), []))
 		diffs = []
 		for cambio in cambios:
 			clase = cambio.get("kind") or {}
 			tipo = _TIPOS_CAMBIO.get(clase.get("type", "") if isinstance(clase, dict) else "", "modificado")
-			lineas.append("Archivo %s: %s" % (tipo, cambio.get("path", "")))
+			lineas.append(_texto_cambio(tipo, cambio.get("path", "")))
 			if cambio.get("diff"):
 				diffs.append(str(cambio["diff"]))
 		detalle = "\n".join(lineas)
@@ -2530,7 +2700,7 @@ class ConversacionCodex(Conversacion):
 		return SolicitudPermiso(
 			id=str(rpc_id),
 			tipo=TipoSolicitud.HERRAMIENTA,
-			titulo="Codex quiere modificar archivos",
+			titulo=_("Codex quiere modificar archivos"),
 			detalle=detalle,
 			herramienta="Modificar archivos",
 			opciones=_opciones_decision(p.get("availableDecisions")),
@@ -2546,37 +2716,42 @@ class ConversacionCodex(Conversacion):
 def _describir_accion_revision(accion: Any) -> str:
 	"""Qué se revisa (``GuardianApprovalReviewAction``), en una línea."""
 	if not isinstance(accion, dict):
-		return "Una acción de Codex"
+		return _("Una acción de Codex")
 	tipo = accion.get("type")
 	if tipo == "command":
-		texto = "Orden: %s" % accion.get("command", "")
+		texto = _("Orden: {orden}").format(orden=accion.get("command", ""))
 	elif tipo == "execve":
 		argumentos = accion.get("argv")
 		palabras = argumentos if isinstance(argumentos, list) and argumentos else [accion.get("program", "")]
-		texto = "Orden: %s" % " ".join(str(palabra) for palabra in palabras)
+		texto = _("Orden: {orden}").format(orden=" ".join(str(palabra) for palabra in palabras))
 	elif tipo == "writeStdin":
-		texto = "Escribir en una orden en marcha: %s" % accion.get("stdin", "")
+		texto = _("Escribir en una orden en marcha: {texto}").format(texto=accion.get("stdin", ""))
 	elif tipo == "applyPatch":
 		archivos = accion.get("files")
-		texto = "Cambiar archivos: %s" % ", ".join(str(a) for a in archivos if a) if isinstance(archivos, list) else "Cambiar archivos"
+		if isinstance(archivos, list):
+			texto = _("Cambiar archivos: {archivos}").format(archivos=", ".join(str(a) for a in archivos if a))
+		else:
+			texto = _("Cambiar archivos")
 	elif tipo == "networkAccess":
 		puerto = accion.get("port")
-		texto = "Acceso a la red: %s" % accion.get("host", "") + (":%s" % puerto if puerto else "")
+		direccion = str(accion.get("host", "")) + (":%s" % puerto if puerto else "")
+		texto = _("Acceso a la red: {direccion}").format(direccion=direccion)
 	elif tipo == "mcpToolCall":
-		texto = "Herramienta %s del servidor %s" % (accion.get("toolTitle") or accion.get("toolName", ""), accion.get("server", ""))
+		texto = _("Herramienta {herramienta} del servidor {servidor}").format(
+			herramienta=accion.get("toolTitle") or accion.get("toolName", ""), servidor=accion.get("server", ""))
 	elif tipo == "requestPermissions":
-		texto = "Pedir permisos: %s" % accion.get("reason", "") if accion.get("reason") else "Pedir permisos"
+		texto = _("Pedir permisos: {motivo}").format(motivo=accion.get("reason", "")) if accion.get("reason") else _("Pedir permisos")
 	else:
-		texto = "Acción de Codex (%s)" % tipo
+		texto = _("Acción de Codex ({tipo})").format(tipo=tipo)
 	return _recortar_linea(texto, 300)
 
 
 def _explicar(error: ErrorCodex) -> str:
 	if error.tiempo_agotado:
-		return "Codex no ha respondido a tiempo."
+		return _("Codex no ha respondido a tiempo.")
 	if error.muerto:
-		return "El programa Codex no está en marcha."
-	return "Motivo: " + _recortar_linea(error.mensaje, 300)
+		return _("El programa Codex no está en marcha.")
+	return _("Motivo: {motivo}").format(motivo=_recortar_linea(error.mensaje, 300))
 
 
 def _entrada(texto: str, adjuntos: Sequence[Adjunto], remota: bool = False,
@@ -2591,12 +2766,14 @@ def _entrada(texto: str, adjuntos: Sequence[Adjunto], remota: bool = False,
 	"""
 	if remota and adjuntos:
 		nombres = ", ".join(adjunto.ruta.name for adjunto in adjuntos)
-		texto = (texto + "\n\n" if texto else "") + f"(Adjuntos que no se han enviado porque están en Windows: {nombres})"
+		texto = (texto + "\n\n" if texto else "") + _("(Adjuntos que no se han enviado porque están en Windows: {nombres})").format(
+			nombres=nombres)
 		return [{"type": "text", "text": texto}]
 	imagenes = [{"type": "localImage", "path": str(adjunto.ruta)} for adjunto in adjuntos if adjunto.es_imagen]
 	otros = [str(adjunto.ruta) for adjunto in adjuntos if not adjunto.es_imagen]
 	if otros:
-		texto = (texto + "\n\n" if texto else "") + "Archivos adjuntos (léelos del disco):\n" + "\n".join("- " + ruta for ruta in otros)
+		texto = (texto + "\n\n" if texto else "") + _("Archivos adjuntos (léelos del disco):\n{lista}").format(
+			lista="\n".join("- " + ruta for ruta in otros))
 	elementos = [{"type": "text", "text": texto}, *imagenes]
 	for nombre, ruta in skills:
 		if len(elementos) >= MAX_ELEMENTOS_ENTRADA:
@@ -2718,7 +2895,7 @@ def _nombre_interprete(contexto: str) -> str:
 	bajo = contexto.lower()
 	if "powershell.exe" in bajo or "pwsh.exe" in bajo:
 		return "PowerShell"
-	return posixpath.basename(contexto.split(" ", 1)[0]) or "un intérprete"
+	return posixpath.basename(contexto.split(" ", 1)[0]) or _("un intérprete")
 
 
 def _mismo_contexto(uno: str, otro: str) -> bool:
@@ -2907,7 +3084,7 @@ def _opciones_decision(disponibles: Any, *, sesion: bool = True) -> list[OpcionP
 	if not sesion and "accept" in ids:
 		ids = [d for d in ids if d != "acceptForSession"]
 	return [
-		OpcionPermiso(d, _DECISIONES[d][0], _DECISIONES[d][1], AYUDA_SESION_CODEX if d == "acceptForSession" else "")
+		OpcionPermiso(d, _(_DECISIONES[d][0]), _DECISIONES[d][1], _(AYUDA_SESION_CODEX) if d == "acceptForSession" else "")
 		for d in ids
 	]
 
@@ -2918,26 +3095,28 @@ def _describir_permisos(permisos: dict[str, Any]) -> list[str]:
 	sistema = permisos.get("fileSystem")
 	if isinstance(sistema, dict):
 		for ruta in sistema.get("read") or []:
-			lineas.append("Leer: %s" % ruta)
+			lineas.append(_("Leer: {ruta}").format(ruta=ruta))
 		for ruta in sistema.get("write") or []:
-			lineas.append("Escribir: %s" % ruta)
-		acceso = {"read": "Leer", "write": "Escribir", "deny": "Bloquear"}
+			lineas.append(_("Escribir: {ruta}").format(ruta=ruta))
+		acceso = {"read": _("Leer: {ruta}"), "write": _("Escribir: {ruta}"), "deny": _("Bloquear: {ruta}")}
 		for entrada in sistema.get("entries") or []:
 			if not isinstance(entrada, dict):
 				continue
-			lineas.append("%s: %s" % (acceso.get(entrada.get("access", ""), "Acceso"), _lugar_permiso(entrada.get("path"))))
+			plantilla = acceso.get(entrada.get("access", ""), _("Acceso: {ruta}"))
+			lineas.append(plantilla.format(ruta=_lugar_permiso(entrada.get("path"))))
 	red = permisos.get("network")
 	if isinstance(red, dict) and red.get("enabled"):
-		lineas.append("Usar internet")
+		lineas.append(_("Usar internet"))
 	return lineas
 
 
+#: Lugares especiales de un permiso (marcados con ``N_``: se traducen al mostrarlos).
 _LUGARES_ESPECIALES = {
-	"root": "todo el disco",
-	"minimal": "lo mínimo del sistema",
-	"project_roots": "las carpetas del proyecto",
-	"tmpdir": "la carpeta temporal",
-	"slash_tmp": "la carpeta temporal del sistema",
+	"root": N_("todo el disco"),
+	"minimal": N_("lo mínimo del sistema"),
+	"project_roots": N_("las carpetas del proyecto"),
+	"tmpdir": N_("la carpeta temporal"),
+	"slash_tmp": N_("la carpeta temporal del sistema"),
 }
 
 
@@ -2948,11 +3127,11 @@ def _lugar_permiso(ruta: Any) -> str:
 	if ruta.get("path"):
 		return str(ruta["path"])
 	if ruta.get("pattern"):
-		return "archivos que coincidan con %s" % ruta["pattern"]
+		return _("archivos que coincidan con {patron}").format(patron=ruta["pattern"])
 	valor = ruta.get("value")
 	if isinstance(valor, dict):
 		clase = str(valor.get("kind") or "")
-		texto = _LUGARES_ESPECIALES.get(clase, str(valor.get("path") or clase))
+		texto = _(_LUGARES_ESPECIALES[clase]) if clase in _LUGARES_ESPECIALES else str(valor.get("path") or clase)
 		if valor.get("subpath"):
 			texto += " (%s)" % valor["subpath"]
 		return texto
@@ -2960,18 +3139,19 @@ def _lugar_permiso(ruta: Any) -> str:
 
 
 #: Respuestas en inglés de la pregunta con la que Codex pide permiso para una herramienta MCP
-#: (prefijo ``mcp_tool_call_approval`` en el id): etiqueta → (texto en español, clase).
+#: (prefijo ``mcp_tool_call_approval`` en el id): etiqueta → (texto marcado con ``N_``, clase). Las claves en inglés
+#: son las que manda Codex y se comparan: no se traducen.
 _RESPUESTAS_APROBACION_MCP: dict[str, tuple[str, ClaseOpcion]] = {
-	"Allow": ("Permitir una vez", ClaseOpcion.PERMITIR),
-	"Run the tool and continue": ("Permitir una vez", ClaseOpcion.PERMITIR),
-	"Allow this request and continue": ("Permitir una vez", ClaseOpcion.PERMITIR),
-	"Allow for this session": ("Permitir durante esta sesión", ClaseOpcion.PERMITIR_SESION),
-	"Run the tool and remember this choice for this session": ("Permitir durante esta sesión", ClaseOpcion.PERMITIR_SESION),
-	"Allow this request and remember this choice for this session": ("Permitir durante esta sesión", ClaseOpcion.PERMITIR_SESION),
-	"Allow and don't ask me again": ("Permitir siempre", ClaseOpcion.PERMITIR_SIEMPRE),
-	"Decline": ("Denegar", ClaseOpcion.DENEGAR),
-	"Deny": ("Denegar", ClaseOpcion.DENEGAR),
-	"Cancel": ("Cancelar", ClaseOpcion.CANCELAR),
+	"Allow": (N_("Permitir una vez"), ClaseOpcion.PERMITIR),
+	"Run the tool and continue": (N_("Permitir una vez"), ClaseOpcion.PERMITIR),
+	"Allow this request and continue": (N_("Permitir una vez"), ClaseOpcion.PERMITIR),
+	"Allow for this session": (N_("Permitir durante esta sesión"), ClaseOpcion.PERMITIR_SESION),
+	"Run the tool and remember this choice for this session": (N_("Permitir durante esta sesión"), ClaseOpcion.PERMITIR_SESION),
+	"Allow this request and remember this choice for this session": (N_("Permitir durante esta sesión"), ClaseOpcion.PERMITIR_SESION),
+	"Allow and don't ask me again": (N_("Permitir siempre"), ClaseOpcion.PERMITIR_SIEMPRE),
+	"Decline": (N_("Denegar"), ClaseOpcion.DENEGAR),
+	"Deny": (N_("Denegar"), ClaseOpcion.DENEGAR),
+	"Cancel": (N_("Cancelar"), ClaseOpcion.CANCELAR),
 }
 #: Prefijo del id de la pregunta de aprobación de herramientas MCP de Codex.
 PREFIJO_APROBACION_MCP = "mcp_tool_call_approval"
@@ -2985,7 +3165,12 @@ def _solicitud_aprobacion_pregunta(rpc_id: Any, pregunta: dict[str, Any]) -> Sol
 		etiqueta = str(bruta.get("label") or "") if isinstance(bruta, dict) else ""
 		if not etiqueta:
 			continue
-		texto, clase = _RESPUESTAS_APROBACION_MCP.get(etiqueta, (etiqueta, ClaseOpcion.PERMITIR))
+		if etiqueta in _RESPUESTAS_APROBACION_MCP:
+			conocida, clase = _RESPUESTAS_APROBACION_MCP[etiqueta]
+			texto = _(conocida)
+		else:
+			# Una respuesta que Ctrl+IA no conoce se enseña tal como la manda Codex.
+			texto, clase = etiqueta, ClaseOpcion.PERMITIR
 		identificador = "opcion%d" % numero
 		etiquetas[identificador] = etiqueta
 		opciones.append(OpcionPermiso(identificador, texto, clase, str(bruta.get("description") or "")))
@@ -2993,11 +3178,11 @@ def _solicitud_aprobacion_pregunta(rpc_id: Any, pregunta: dict[str, Any]) -> Sol
 		return None
 	if not any(o.clase in (ClaseOpcion.DENEGAR, ClaseOpcion.CANCELAR) for o in opciones):
 		# Sin respuesta en la lista, no contestar equivale a cancelar: siempre hay una opción inofensiva.
-		opciones.append(OpcionPermiso("ctrlia_cancelar", "Cancelar", ClaseOpcion.CANCELAR))
+		opciones.append(OpcionPermiso("ctrlia_cancelar", _("Cancelar"), ClaseOpcion.CANCELAR))
 	return SolicitudPermiso(
 		id=str(rpc_id),
 		tipo=TipoSolicitud.HERRAMIENTA,
-		titulo=str(pregunta.get("header") or "") or "Codex quiere usar una herramienta",
+		titulo=str(pregunta.get("header") or "") or _("Codex quiere usar una herramienta"),
 		detalle=str(pregunta.get("question") or ""),
 		herramienta="Herramienta MCP",
 		opciones=opciones,
@@ -3036,11 +3221,12 @@ def _solicitud_pregunta(rpc_id: Any, p: dict[str, Any]) -> SolicitudPermiso | No
 	return SolicitudPermiso(
 		id=str(rpc_id),
 		tipo=TipoSolicitud.PREGUNTA,
-		titulo="Codex te hace una pregunta" if len(preguntas) == 1 else "Codex te hace %d preguntas" % len(preguntas),
+		titulo=_("Codex te hace una pregunta") if len(preguntas) == 1
+			else ngettext("Codex te hace {n} pregunta", "Codex te hace {n} preguntas", len(preguntas)).format(n=len(preguntas)),
 		detalle="\n".join(pregunta.texto for pregunta in preguntas),
 		opciones=[
-			OpcionPermiso("responder", "Responder", ClaseOpcion.PERMITIR),
-			OpcionPermiso("omitir", "No responder", ClaseOpcion.DENEGAR, "Codex seguirá sin tu respuesta."),
+			OpcionPermiso("responder", _("Responder"), ClaseOpcion.PERMITIR),
+			OpcionPermiso("omitir", _("No responder"), ClaseOpcion.DENEGAR, _("Codex seguirá sin tu respuesta.")),
 		],
 		preguntas=preguntas,
 	)
@@ -3050,19 +3236,19 @@ def _solicitud_permisos(rpc_id: Any, p: dict[str, Any]) -> SolicitudPermiso:
 	permisos = p.get("permissions") if isinstance(p.get("permissions"), dict) else {}
 	lineas = _describir_permisos(permisos)
 	if p.get("cwd"):
-		lineas.append("Carpeta: %s" % p["cwd"])
+		lineas.append(_("Carpeta: {carpeta}").format(carpeta=p["cwd"]))
 	if p.get("reason"):
-		lineas.append("Motivo: %s" % p["reason"])
+		lineas.append(_("Motivo: {motivo}").format(motivo=p["reason"]))
 	return SolicitudPermiso(
 		id=str(rpc_id),
 		tipo=TipoSolicitud.HERRAMIENTA,
-		titulo="Codex pide permisos adicionales",
+		titulo=_("Codex pide permisos adicionales"),
 		detalle="\n".join(lineas),
 		herramienta="Permisos",
 		opciones=[
-			OpcionPermiso("turn", "Permitir en este turno", ClaseOpcion.PERMITIR),
-			OpcionPermiso("session", "Permitir durante esta sesión", ClaseOpcion.PERMITIR_SESION, AYUDA_SESION_CODEX),
-			OpcionPermiso("deny", "Denegar", ClaseOpcion.DENEGAR),
+			OpcionPermiso("turn", _("Permitir en este turno"), ClaseOpcion.PERMITIR),
+			OpcionPermiso("session", _("Permitir durante esta sesión"), ClaseOpcion.PERMITIR_SESION, _(AYUDA_SESION_CODEX)),
+			OpcionPermiso("deny", _("Denegar"), ClaseOpcion.DENEGAR),
 		],
 	)
 
@@ -3085,16 +3271,16 @@ def _solicitud_legado(rpc_id: Any, metodo: str, p: dict[str, Any]) -> SolicitudP
 	if metodo == "execCommandApproval":
 		orden = p.get("command")
 		orden_texto = " ".join(orden) if isinstance(orden, list) else str(orden or "")
-		titulo = "Codex quiere ejecutar una orden"
-		lineas = ["Orden: %s" % orden_texto, "Carpeta: %s" % p.get("cwd", "")]
+		titulo = _("Codex quiere ejecutar una orden")
+		lineas = [_("Orden: {orden}").format(orden=orden_texto), _("Carpeta: {carpeta}").format(carpeta=p.get("cwd", ""))]
 	else:
-		titulo = "Codex quiere modificar archivos"
+		titulo = _("Codex quiere modificar archivos")
 		cambios = p.get("fileChanges") if isinstance(p.get("fileChanges"), dict) else {}
-		lineas = ["Archivo: %s" % ruta for ruta in cambios]
+		lineas = [_("Archivo: {ruta}").format(ruta=ruta) for ruta in cambios]
 		if p.get("grantRoot"):
-			lineas.append("Pide poder escribir en %s durante el resto de la sesión." % p["grantRoot"])
+			lineas.append(_("Pide poder escribir en {carpeta} durante el resto de la sesión.").format(carpeta=p["grantRoot"]))
 	if p.get("reason"):
-		lineas.append("Motivo: %s" % p["reason"])
+		lineas.append(_("Motivo: {motivo}").format(motivo=p["reason"]))
 	return SolicitudPermiso(
 		id=str(rpc_id),
 		tipo=TipoSolicitud.HERRAMIENTA,
@@ -3119,7 +3305,7 @@ def _resultado_peticion(pendiente: _Pendiente, respuesta: RespuestaPermiso) -> d
 	if metodo in ("execCommandApproval", "applyPatchApproval"):
 		decision = _DECISIONES_LEGADO.get(opcion)
 		if decision is None:
-			decision = {"denied": {"rejection": respuesta.mensaje or "El usuario lo ha denegado."}}
+			decision = {"denied": {"rejection": respuesta.mensaje or _("El usuario lo ha denegado.")}}
 		return {"decision": decision}
 	if metodo == "item/permissions/requestApproval":
 		if opcion in ("turn", "session"):
@@ -3164,18 +3350,20 @@ _ESTADOS_SUBAGENTE = {
 	"notFound": "fallida", "interrupted": "detenida", "shutdown": "detenida",
 }
 #: Lo que hace Codex con un subagente (``CollabAgentTool``), como paso de la actividad.
+#: Los textos se marcan con ``N_`` y se traducen al mostrarlos.
 _PASOS_SUBAGENTE = {
-	"spawnAgent": "Lanzado", "sendInput": "Recibe instrucciones", "sendMessage": "Recibe un mensaje",
-	"followupTask": "Recibe otra tarea", "resumeAgent": "Retomado", "wait": "Codex espera su resultado",
-	"closeAgent": "Cerrado", "interruptAgent": "Interrumpido", "listAgents": "Codex repasa sus subagentes",
+	"spawnAgent": N_("Lanzado"), "sendInput": N_("Recibe instrucciones"), "sendMessage": N_("Recibe un mensaje"),
+	"followupTask": N_("Recibe otra tarea"), "resumeAgent": N_("Retomado"), "wait": N_("Codex espera su resultado"),
+	"closeAgent": N_("Cerrado"), "interruptAgent": N_("Interrumpido"), "listAgents": N_("Codex repasa sus subagentes"),
 }
-#: Estado de un objetivo de Codex (``ThreadGoalStatus``).
+#: Estado de un objetivo de Codex (``ThreadGoalStatus``), marcado con ``N_``.
 _ESTADOS_OBJETIVO = {
-	"active": "activo", "paused": "en pausa", "blocked": "bloqueado", "usageLimited": "detenido por el límite de uso",
-	"budgetLimited": "detenido por agotar su presupuesto", "complete": "cumplido",
+	"active": N_("activo"), "paused": N_("en pausa"), "blocked": N_("bloqueado"),
+	"usageLimited": N_("detenido por el límite de uso"), "budgetLimited": N_("detenido por agotar su presupuesto"),
+	"complete": N_("cumplido"),
 }
 #: Lo que se dice si se pregunta aparte sin ninguna respuesta terminada.
-NADA_TERMINADO = ("Esta conversación todavía no tiene ninguna respuesta terminada de Codex: espera a que termine y "
+NADA_TERMINADO = N_("Esta conversación todavía no tiene ninguna respuesta terminada de Codex: espera a que termine y "
 	"vuelve a preguntar.")
 _RE_NOMBRE_MCP = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
@@ -3212,7 +3400,7 @@ def _paginas_turnos(srv: _ServidorCodex, hilo: str, limite: int) -> Any:
 		respuesta = srv.peticion("thread/turns/list", params) or {}
 		turnos = respuesta.get("data") if isinstance(respuesta, dict) else None
 		if not isinstance(turnos, list):
-			raise ErrorCodex("Codex no ha dado la lista de turnos de la conversación")
+			raise ErrorCodex(_("Codex no ha dado la lista de turnos de la conversación"))
 		yield [turno for turno in turnos if isinstance(turno, dict)]
 		cursor = respuesta.get("nextCursor")
 		if not isinstance(cursor, str) or not cursor or cursor in vistos:
@@ -3229,10 +3417,10 @@ def verificar_turno(srv: _ServidorCodex, hilo: str, turno: str, *, antes: bool =
 		for datos in pagina:
 			if datos.get("id") == turno:
 				if not antes and datos.get("status") not in ("completed", "failed", "interrupted"):
-					raise ErrorCodex("Codex aún está trabajando en ese mensaje: espera a que termine y vuelve a intentarlo.")
+					raise ErrorCodex(_("Codex aún está trabajando en ese mensaje: espera a que termine y vuelve a intentarlo."))
 				return
-	raise ErrorCodex("El mensaje elegido ya no corresponde a un turno completo de Codex. Vuelve a abrir la sesión y "
-		"elígelo otra vez.")
+	raise ErrorCodex(_("El mensaje elegido ya no corresponde a un turno completo de Codex. Vuelve a abrir la sesión y "
+		"elígelo otra vez."))
 
 
 def ultimo_turno_terminado(srv: _ServidorCodex, hilo: str) -> tuple[str, bool]:
@@ -3282,9 +3470,9 @@ def error_de_proveedor(error: ErrorCodex, proveedor: str) -> ErrorCodex | None:
 	if "provider" not in texto and proveedor.lower() not in texto:
 		return None
 	return ErrorCodex(
-		"Esta conversación se hizo con el proveedor de modelos «%s», que ya no está en la configuración de Codex. "
+		_("Esta conversación se hizo con el proveedor de modelos «{proveedor}», que ya no está en la configuración de Codex. "
 		"Ctrl+IA no la envía a otro proveedor: vuelve a añadirlo a la configuración de Codex (model_providers) para "
-		"seguir con ella." % proveedor, error.codigo)
+		"seguir con ella.").format(proveedor=proveedor), error.codigo)
 
 
 def hilo_desaparecido(srv: _ServidorCodex, id_hilo: str) -> bool:
@@ -3353,16 +3541,24 @@ def texto_objetivo(respuesta: Any) -> str:
 	"""El objetivo de ``thread/goal/get``, en una frase para la persona."""
 	objetivo = respuesta.get("goal") if isinstance(respuesta, dict) else None
 	if not isinstance(objetivo, dict) or not isinstance(objetivo.get("objective"), str):
-		return "Esta conversación no tiene ningún objetivo de Codex."
-	partes = ["Objetivo de Codex: %s." % _recortar_linea(objetivo["objective"], 500).rstrip(".")]
+		return _("Esta conversación no tiene ningún objetivo de Codex.")
+	partes = [_("Objetivo de Codex: {objetivo}.").format(objetivo=_recortar_linea(objetivo["objective"], 500).rstrip("."))]
 	estado = objetivo.get("status")
-	partes.append("Estado: %s." % _ESTADOS_OBJETIVO.get(estado, str(estado or "desconocido")))
+	if estado in _ESTADOS_OBJETIVO:
+		nombre_estado = _(_ESTADOS_OBJETIVO[estado])
+	else:
+		nombre_estado = str(estado or _("desconocido"))
+	partes.append(_("Estado: {estado}.").format(estado=nombre_estado))
 	if isinstance(objetivo.get("tokensUsed"), int):
-		partes.append("Tokens usados: %d." % objetivo["tokensUsed"])
+		partes.append(_("Tokens usados: {n}.").format(n=objetivo["tokensUsed"]))
 	presupuesto = objetivo.get("tokenBudget")
-	partes.append("Presupuesto: %d tokens." % presupuesto if isinstance(presupuesto, int) and presupuesto else "Sin presupuesto.")
+	if isinstance(presupuesto, int) and presupuesto:
+		partes.append(ngettext("Presupuesto: {n} token.", "Presupuesto: {n} tokens.", presupuesto).format(n=presupuesto))
+	else:
+		partes.append(_("Sin presupuesto."))
 	if isinstance(objetivo.get("timeUsedSeconds"), int):
-		partes.append("Tiempo: %d segundos." % objetivo["timeUsedSeconds"])
+		segundos = objetivo["timeUsedSeconds"]
+		partes.append(ngettext("Tiempo: {n} segundo.", "Tiempo: {n} segundos.", segundos).format(n=segundos))
 	return " ".join(partes)
 
 
@@ -3416,13 +3612,13 @@ def argumentos_preguntas(casa: Path | None = None) -> list[str]:
 		propias = str(ajustes.get("developer_instructions") or "") if isinstance(ajustes, dict) else ""
 	except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
 		propias = ""
-	instrucciones = (propias.strip() + "\n\n" + INSTRUCCIONES_PREGUNTAS).strip()
+	instrucciones = (propias.strip() + "\n\n" + _(INSTRUCCIONES_PREGUNTAS)).strip()
 	return ["-c", "tools.experimental_request_user_input={enabled=true}", "--enable", "default_mode_request_user_input",
 		"-c", "developer_instructions=" + json.dumps(instrucciones, ensure_ascii=False)]
 
 
-#: Por qué preguntar con la herramienta y no en el texto de la respuesta.
-INSTRUCCIONES_PREGUNTAS = (
+#: Por qué preguntar con la herramienta y no en el texto de la respuesta (va al modelo en el idioma de la interfaz).
+INSTRUCCIONES_PREGUNTAS = N_(
 	"Trabajas dentro de Ctrl+IA, que una persona ciega maneja con un lector de pantalla. Cuando quieras que te "
 	"responda algo, pregúntaselo con la herramienta request_user_input en lugar de escribir la pregunta en tu "
 	"respuesta: Ctrl+IA lee en voz alta las preguntas de esa herramienta y las abre en un diálogo, mientras que una "
@@ -3487,7 +3683,7 @@ class _Aparte:
 
 	def _servidor_caido(self, _srv: _ServidorCodex, _codigo: int | None, detalle: str) -> None:
 		self.estado = "muerto"
-		self.error = "Codex se ha cerrado sin contestar." + (" Detalle: " + detalle if detalle else "")
+		self.error = _("Codex se ha cerrado sin contestar.") + (" " + _("Detalle: {detalle}").format(detalle=detalle) if detalle else "")
 		self.fin.set()
 
 
@@ -3517,7 +3713,7 @@ def convertir_hilo(hilo: dict[str, Any]) -> dict[str, Any]:
 	titulo = str(hilo.get("name") or "").strip()
 	if not titulo:
 		vista = str(hilo.get("preview") or "").strip()
-		titulo = _recortar_linea(vista.splitlines()[0], 120) if vista else "Conversación sin título"
+		titulo = _recortar_linea(vista.splitlines()[0], 120) if vista else _("Conversación sin título")
 	origen = hilo.get("source")
 	if isinstance(origen, dict):
 		origen = next(iter(origen), "")
@@ -3558,7 +3754,7 @@ def _item_a_mensaje(item: dict[str, Any], fecha: float | None) -> dict[str, Any]
 				# Un mensaje largo enviado como archivo se enseña como tal, no con el texto fijo.
 				partes.append(mensajes_largos.texto_visible(str(entrada.get("text") or "")))
 			elif clase in ("localImage", "image"):
-				partes.append("[Imagen: %s]" % (entrada.get("path") or entrada.get("url") or ""))
+				partes.append(_("[Imagen: {ruta}]").format(ruta=entrada.get("path") or entrada.get("url") or ""))
 			elif clase in ("mention", "skill"):
 				partes.append("@%s" % entrada.get("name", ""))
 		return {"rol": "usuario", "texto": "\n".join(p for p in partes if p), "fecha": fecha}
@@ -3566,7 +3762,7 @@ def _item_a_mensaje(item: dict[str, Any], fecha: float | None) -> dict[str, Any]
 		return {"rol": "asistente", "texto": str(item.get("text") or ""), "fecha": fecha}
 	if tipo == "commandExecution":
 		orden = str(item.get("command") or "")
-		texto = "Ejecutar: %s" % orden
+		texto = _("Ejecutar: {orden}").format(orden=orden)
 		salida = str(item.get("aggregatedOutput") or "")
 		if salida:
 			texto += "\n" + _recortar(salida)
@@ -3574,6 +3770,7 @@ def _item_a_mensaje(item: dict[str, Any], fecha: float | None) -> dict[str, Any]
 		# separan la orden de su resultado y saben si falló.
 		codigo = item.get("exitCode")
 		fallo = item.get("status") in ("failed", "declined") or (isinstance(codigo, int) and codigo != 0)
+		# El detalle («Ejecutar: …», «Resultado:», «Error:») lo lee extraccion.py: no se traduce.
 		detalle = "Ejecutar: " + orden
 		if salida or item.get("status") in ("completed", "failed", "declined"):
 			detalle += "\n\n%s:\n%s" % ("Error" if fallo else "Resultado", _recortar(salida))
@@ -3582,7 +3779,8 @@ def _item_a_mensaje(item: dict[str, Any], fecha: float | None) -> dict[str, Any]
 		if item.get("status") in _CAMBIOS_SIN_APLICAR:
 			# Como en vivo (``_cambios_completados``): lo que se rechazó o falló nunca cuenta como archivo cambiado.
 			rutas = [str(c.get("path", "")) for c in item.get("changes") or [] if isinstance(c, dict)]
-			return {"rol": "sistema", "texto": _CAMBIOS_SIN_APLICAR[item["status"]], "fecha": fecha, "detalle": "\n".join(rutas)}
+			return {"rol": "sistema", "texto": _(_CAMBIOS_SIN_APLICAR[item["status"]]), "fecha": fecha, "detalle": "\n".join(rutas)}
+		# Las líneas «Archivo …: ruta (movido a …)» las lee extraccion.py: no se traducen.
 		lineas = []
 		diffs = []
 		for cambio in item.get("changes") or []:
@@ -3594,18 +3792,21 @@ def _item_a_mensaje(item: dict[str, Any], fecha: float | None) -> dict[str, Any]
 				lineas.append(linea)
 				diffs.append(linea + "\n" + str(cambio.get("diff") or "").strip("\n"))
 		if not lineas:
-			return {"rol": "herramienta", "texto": "Cambios en archivos", "fecha": fecha}
+			return {"rol": "herramienta", "texto": _("Cambios en archivos"), "fecha": fecha}
 		# Un mensaje «cambio» por elemento: el detalle repite cada línea del
 		# texto como cabecera de su diff (así se separan si son varios).
 		return {"rol": "cambio", "texto": "\n".join(lineas), "fecha": fecha, "detalle": "\n\n".join(diffs)}
 	if tipo == "collabAgentToolCall":
 		instrucciones = str(item.get("prompt") or item.get("tool") or "")
-		return {"rol": "herramienta", "texto": "Subagente: %s" % _recortar_linea(instrucciones, 200), "fecha": fecha,
-			"herramienta": "Subagente", "detalle": "Subagente: %s" % instrucciones}
+		# El detalle («Subagente: …») lo lee extraccion.py: no se traduce.
+		return {"rol": "herramienta", "texto": _("Subagente: {encargo}").format(encargo=_recortar_linea(instrucciones, 200)),
+			"fecha": fecha, "herramienta": "Subagente", "detalle": "Subagente: %s" % instrucciones}
 	if tipo == "mcpToolCall":
-		return {"rol": "herramienta", "texto": "Herramienta %s del servidor %s" % (item.get("tool", ""), item.get("server", "")), "fecha": fecha}
+		return {"rol": "herramienta", "texto": _("Herramienta {herramienta} del servidor {servidor}").format(
+			herramienta=item.get("tool", ""), servidor=item.get("server", "")), "fecha": fecha}
 	if tipo == "webSearch":
-		return {"rol": "herramienta", "texto": "Buscar en la web: %s" % item.get("query", ""), "fecha": fecha}
+		return {"rol": "herramienta", "texto": _("Buscar en la web: {consulta}").format(consulta=item.get("query", "")),
+			"fecha": fecha}
 	return None
 
 
@@ -3684,7 +3885,7 @@ class ProveedorCodex(Proveedor):
 
 	id = "codex"
 	nombre = "Codex (OpenAI)"
-	descripcion = "El agente de programación de OpenAI. Usa tu cuenta de ChatGPT (Plus, Pro, Business...), sin pagar por API."
+	descripcion = N_("El agente de programación de OpenAI. Usa tu cuenta de ChatGPT (Plus, Pro, Business...), sin pagar por API.")
 	web = "https://developers.openai.com/codex"
 	capacidades = Capacidades(
 		adjuntar_imagenes=True,
@@ -3773,7 +3974,7 @@ class ProveedorCodex(Proveedor):
 				return self._servidor
 			orden = self.orden_servidor()
 			if not orden:
-				raise ErrorCodex("No se encuentra Codex en este equipo. Instálalo desde «Agentes instalados».", muerto=True)
+				raise ErrorCodex(_("No se encuentra Codex en este equipo. Instálalo desde «Agentes instalados»."), muerto=True)
 			servidor = _ServidorCodex(orden, al_morir=self._servidor_muerto)
 			servidor.iniciar()
 			self._servidor = servidor
@@ -3794,8 +3995,8 @@ class ProveedorCodex(Proveedor):
 				servidor.iniciar()
 			except ErrorCodex as error:
 				raise ErrorCodex(
-					f"No se pudo arrancar Codex en «{equipo.nombre}»: {error.mensaje}. Comprueba el equipo en Herramientas, "
-					"«Equipos por SSH».", muerto=True) from error
+					_("No se pudo arrancar Codex en «{equipo}»: {error}. Comprueba el equipo en Herramientas, "
+					"«Equipos por SSH».").format(equipo=equipo.nombre, error=error.mensaje), muerto=True) from error
 			self._remotos[equipo.id] = servidor
 			return servidor
 
@@ -3821,12 +4022,12 @@ class ProveedorCodex(Proveedor):
 	def detectar(self) -> EstadoProveedor:
 		ruta = self.ruta_ejecutable() if not self._orden else Path(self._orden[0])
 		if ruta is None:
-			return EstadoProveedor(False, mensaje="Codex no está instalado.")
+			return EstadoProveedor(False, mensaje=_("Codex no está instalado."))
 		orden_version = [*self._orden, "--version"] if self._orden else [str(ruta), "--version"]
 		version = version_de(orden_version)
 		if version.lower().startswith("codex-cli "):
 			version = version[len("codex-cli ") :]
-		estado = EstadoProveedor(True, ruta=str(ruta), version=version, mensaje="Codex está instalado.")
+		estado = EstadoProveedor(True, ruta=str(ruta), version=version, mensaje=_("Codex está instalado."))
 		try:
 			respuesta = self._consultar("account/read", {"refreshToken": False})
 		except ErrorCodex as error:
@@ -3837,16 +4038,17 @@ class ProveedorCodex(Proveedor):
 			estado.sesion_iniciada = True
 			if cuenta.get("type") == "chatgpt":
 				plan = cuenta.get("planType") or ""
-				estado.cuenta = "%s%s" % (cuenta.get("email") or "Cuenta de ChatGPT", " (plan %s)" % plan if plan else "")
+				correo = cuenta.get("email") or _("Cuenta de ChatGPT")
+				estado.cuenta = _("{cuenta} (plan {plan})").format(cuenta=correo, plan=plan) if plan else str(correo)
 			elif cuenta.get("type") == "apiKey":
-				estado.cuenta = "Clave de API"
-				estado.mensaje = "Codex usa una clave de API: cobraría por uso. Inicia sesión con tu cuenta de ChatGPT."
+				estado.cuenta = _("Clave de API")
+				estado.mensaje = _("Codex usa una clave de API: cobraría por uso. Inicia sesión con tu cuenta de ChatGPT.")
 			else:
 				estado.cuenta = str(cuenta.get("type") or "")
 		else:
 			estado.sesion_iniciada = not (isinstance(respuesta, dict) and respuesta.get("requiresOpenaiAuth"))
 			if not estado.sesion_iniciada:
-				estado.mensaje = "Codex está instalado, pero no has iniciado sesión."
+				estado.mensaje = _("Codex está instalado, pero no has iniciado sesión.")
 		return estado
 
 	def _consultar(self, metodo: str, params: dict[str, Any]) -> Any:
@@ -3860,7 +4062,7 @@ class ProveedorCodex(Proveedor):
 			return servidor.peticion(metodo, params, tiempo=TIEMPO_DETECCION)
 		orden = self.orden_servidor()
 		if not orden:
-			raise ErrorCodex("No se encuentra Codex", muerto=True)
+			raise ErrorCodex(_("No se encuentra Codex"), muerto=True)
 		temporal = _ServidorCodex(orden)
 		try:
 			temporal.iniciar(tiempo=TIEMPO_DETECCION)
@@ -3886,12 +4088,12 @@ class ProveedorCodex(Proveedor):
 				return guardado
 			mensaje = error.mensaje or ""
 			if "401" in mensaje or "invalid_request" in mensaje or "auth" in mensaje.lower():
-				raise limites.ErrorLimites("Codex no tiene la sesión iniciada con tu cuenta de ChatGPT. Inicia sesión en "
-					"Herramientas, Agentes instalados.") from error
-			raise limites.ErrorLimites("Codex no ha podido preguntar tus límites: " + mensaje) from error
+				raise limites.ErrorLimites(_("Codex no tiene la sesión iniciada con tu cuenta de ChatGPT. Inicia sesión en "
+					"Herramientas, Agentes instalados.")) from error
+			raise limites.ErrorLimites(_("Codex no ha podido preguntar tus límites: {error}").format(error=mensaje)) from error
 		resultado = limites.desde_codex(respuesta)
 		if resultado is None:
-			raise limites.ErrorLimites("Codex no ha informado de límites para tu cuenta.")
+			raise limites.ErrorLimites(_("Codex no ha informado de límites para tu cuenta."))
 		return resultado
 
 	def crear_conversacion(self, ajustes: AjustesSesion, al_evento: ReceptorEventos) -> ConversacionCodex:
@@ -3900,7 +4102,7 @@ class ProveedorCodex(Proveedor):
 		return ConversacionCodex(self, ajustes, al_evento)
 
 	def modelos(self) -> list[OpcionLista]:
-		return [OpcionLista("", "Predeterminado de Codex"), *self._modelos_vivos]
+		return [OpcionLista("", _("Predeterminado de Codex")), *self._modelos_vivos]
 
 	def listar_modelos(self) -> list[OpcionLista]:
 		"""Consulta ``model/list`` en vivo (llamar desde un hilo) y recuerda el resultado."""
@@ -3962,7 +4164,7 @@ class ProveedorCodex(Proveedor):
 		return list(ids) or None
 
 	def esfuerzos(self) -> list[OpcionLista]:
-		return list(_ESFUERZOS)
+		return _esfuerzos()
 
 	def modo_de_serie(self) -> str:
 		"""Se propone trabajar en la carpeta del proyecto (con permiso para lo demás), no solo leer."""
@@ -3979,11 +4181,11 @@ class ProveedorCodex(Proveedor):
 		return self.modo_predeterminado(carpeta).removesuffix("_auto")
 
 	def modos_permiso(self) -> list[OpcionLista]:
-		return [OpcionLista(modo.id, modo.etiqueta, modo.ayuda) for modo in _MODOS]
+		return [OpcionLista(modo.id, _(modo.etiqueta), _(modo.ayuda)) for modo in _MODOS]
 
 	def obtener_comandos(self, carpeta: Path) -> list[tuple[str, str]]:
 		"""Comandos de barra de Codex y sus skills (``$nombre``) en ``carpeta``, sin enviar nada. Bloquea."""
-		comandos = list(COMANDOS_CODEX)
+		comandos = _comandos_traducidos()
 		try:
 			respuesta = self._consultar("skills/list", {"cwds": [str(carpeta)], "forceReload": True})
 		except ErrorCodex as error:
@@ -4000,18 +4202,18 @@ class ProveedorCodex(Proveedor):
 		servidores MCP, y cualquier petición de Codex se rechaza. No se guarda en ningún sitio.
 		"""
 		if remoto.es_remota(ajustes.extra):
-			raise RuntimeError("Preguntar aparte no está disponible en las sesiones de otro equipo.")
+			raise RuntimeError(_("Preguntar aparte no está disponible en las sesiones de otro equipo."))
 		hilo = ajustes.id_externo
 		if not hilo:
-			raise RuntimeError(NADA_TERMINADO)
+			raise RuntimeError(_(NADA_TERMINADO))
 		pregunta = (pregunta or "").strip()
 		if not pregunta:
-			raise RuntimeError("Escribe primero la pregunta.")
+			raise RuntimeError(_("Escribe primero la pregunta."))
 		if len(pregunta) >= MAX_PREGUNTA_APARTE:
-			raise RuntimeError("La pregunta es demasiado larga: como mucho %d caracteres." % (MAX_PREGUNTA_APARTE - 1))
+			raise RuntimeError(_("La pregunta es demasiado larga: como mucho {n} caracteres.").format(n=MAX_PREGUNTA_APARTE - 1))
 		orden = self.orden_servidor(preguntas=False)
 		if not orden:
-			raise RuntimeError("No se encuentra Codex en este equipo.")
+			raise RuntimeError(_("No se encuentra Codex en este equipo."))
 		srv = _ServidorCodex(orden)
 		aparte = _Aparte(al_texto)
 		aparte.srv = srv
@@ -4019,7 +4221,7 @@ class ProveedorCodex(Proveedor):
 			srv.iniciar()
 			terminado, _sin_terminar = ultimo_turno_terminado(srv, hilo)
 			if not terminado:
-				raise RuntimeError(NADA_TERMINADO)
+				raise RuntimeError(_(NADA_TERMINADO))
 			configuracion: dict[str, Any] = {"features.%s" % funcion: False for funcion in FUNCIONES_APAGADAS_APARTE}
 			configuracion.update(_mcp_apagados(srv, str(ajustes.carpeta)))
 			params: dict[str, Any] = {"threadId": hilo, "ephemeral": True, "excludeTurns": True, "lastTurnId": terminado,
@@ -4039,28 +4241,28 @@ class ProveedorCodex(Proveedor):
 			copia = respuesta.get("thread") if isinstance(respuesta, dict) else None
 			id_copia = copia.get("id") if isinstance(copia, dict) else None
 			if not isinstance(id_copia, str) or not id_copia:
-				raise RuntimeError("Codex no ha podido preparar la copia para la pregunta aparte.")
+				raise RuntimeError(_("Codex no ha podido preparar la copia para la pregunta aparte."))
 			srv.registrar(id_copia, aparte)  # type: ignore[arg-type]
 			if cancelar is not None and cancelar.is_set():
-				raise RuntimeError("Has cancelado la pregunta.")
+				raise RuntimeError(_("Has cancelado la pregunta."))
 			srv.peticion("turn/start", {"threadId": id_copia, "input": [{"type": "text", "text": pregunta}],
 				"approvalPolicy": "never", "sandboxPolicy": {"type": "readOnly"}})
 			limite = time.monotonic() + TIEMPO_APARTE
 			while not aparte.fin.wait(0.1):
 				if cancelar is not None and cancelar.is_set():
-					raise RuntimeError("Has cancelado la pregunta.")
+					raise RuntimeError(_("Has cancelado la pregunta."))
 				if time.monotonic() > limite:
-					raise RuntimeError("Codex no ha contestado a tiempo.")
+					raise RuntimeError(_("Codex no ha contestado a tiempo."))
 			if aparte.estado != "completed":
-				raise RuntimeError(aparte.error or "Codex no ha terminado de contestar la pregunta aparte.")
+				raise RuntimeError(aparte.error or _("Codex no ha terminado de contestar la pregunta aparte."))
 			return aparte.texto()
 		except ErrorCodex as error:
-			raise RuntimeError("No se ha podido preguntar a Codex. " + _explicar(error)) from error
+			raise RuntimeError(_("No se ha podido preguntar a Codex. {explicacion}").format(explicacion=_explicar(error))) from error
 		finally:
 			srv.terminar()
 
 	def instrucciones_instalacion(self) -> str:
-		return (
+		return _(
 			"Para usar Codex necesitas una cuenta de ChatGPT (Plus, Pro, Business, Edu o Enterprise).\n"
 			"1. Instala Codex: descarga la aplicación Codex para Windows desde la web de OpenAI, "
 			"o instala la versión de terminal con la orden «npm install -g @openai/codex» (requiere Node.js).\n"
@@ -4118,7 +4320,7 @@ class ProveedorCodex(Proveedor):
 			respuesta = servidor.peticion("thread/read", {"threadId": id_hilo, "includeTurns": True}) or {}
 		except ErrorCodex as error:
 			if not error.muerto and not error.tiempo_agotado and hilo_desaparecido(servidor, id_hilo):
-				raise ErrorCodex(MENSAJE_HILO_DESAPARECIDO, error.codigo, hilo_desaparecido=True) from error
+				raise ErrorCodex(_(MENSAJE_HILO_DESAPARECIDO), error.codigo, hilo_desaparecido=True) from error
 			raise
 		hilo = respuesta.get("thread") or {}
 		turnos = [t for t in hilo.get("turns") or [] if isinstance(t, dict)]

@@ -88,7 +88,7 @@ def _lineas_parametros(meta: dict[str, Any]) -> list[str]:
 			lineas.append("%s: %s" % (nombre, _valor_legible(valor)))
 	texto = "\n".join(lineas)
 	if len(texto) > MAX_PARAMETROS:
-		texto = texto[:MAX_PARAMETROS] + "\n(recortado)"
+		texto = texto[:MAX_PARAMETROS] + "\n" + _("(recortado)")
 	return [texto] if texto else []
 
 
@@ -108,11 +108,15 @@ def solicitud_elicitacion(
 	url: str = "",
 	esquema: Any = None,
 	meta: dict[str, Any] | None = None,
-	agente: str = "El agente",
+	agente: str = "",
 	descripcion: str = "",
 ) -> SolicitudPermiso:
-	"""Convierte una elicitación MCP en una ``SolicitudPermiso`` (nunca devuelve ``None``)."""
-	servidor = servidor or "un servidor MCP"
+	"""Convierte una elicitación MCP en una ``SolicitudPermiso`` (nunca devuelve ``None``).
+
+	``agente`` vacío: «El agente».
+	"""
+	agente = agente or _("El agente")
+	servidor = servidor or _("un servidor MCP")
 	meta = meta if isinstance(meta, dict) else {}
 	if modo == "url":
 		return _solicitud_enlace(identificador, servidor, mensaje, url, descripcion)
@@ -139,38 +143,40 @@ def _solicitud_herramienta(identificador: str, servidor: str, mensaje: str, meta
 	pregunta = _RE_PREGUNTA_CODEX.match(mensaje.strip())
 	if pregunta:
 		titulo_herramienta = titulo_herramienta or pregunta["herramienta"]
-		mensaje = "¿Permites que el servidor MCP «%s» use su herramienta «%s»?" % (pregunta["servidor"], pregunta["herramienta"])
+		mensaje = _("¿Permites que el servidor MCP «{servidor}» use su herramienta «{herramienta}»?").format(
+			servidor=pregunta["servidor"], herramienta=pregunta["herramienta"])
 	lineas = [mensaje] if mensaje else []
 	if descripcion:
 		lineas.append(descripcion)
 	if titulo_herramienta:
-		lineas.append("Herramienta: %s" % titulo_herramienta)
+		lineas.append(_("Herramienta: {nombre}").format(nombre=titulo_herramienta))
 	if _texto(meta.get("tool_description")):
-		lineas.append("Qué hace: %s" % _texto(meta["tool_description"]))
-	lineas.append("Servidor: %s" % (conector or servidor))
+		lineas.append(_("Qué hace: {descripcion}").format(descripcion=_texto(meta["tool_description"])))
+	lineas.append(_("Servidor: {nombre}").format(nombre=conector or servidor))
 	parametros = _lineas_parametros(meta)
 	if parametros:
-		lineas.append("Datos que recibirá:\n" + parametros[0])
+		lineas.append(_("Datos que recibirá:\n{datos}").format(datos=parametros[0]))
 	persistencias = _persistencias(meta)
-	opciones = [OpcionPermiso(OPCION_ACEPTAR, "Permitir una vez", ClaseOpcion.PERMITIR)]
+	opciones = [OpcionPermiso(OPCION_ACEPTAR, _("Permitir una vez"), ClaseOpcion.PERMITIR)]
 	if "session" in persistencias:
-		opciones.append(OpcionPermiso(OPCION_SESION, "Permitir durante esta sesión", ClaseOpcion.PERMITIR_SESION,
-			"No volverá a preguntar por esta herramienta mientras dure la conversación."))
+		opciones.append(OpcionPermiso(OPCION_SESION, _("Permitir durante esta sesión"), ClaseOpcion.PERMITIR_SESION,
+			_("No volverá a preguntar por esta herramienta mientras dure la conversación.")))
 	if "always" in persistencias:
-		opciones.append(OpcionPermiso(OPCION_SIEMPRE, "Permitir siempre", ClaseOpcion.PERMITIR_SIEMPRE,
-			"El agente lo guarda en su configuración y no volverá a preguntar por esta herramienta, tampoco en otras sesiones."))
-	opciones.append(OpcionPermiso(OPCION_RECHAZAR, "Denegar", ClaseOpcion.DENEGAR))
-	opciones.append(OpcionPermiso(OPCION_CANCELAR, "Cancelar", ClaseOpcion.CANCELAR,
-		"Deniega y avisa al agente de que lo has cancelado; puede que deje lo que estaba haciendo."))
+		opciones.append(OpcionPermiso(OPCION_SIEMPRE, _("Permitir siempre"), ClaseOpcion.PERMITIR_SIEMPRE,
+			_("El agente lo guarda en su configuración y no volverá a preguntar por esta herramienta, tampoco en otras sesiones.")))
+	opciones.append(OpcionPermiso(OPCION_RECHAZAR, _("Denegar"), ClaseOpcion.DENEGAR))
+	opciones.append(OpcionPermiso(OPCION_CANCELAR, _("Cancelar"), ClaseOpcion.CANCELAR,
+		_("Deniega y avisa al agente de que lo has cancelado; puede que deje lo que estaba haciendo.")))
 	nombre = titulo_herramienta or conector
 	if nombre and conector and titulo_herramienta:
-		titulo = "%s quiere usar «%s» de %s" % (agente, nombre, conector)
-	elif nombre and titulo_herramienta and servidor != "un servidor MCP":
-		titulo = "%s quiere usar «%s» del servidor MCP «%s»" % (agente, nombre, servidor)
+		titulo = _("{agente} quiere usar «{nombre}» de {conector}").format(agente=agente, nombre=nombre, conector=conector)
+	elif nombre and titulo_herramienta and servidor != _("un servidor MCP"):
+		titulo = _("{agente} quiere usar «{nombre}» del servidor MCP «{servidor}»").format(
+			agente=agente, nombre=nombre, servidor=servidor)
 	elif nombre:
-		titulo = "%s quiere usar «%s»" % (agente, nombre)
+		titulo = _("{agente} quiere usar «{nombre}»").format(agente=agente, nombre=nombre)
 	else:
-		titulo = "%s pide tu permiso" % servidor
+		titulo = _("{servidor} pide tu permiso").format(servidor=servidor)
 	return SolicitudPermiso(
 		id=identificador,
 		tipo=TipoSolicitud.HERRAMIENTA,
@@ -186,18 +192,18 @@ def _solicitud_enlace(identificador: str, servidor: str, mensaje: str, url: str,
 	partes = [mensaje] if mensaje else []
 	if descripcion:
 		partes.append(descripcion)
-	partes.append("Enlace: %s" % url)
-	partes.append("Ábrelo tú en el navegador y después pulsa Aceptar.")
+	partes.append(_("Enlace: {url}").format(url=url))
+	partes.append(_("Ábrelo tú en el navegador y después pulsa Aceptar."))
 	return SolicitudPermiso(
 		id=identificador,
 		tipo=TipoSolicitud.HERRAMIENTA,
-		titulo="%s te pide que abras un enlace" % servidor,
+		titulo=_("{servidor} te pide que abras un enlace").format(servidor=servidor),
 		detalle="\n\n".join(partes),
 		herramienta=servidor,
 		opciones=[
-			OpcionPermiso(OPCION_ACEPTAR, "Aceptar", ClaseOpcion.PERMITIR),
-			OpcionPermiso(OPCION_RECHAZAR, "Rechazar", ClaseOpcion.DENEGAR),
-			OpcionPermiso(OPCION_CANCELAR, "Cancelar", ClaseOpcion.CANCELAR),
+			OpcionPermiso(OPCION_ACEPTAR, _("Aceptar"), ClaseOpcion.PERMITIR),
+			OpcionPermiso(OPCION_RECHAZAR, _("Rechazar"), ClaseOpcion.DENEGAR),
+			OpcionPermiso(OPCION_CANCELAR, _("Cancelar"), ClaseOpcion.CANCELAR),
 		],
 		datos={"elicitacion": "enlace", "url": url},
 	)
@@ -207,7 +213,7 @@ def _opciones_de_campo(campo: dict[str, Any]) -> tuple[dict[str, str], bool] | N
 	"""``({etiqueta: valor}, varias)`` de un campo, o ``None`` si Ctrl+IA no sabe pedirlo."""
 	tipo = campo.get("type")
 	if tipo == "boolean":
-		return {"Sí": "true", "No": "false"}, False
+		return {_("Sí"): "true", _("No"): "false"}, False
 	if tipo == "string" and isinstance(campo.get("enum"), list):
 		valores = [str(v) for v in campo["enum"]]
 		nombres = campo.get("enumNames")
@@ -247,7 +253,7 @@ def _solicitud_formulario(identificador: str, servidor: str, mensaje: str, esque
 		texto = str(campo.get("title") or nombre)
 		ayuda = str(campo.get("description") or "")
 		if nombre in obligatorios:
-			ayuda = (ayuda + "; " if ayuda else "") + "obligatorio"
+			ayuda = (ayuda + "; " if ayuda else "") + _("obligatorio")
 		tipos[nombre] = ("array" if multiple else str(campo.get("type")), valores)
 		preguntas.append(Pregunta(
 			id=nombre,
@@ -261,13 +267,13 @@ def _solicitud_formulario(identificador: str, servidor: str, mensaje: str, esque
 	return SolicitudPermiso(
 		id=identificador,
 		tipo=TipoSolicitud.PREGUNTA,
-		titulo="%s te pide datos" % servidor,
+		titulo=_("{servidor} te pide datos").format(servidor=servidor),
 		detalle="\n\n".join(p for p in (mensaje, descripcion) if p),
 		herramienta=servidor,
 		opciones=[
-			OpcionPermiso(OPCION_ACEPTAR, "Aceptar", ClaseOpcion.PERMITIR),
-			OpcionPermiso(OPCION_RECHAZAR, "Rechazar", ClaseOpcion.DENEGAR),
-			OpcionPermiso(OPCION_CANCELAR, "Cancelar", ClaseOpcion.CANCELAR),
+			OpcionPermiso(OPCION_ACEPTAR, _("Aceptar"), ClaseOpcion.PERMITIR),
+			OpcionPermiso(OPCION_RECHAZAR, _("Rechazar"), ClaseOpcion.DENEGAR),
+			OpcionPermiso(OPCION_CANCELAR, _("Cancelar"), ClaseOpcion.CANCELAR),
 		],
 		preguntas=preguntas,
 		datos={"elicitacion": "formulario", "tipos": tipos},
@@ -277,18 +283,18 @@ def _solicitud_formulario(identificador: str, servidor: str, mensaje: str, esque
 def _solicitud_sin_formulario(identificador: str, servidor: str, mensaje: str, url: str, descripcion: str) -> SolicitudPermiso:
 	partes = [p for p in (mensaje, descripcion) if p]
 	if url:
-		partes.append("Enlace: %s" % url)
-	partes.append("Ctrl+IA todavía no sabe mostrar los campos de esta petición, así que solo puedes rechazarla o "
-		"cancelarla. Si la necesitas, responde desde la app del agente.")
+		partes.append(_("Enlace: {url}").format(url=url))
+	partes.append(_("Ctrl+IA todavía no sabe mostrar los campos de esta petición, así que solo puedes rechazarla o "
+		"cancelarla. Si la necesitas, responde desde la app del agente."))
 	return SolicitudPermiso(
 		id=identificador,
 		tipo=TipoSolicitud.HERRAMIENTA,
-		titulo="%s te pide algo que Ctrl+IA no puede rellenar" % servidor,
+		titulo=_("{servidor} te pide algo que Ctrl+IA no puede rellenar").format(servidor=servidor),
 		detalle="\n\n".join(partes),
 		herramienta=servidor,
 		opciones=[
-			OpcionPermiso(OPCION_RECHAZAR, "Rechazar", ClaseOpcion.DENEGAR),
-			OpcionPermiso(OPCION_CANCELAR, "Cancelar", ClaseOpcion.CANCELAR),
+			OpcionPermiso(OPCION_RECHAZAR, _("Rechazar"), ClaseOpcion.DENEGAR),
+			OpcionPermiso(OPCION_CANCELAR, _("Cancelar"), ClaseOpcion.CANCELAR),
 		],
 		datos={"elicitacion": "desconocida"},
 	)

@@ -273,8 +273,13 @@ def solicitud_de(texto: str) -> SolicitudPermiso | None:
 	preguntas = bloque_preguntas(texto) or preguntas_del_final(texto)
 	if not preguntas:
 		return None
-	titulo = preguntas[0].texto if len(preguntas) == 1 else "El agente te hace %d preguntas" % len(preguntas)
-	detalle = "El agente ha terminado preguntándote esto en su respuesta. Lo que contestes le llegará como tu siguiente mensaje."
+	if len(preguntas) == 1:
+		titulo = preguntas[0].texto
+	else:
+		titulo = ngettext("El agente te hace {n} pregunta", "El agente te hace {n} preguntas", len(preguntas)).format(
+			n=len(preguntas))
+	detalle = _("El agente ha terminado preguntándote esto en su respuesta. Lo que contestes le llegará como tu siguiente "
+		"mensaje.")
 	if len(preguntas) > 1:
 		detalle += "\n\n" + "\n".join(f"{n}. {p.texto}" for n, p in enumerate(preguntas, start=1))
 	return SolicitudPermiso(
@@ -282,10 +287,10 @@ def solicitud_de(texto: str) -> SolicitudPermiso | None:
 		detalle=detalle,
 		preguntas=preguntas, datos={DATO_ESCRITA: True}, contexto=texto[-4000:],
 		opciones=[
-			OpcionPermiso("responder", "Responder", ClaseOpcion.PERMITIR,
-				"Envía lo que contestes como tu siguiente mensaje."),
-			OpcionPermiso("no_responder", "No responder", ClaseOpcion.DENEGAR,
-				"Cierra la pregunta sin enviar nada. Puedes escribirle lo que quieras en el cuadro de respuesta."),
+			OpcionPermiso("responder", _("Responder"), ClaseOpcion.PERMITIR,
+				_("Envía lo que contestes como tu siguiente mensaje.")),
+			OpcionPermiso("no_responder", _("No responder"), ClaseOpcion.DENEGAR,
+				_("Cierra la pregunta sin enviar nada. Puedes escribirle lo que quieras en el cuadro de respuesta.")),
 		],
 	)
 

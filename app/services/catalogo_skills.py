@@ -95,12 +95,25 @@ def _motivo(error: OSError) -> str:
 	return error.strerror or str(error)
 
 
-#: Categoría de las skills de ejemplo que trae Ctrl+IA.
+#: Categoría de las skills de ejemplo que trae Ctrl+IA. No se traduce: se guarda en el catálogo y se compara
+#: (``hay_ejemplos``) aunque la persona cambie de idioma.
 CATEGORIA_EJEMPLOS = "Ejemplos de Ctrl+IA"
+#: La misma categoría como se enseña: se guarda siempre en español (se compara), pero se ve traducida.
+_NOMBRE_EJEMPLOS = N_("Ejemplos de Ctrl+IA")
+
+
+def nombre_categoria(categoria: str) -> str:
+	"""Cómo se enseña una categoría: la de las skills de ejemplo, en el idioma de la interfaz."""
+	return _(_NOMBRE_EJEMPLOS) if categoria == CATEGORIA_EJEMPLOS else categoria
+
+
+def categoria_de_nombre(nombre: str) -> str:
+	"""La categoría guardada que corresponde a un nombre enseñado (lo contrario de :func:`nombre_categoria`)."""
+	return CATEGORIA_EJEMPLOS if nombre == _(_NOMBRE_EJEMPLOS) else nombre
 #: Lo que se añade al nombre de cada skill de ejemplo, para que se vea que lo es.
-SUFIJO_EJEMPLO = " (ejemplo)"
+SUFIJO_EJEMPLO = N_(" (ejemplo)")
 #: Nota de cada skill de ejemplo en el catálogo.
-NOTA_EJEMPLO = ("Skill de ejemplo que trae Ctrl+IA, para ver cómo se usan, se editan y se quitan las skills. Puedes "
+NOTA_EJEMPLO = N_("Skill de ejemplo que trae Ctrl+IA, para ver cómo se usan, se editan y se quitan las skills. Puedes "
 	"usarla en tus sesiones, cambiarla o quitarla; «Restaurar las skills de ejemplo» la recupera. Si quieres "
 	"cambiar su SKILL.md, copia antes su carpeta a otro sitio: una actualización de Ctrl+IA puede sustituirla.")
 
@@ -667,10 +680,11 @@ def contenido_skill_nuevo(nombre: str, descripcion: str, categoria: str = "", id
 		lineas.append(f"  category: {_yaml_texto(categoria)}")
 	lineas.append("---")
 	titulo = una_linea(nombre) or identificador
-	cuerpo = f"""
+	# Traductores: plantilla de un SKILL.md nuevo en Markdown; conserva los marcadores {titulo} y {descripcion}.
+	cuerpo = _("""
 # {titulo}
 
-{una_linea(descripcion) or "Describe aquí en una o dos frases qué hace esta skill."}
+{descripcion}
 
 ## Cuándo usarlo
 
@@ -692,7 +706,7 @@ def contenido_skill_nuevo(nombre: str, descripcion: str, categoria: str = "", id
 
 Si esta skill necesita plantillas, guiones o referencias, guárdalos en esta
 misma carpeta y menciónalos aquí con su nombre.
-"""
+""").format(titulo=titulo, descripcion=una_linea(descripcion) or _("Describe aquí en una o dos frases qué hace esta skill."))
 	return "\n".join(lineas) + "\n" + cuerpo
 
 
@@ -843,8 +857,8 @@ class CatalogoSkills:
 				resultado = self.importar(ficha, CATEGORIA_EJEMPLOS)
 				if resultado.nuevo:
 					# Que se vea en la lista, en «Nueva sesión» y en lo que se le dice al agente de IA que es de ejemplo.
-					nombre = (ficha.nombre or subcarpeta.name) + SUFIJO_EJEMPLO
-					self.almacen.actualizar_skill_catalogo(resultado.id, nombre=nombre, notas=NOTA_EJEMPLO)
+					nombre = (ficha.nombre or subcarpeta.name) + _(SUFIJO_EJEMPLO)
+					self.almacen.actualizar_skill_catalogo(resultado.id, nombre=nombre, notas=_(NOTA_EJEMPLO))
 					anadidos += 1
 			except Exception:  # noqa: BLE001 - un ejemplo roto no impide cargar los demás
 				log.exception("No se pudo cargar la skill de ejemplo %s", subcarpeta)

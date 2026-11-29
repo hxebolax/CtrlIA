@@ -113,17 +113,17 @@ CONFIG_FIJA = (
 ACCION_DEVOLVER = "devolver"
 ACCION_BORRAR = "borrar"
 ACCION_RECREAR = "recrear"
-#: Columna «Qué pasará» del diálogo.
+#: Columna «Qué pasará» del diálogo (se traducen al mostrarlos: ``Cambio.texto``).
 TEXTOS_ACCION = {
-	ACCION_DEVOLVER: "Se devolverá como estaba",
-	ACCION_BORRAR: "Se borrará (lo creó el agente)",
-	ACCION_RECREAR: "Se volverá a crear",
+	ACCION_DEVOLVER: N_("Se devolverá como estaba"),
+	ACCION_BORRAR: N_("Se borrará (lo creó el agente)"),
+	ACCION_RECREAR: N_("Se volverá a crear"),
 }
 #: Al rehacer, lo que se borra no lo creó el agente: lo había recreado el deshacer.
 TEXTOS_ACCION_REHACER = {
-	ACCION_DEVOLVER: "Volverá a como lo dejó el agente",
-	ACCION_BORRAR: "Se borrará (como lo dejó el agente)",
-	ACCION_RECREAR: "Se volverá a crear",
+	ACCION_DEVOLVER: N_("Volverá a como lo dejó el agente"),
+	ACCION_BORRAR: N_("Se borrará (como lo dejó el agente)"),
+	ACCION_RECREAR: N_("Se volverá a crear"),
 }
 
 #: Nombres reservados de los puntos de una sesión (los de los mensajes son «m<id>»).
@@ -190,19 +190,22 @@ def _ruta_git() -> str:
 def _comprobar_git() -> tuple[str | None, str]:
 	ruta = _buscar_git()
 	if not ruta:
-		return None, ("No está instalado Git para Windows, que Ctrl+IA necesita para guardar los puntos de restauración. "
+		return None, _("No está instalado Git para Windows, que Ctrl+IA necesita para guardar los puntos de restauración. "
 			"Instálalo desde git-scm.com y vuelve a abrir Ctrl+IA.")
 	try:
 		resultado = subprocess.run([ruta, "--version"], capture_output=True, timeout=20, env=entorno(),
 			creationflags=_CREAR_SIN_VENTANA, check=False)
 	except (OSError, subprocess.SubprocessError) as error:
-		return None, f"No se ha podido ejecutar Git ({error}), que Ctrl+IA necesita para los puntos de restauración."
+		return None, _("No se ha podido ejecutar Git ({error}), que Ctrl+IA necesita para los puntos de restauración.").format(
+			error=error)
 	coincidencia = _RE_VERSION.search(resultado.stdout or b"")
 	version = (int(coincidencia.group(1)), int(coincidencia.group(2))) if coincidencia else (0, 0)
 	if version < VERSION_MINIMA:
-		texto = "%d.%d" % version if coincidencia else "desconocida"
-		return None, (f"El Git instalado es demasiado antiguo (versión {texto}): los puntos de restauración necesitan la "
-			f"{VERSION_MINIMA[0]}.{VERSION_MINIMA[1]} o posterior. Actualiza Git para Windows.")
+		# Traductores: versión de Git que no se ha podido averiguar.
+		texto = "%d.%d" % version if coincidencia else pgettext("versión", "desconocida")
+		return None, _("El Git instalado es demasiado antiguo (versión {version}): los puntos de restauración necesitan la "
+			"{minima} o posterior. Actualiza Git para Windows.").format(version=texto,
+				minima=f"{VERSION_MINIMA[0]}.{VERSION_MINIMA[1]}")
 	return ruta, ""
 
 
@@ -239,10 +242,11 @@ def entorno() -> dict[str, str]:
 # ----------------------------------------------------------------------
 
 #: Carpetas conocidas de Windows (pueden estar en OneDrive): nombre para el aviso → (FOLDERID, carpeta de reserva).
+#: El nombre se traduce al usarlo; completa «La carpeta de la sesión es {nombre}, ...».
 _CARPETAS_CONOCIDAS = {
-	"el Escritorio": ("{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}", "Desktop"),
-	"la carpeta Documentos": ("{FDD39AD0-238F-46AF-ADB4-6C85480369C7}", "Documents"),
-	"la carpeta Descargas": ("{374DE290-123F-4565-9164-39C4925E467B}", "Downloads"),
+	N_("el Escritorio"): ("{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}", "Desktop"),
+	N_("la carpeta Documentos"): ("{FDD39AD0-238F-46AF-ADB4-6C85480369C7}", "Documents"),
+	N_("la carpeta Descargas"): ("{374DE290-123F-4565-9164-39C4925E467B}", "Downloads"),
 }
 
 
@@ -281,24 +285,25 @@ def motivo_carpeta(carpeta: str | Path) -> str:
 	ruta = Path(str(carpeta or ""))
 	texto = str(ruta)
 	if texto.startswith(("\\\\", "//")):
-		return "La carpeta de la sesión es una carpeta de red: ahí no se guardan puntos de restauración."
+		return _("La carpeta de la sesión es una carpeta de red: ahí no se guardan puntos de restauración.")
 	if not texto or not ruta.is_absolute():
-		return "La sesión no tiene una carpeta de trabajo completa."
+		return _("La sesión no tiene una carpeta de trabajo completa.")
 	if not ruta.is_dir():
-		return "La carpeta de la sesión ya no existe."
+		return _("La carpeta de la sesión ya no existe.")
 	real = _normal(ruta)
 	if ruta.parent == ruta or real == _normal(Path(ruta.anchor)):
-		return "La carpeta de la sesión es la raíz de un disco: ahí no se guardan puntos de restauración."
+		return _("La carpeta de la sesión es la raíz de un disco: ahí no se guardan puntos de restauración.")
 	if _es_unidad_de_red(ruta):
-		return "La carpeta de la sesión está en una unidad de red: ahí no se guardan puntos de restauración."
-	especiales: list[tuple[str, Path | None]] = [("tu carpeta personal", Path.home())]
+		return _("La carpeta de la sesión está en una unidad de red: ahí no se guardan puntos de restauración.")
+	# Traductores: completa «La carpeta de la sesión es {nombre}, ...».
+	especiales: list[tuple[str, Path | None]] = [(_("tu carpeta personal"), Path.home())]
 	for nombre, (guid, reserva) in _CARPETAS_CONOCIDAS.items():
-		especiales.append((nombre, _carpeta_conocida(guid)))
-		especiales.append((nombre, Path.home() / reserva))
+		especiales.append((_(nombre), _carpeta_conocida(guid)))
+		especiales.append((_(nombre), Path.home() / reserva))
 	for nombre, especial in especiales:
 		if especial is not None and _normal(especial) == real:
-			return (f"La carpeta de la sesión es {nombre}, que suele tener muchos archivos que no son del proyecto: ahí no se "
-				"guardan puntos de restauración. Trabaja en la carpeta del proyecto.")
+			return _("La carpeta de la sesión es {nombre}, que suele tener muchos archivos que no son del proyecto: ahí no se "
+				"guardan puntos de restauración. Trabaja en la carpeta del proyecto.").format(nombre=nombre)
 	return ""
 
 
@@ -346,7 +351,7 @@ def borrar_seguro(raiz: Path, relativa: str) -> str | None:
 	"""Borra un archivo creado por el agente sin salir de ``raiz``. Devuelve el motivo si no se pudo."""
 	destino = ruta_dentro(raiz, relativa)
 	if destino is None:
-		return "Está fuera de la carpeta de la sesión o detrás de un enlace: no se toca."
+		return _("Está fuera de la carpeta de la sesión o detrás de un enlace: no se toca.")
 	try:
 		if _es_enlace(destino):
 			# El enlace en sí, nunca lo que hay detrás.
@@ -355,7 +360,7 @@ def borrar_seguro(raiz: Path, relativa: str) -> str | None:
 			else:
 				os.unlink(destino)
 		elif destino.is_dir():
-			return "Ahora es una carpeta: no se toca."
+			return _("Ahora es una carpeta: no se toca.")
 		elif os.path.lexists(destino):
 			try:
 				destino.unlink()
@@ -363,7 +368,7 @@ def borrar_seguro(raiz: Path, relativa: str) -> str | None:
 				os.chmod(destino, stat.S_IWRITE)
 				destino.unlink()
 	except OSError as error:
-		return f"No se pudo borrar ({error.strerror or error})."
+		return _("No se pudo borrar ({error}).").format(error=error.strerror or error)
 	# Carpetas que se han quedado vacías, hasta la raíz (ya comprobadas: sin enlaces).
 	carpeta = destino.parent
 	base = _normal(raiz)
@@ -418,7 +423,7 @@ def _patron_literal(ruta: str) -> str:
 def _validar_commit(commit: str) -> str:
 	commit = str(commit or "").strip().lower()
 	if not _RE_COMMIT.fullmatch(commit):
-		raise ErrorPuntos("El punto de restauración guardado no es válido.")
+		raise ErrorPuntos(_("El punto de restauración guardado no es válido."))
 	return commit
 
 
@@ -427,14 +432,16 @@ def _lista(rutas: Sequence[str]) -> str:
 	nombres = list(rutas[:MAX_NOMBRES])
 	resto = len(rutas) - len(nombres)
 	if resto > 0:
-		return ", ".join(nombres) + f" y {resto} más"
+		# Traductores: «a.py, b.py, c.py y 2 más».
+		return _("{lista} y {n} más").format(lista=", ".join(nombres), n=resto)
 	if len(nombres) > 1:
-		return ", ".join(nombres[:-1]) + " y " + nombres[-1]
+		# Traductores: «a.py, b.py y c.py».
+		return _("{lista} y {ultimo}").format(lista=", ".join(nombres[:-1]), ultimo=nombres[-1])
 	return nombres[0] if nombres else ""
 
 
 def archivos(n: int) -> str:
-	return "1 archivo" if n == 1 else f"{n} archivos"
+	return ngettext("{n} archivo", "{n} archivos", n).format(n=n)
 
 
 @dataclass(slots=True)
@@ -452,7 +459,7 @@ class Cambio:
 	accion: str
 
 	def texto(self, rehacer: bool = False) -> str:
-		return (TEXTOS_ACCION_REHACER if rehacer else TEXTOS_ACCION).get(self.accion, self.accion)
+		return _((TEXTOS_ACCION_REHACER if rehacer else TEXTOS_ACCION).get(self.accion, self.accion))
 
 
 @dataclass(slots=True)
@@ -507,7 +514,7 @@ class Sombra:
 			return None
 		restante = self._limite - time.monotonic()
 		if restante <= 0:
-			raise TiempoAgotado("Git no ha terminado a tiempo de guardar el punto de restauración.")
+			raise TiempoAgotado(_("Git no ha terminado a tiempo de guardar el punto de restauración."))
 		return restante
 
 	def orden(self, *argumentos: str, entrada: bytes | None = None, comprobar: bool = True,
@@ -522,20 +529,21 @@ class Sombra:
 			resultado = subprocess.run(orden, cwd=str(self.arbol), env=self.env, input=entrada, capture_output=True,
 				timeout=tiempo, creationflags=_CREAR_SIN_VENTANA, check=False)
 		except subprocess.TimeoutExpired as error:
-			raise TiempoAgotado("Git no ha terminado a tiempo: la carpeta es muy grande o el disco va lento.") from error
+			raise TiempoAgotado(_("Git no ha terminado a tiempo: la carpeta es muy grande o el disco va lento.")) from error
 		except OSError as error:
-			raise ErrorPuntos(f"No se ha podido ejecutar Git: {error}") from error
+			raise ErrorPuntos(_("No se ha podido ejecutar Git: {error}").format(error=error)) from error
 		if comprobar and resultado.returncode != 0:
 			detalle = resultado.stderr.decode("utf-8", "replace").strip()
 			log.warning("git %s terminó con %d: %s", " ".join(a for a in argumentos[:3]), resultado.returncode, detalle[:500])
-			raise ErrorPuntos(f"Git ha fallado: {detalle.splitlines()[-1] if detalle else resultado.returncode}")
+			raise ErrorPuntos(_("Git ha fallado: {error}").format(
+				error=detalle.splitlines()[-1] if detalle else resultado.returncode))
 		return resultado
 
 	@contextmanager
 	def _bloqueo(self, tiempo: float | None) -> Iterator[None]:
 		inicio = time.monotonic()
 		if not self.candado.acquire(timeout=tiempo if tiempo else -1):
-			raise TiempoAgotado("Otra operación con los puntos de restauración de esta carpeta no ha terminado a tiempo.")
+			raise TiempoAgotado(_("Otra operación con los puntos de restauración de esta carpeta no ha terminado a tiempo."))
 		anterior = self._limite
 		self._limite = inicio + tiempo if tiempo else None
 		try:
@@ -556,7 +564,8 @@ class Sombra:
 				subprocess.run([self.git, "init", "--bare", "--template=", "-q", str(self.git_dir)], env=self.env,
 					capture_output=True, timeout=30, creationflags=_CREAR_SIN_VENTANA, check=True)
 			except (OSError, subprocess.SubprocessError) as error:
-				raise ErrorPuntos(f"No se ha podido preparar el repositorio de los puntos de restauración: {error}") from error
+				raise ErrorPuntos(_("No se ha podido preparar el repositorio de los puntos de restauración: {error}").format(
+					error=error)) from error
 		info = self.git_dir / "info"
 		info.mkdir(exist_ok=True)
 		_escribir_si_cambia(info / "exclude", "\n".join(self._exclusiones()) + "\n")
@@ -612,8 +621,8 @@ class Sombra:
 
 	@staticmethod
 	def _texto_demasiados() -> str:
-		return (f"La carpeta de la sesión tiene más de {MAX_ARCHIVOS:,} archivos (sin contar los que ignora git): ahí no se "
-			"guardan puntos de restauración.").replace(",", ".")
+		return _("La carpeta de la sesión tiene más de {n} archivos (sin contar los que ignora git): ahí no se "
+			"guardan puntos de restauración.").format(n=f"{MAX_ARCHIVOS:,}".replace(",", "."))
 
 	def _candidatos(self) -> list[str]:
 		"""Lo que entraría en un punto sin contar el límite de tamaño (seguido o nuevo y no ignorado)."""
@@ -653,7 +662,8 @@ class Sombra:
 		error = resultado.stderr.decode("utf-8", "replace")
 		if resultado.returncode not in (0, 1):
 			log.warning("git add terminó con %d: %s", resultado.returncode, error[:500])
-			raise ErrorPuntos("Git no ha podido leer la carpeta: " + (error.strip().splitlines() or ["error desconocido"])[-1])
+			raise ErrorPuntos(_("Git no ha podido leer la carpeta: {error}").format(
+				error=(error.strip().splitlines() or [_("error desconocido")])[-1]))
 		return sorted({ruta.rstrip("/") for ruta in _RE_NO_INDEXADO.findall(error)})
 
 	def _head_usuario(self) -> str:
@@ -703,8 +713,8 @@ class Sombra:
 	def meta(self, commit: str) -> dict[str, Any]:
 		resultado = self.orden("cat-file", "commit", commit, comprobar=False)
 		if resultado.returncode != 0:
-			raise ErrorPuntos(f"El punto de restauración ya no existe: se borran pasados {DIAS_PUNTOS} días o cuando una "
-				f"sesión tiene más de {MAX_PUNTOS_SESION}.")
+			raise ErrorPuntos(_("El punto de restauración ya no existe: se borran pasados {dias} días o cuando una "
+				"sesión tiene más de {maximo}.").format(dias=DIAS_PUNTOS, maximo=MAX_PUNTOS_SESION))
 		cuerpo = resultado.stdout.decode("utf-8", "replace").split("\n\n", 1)[-1]
 		for linea in reversed(cuerpo.splitlines()):
 			if linea.startswith("{"):
@@ -832,7 +842,7 @@ class Sombra:
 							resultado.devueltos.append(ruta)
 						else:
 							detalle = uno.stderr.decode("utf-8", "replace").strip().splitlines()
-							resultado.fallidos.append((ruta, detalle[-1] if detalle else "Git no ha podido devolverlo."))
+							resultado.fallidos.append((ruta, detalle[-1] if detalle else _("Git no ha podido devolverlo.")))
 			for ruta in a_borrar:
 				motivo = borrar_seguro(self.arbol, ruta)
 				if motivo is None:
@@ -1027,22 +1037,26 @@ def avisos_de(vista: VistaPrevia, rehacer: bool = False) -> list[str]:
 	"""Avisos de la vista previa, en frases completas."""
 	avisos: list[str] = []
 	if vista.a_mano and not rehacer:
-		avisos.append(f"{archivos(len(vista.a_mano)).capitalize()} cambiaron después de que el agente terminara su último "
-			f"turno (los cambiaste tú o lo hizo otro programa): {_lista(vista.a_mano)}. También esos cambios se desharán; "
-			"«Rehacer los cambios deshechos» los recupera.")
+		n = len(vista.a_mano)
+		avisos.append(ngettext(
+			"{n} archivo cambió después de que el agente terminara su último turno (lo cambiaste tú o lo hizo otro "
+			"programa): {lista}. También esos cambios se desharán; «Rehacer los cambios deshechos» los recupera.",
+			"{n} archivos cambiaron después de que el agente terminara su último "
+			"turno (los cambiaste tú o lo hizo otro programa): {lista}. También esos cambios se desharán; "
+			"«Rehacer los cambios deshechos» los recupera.", n).format(n=n, lista=_lista(vista.a_mano)))
 	if vista.no_protegidos:
-		avisos.append(f"Estos archivos no están protegidos porque estaban abiertos en otro programa cuando se guardó el "
-			f"punto, o lo están ahora, y no se tocarán: {_lista(vista.no_protegidos)}.")
+		avisos.append(_("Estos archivos no están protegidos porque estaban abiertos en otro programa cuando se guardó el "
+			"punto, o lo están ahora, y no se tocarán: {lista}.").format(lista=_lista(vista.no_protegidos)))
 	if vista.anidados:
-		avisos.append(f"Estas carpetas son repositorios git aparte (o submódulos) y lo que cambió dentro no se deshace: "
-			f"{_lista(vista.anidados)}.")
+		avisos.append(_("Estas carpetas son repositorios git aparte (o submódulos) y lo que cambió dentro no se deshace: "
+			"{lista}.").format(lista=_lista(vista.anidados)))
 	if vista.grandes:
-		avisos.append(f"Los archivos de más de {MAX_TAMANO // (1024 * 1024)} MB no se guardan en los puntos y no se tocarán: "
-			f"{_lista(vista.grandes)}.")
+		avisos.append(_("Los archivos de más de {n} MB no se guardan en los puntos y no se tocarán: {lista}.").format(
+			n=MAX_TAMANO // (1024 * 1024), lista=_lista(vista.grandes)))
 	if vista.head_cambiado:
-		avisos.append("El repositorio git de la carpeta tiene commits nuevos (o cambió de rama) desde ese mensaje. Ctrl+IA solo "
+		avisos.append(_("El repositorio git de la carpeta tiene commits nuevos (o cambió de rama) desde ese mensaje. Ctrl+IA solo "
 			"devuelve los archivos: los commits que hiciera el agente no se deshacen y seguirán en el historial de git, que "
-			"verá lo devuelto como cambios sin confirmar.")
+			"verá lo devuelto como cambios sin confirmar."))
 	return avisos
 
 
@@ -1053,14 +1067,16 @@ def resumen_mensaje(texto: str, maximo: int = 80) -> str:
 
 def nota_deshacer(resumen: str, rutas: Sequence[str]) -> str:
 	"""Lo que se le dice al agente delante del siguiente mensaje tras deshacer."""
-	return (f"[Ctrl+IA] La persona ha deshecho los cambios de archivos hasta su mensaje «{resumen}»: estos archivos han "
-		f"vuelto a como estaban antes de ese mensaje: {_lista(list(rutas)) or 'ninguno'}. Lo que hiciste en ellos después ya "
-		"no está en el disco; vuelve a leerlos antes de cambiarlos.")
+	return "[Ctrl+IA] " + _("La persona ha deshecho los cambios de archivos hasta su mensaje «{resumen}»: estos archivos han "
+		"vuelto a como estaban antes de ese mensaje: {lista}. Lo que hiciste en ellos después ya "
+		"no está en el disco; vuelve a leerlos antes de cambiarlos.").format(resumen=resumen,
+			lista=_lista(list(rutas)) or pgettext("ningún archivo", "ninguno"))
 
 
 def nota_rehacer(resumen: str, rutas: Sequence[str]) -> str:
-	return (f"[Ctrl+IA] La persona ha vuelto a poner los cambios de archivos que había deshecho (hasta su mensaje "
-		f"«{resumen}»): estos archivos vuelven a estar como los dejaste: {_lista(list(rutas)) or 'ninguno'}.")
+	return "[Ctrl+IA] " + _("La persona ha vuelto a poner los cambios de archivos que había deshecho (hasta su mensaje "
+		"«{resumen}»): estos archivos vuelven a estar como los dejaste: {lista}.").format(resumen=resumen,
+			lista=_lista(list(rutas)) or pgettext("ningún archivo", "ninguno"))
 
 
 # ----------------------------------------------------------------------
@@ -1183,7 +1199,7 @@ class MixinPuntos:
 				# Lo retiró «Detener» mientras se guardaba su punto: no ha salido.
 				try:
 					self._cambiar_datos_mensaje(int(envio["id"]), quitar=("punto", "punto_en_cola"),
-						sin_punto="El mensaje no llegó a enviarse.")
+						sin_punto=_("El mensaje no llegó a enviarse."))
 				except Exception:  # noqa: BLE001 - apuntarlo es secundario (p. ej., Ctrl+IA se está cerrando)
 					log.warning("No se pudo apuntar que el mensaje no salió", exc_info=True)
 				continue
@@ -1197,7 +1213,7 @@ class MixinPuntos:
 				log.exception("No se pudo enviar el mensaje tras guardar su punto")
 				from app.services.agentes.base import Evento, TipoEvento
 
-				self._recibir(clave, Evento(TipoEvento.ERROR, f"No se pudo enviar el mensaje: {error}"))
+				self._recibir(clave, Evento(TipoEvento.ERROR, _("No se pudo enviar el mensaje: {error}").format(error=error)))
 			with self._candado_envios:
 				cola = self._envios.get(clave) or []
 				if cola and cola[0] is envio:
@@ -1214,7 +1230,7 @@ class MixinPuntos:
 		try:
 			punto = crear_punto(carpeta, clave, f"m{id_mensaje}", TIEMPO_PUNTO, {"tipo": "mensaje", "mensaje": id_mensaje})
 		except TiempoAgotado:
-			self._cambiar_datos_mensaje(id_mensaje, sin_punto=(
+			self._cambiar_datos_mensaje(id_mensaje, sin_punto=_(
 				"No dio tiempo a guardar el punto de restauración antes de enviar el mensaje (la carpeta es grande o el "
 				"disco iba lento). Ctrl+IA ya está preparando la carpeta para que los siguientes lleguen a tiempo."))
 			en_segundo_plano(preparar, carpeta)
@@ -1266,7 +1282,7 @@ class MixinPuntos:
 			else:
 				self._envios.pop(clave, None)
 		for envio in cola:
-			self._cambiar_datos_mensaje(int(envio["id"]), quitar=("punto_en_cola",), sin_punto="El mensaje no llegó a enviarse.")
+			self._cambiar_datos_mensaje(int(envio["id"]), quitar=("punto_en_cola",), sin_punto=_("El mensaje no llegó a enviarse."))
 		return [self._texto_original(int(envio["id"]), envio["texto"]) for envio in cola]
 
 	def _texto_original(self, id_mensaje: int, texto: str) -> str:
@@ -1277,7 +1293,8 @@ class MixinPuntos:
 		"""Tras «Detener», los mensajes en cola del agente no recibirán el punto de un turno que no es el suyo."""
 		for mensaje in self.almacen.ultimos_mensajes(clave, 50):
 			if mensaje.rol == "usuario" and mensaje.datos.get("punto_en_cola") and not mensaje.datos.get("punto"):
-				self._cambiar_datos_mensaje(mensaje.id, quitar=("punto_en_cola",), sin_punto="El mensaje se quedó en cola al detener al agente.")
+				self._cambiar_datos_mensaje(mensaje.id, quitar=("punto_en_cola",),
+					sin_punto=_("El mensaje se quedó en cola al detener al agente."))
 
 	# -- Fin de turno ------------------------------------------------------
 
@@ -1321,15 +1338,15 @@ class MixinPuntos:
 
 	def _comprobar_parada(self, clave: str) -> Any:
 		if not clave.startswith("ctrlia:"):
-			raise ErrorPuntos("Solo se pueden deshacer los cambios de archivos en las sesiones de Ctrl+IA.")
+			raise ErrorPuntos(_("Solo se pueden deshacer los cambios de archivos en las sesiones de Ctrl+IA."))
 		sesion = self.almacen.sesion(clave)
 		if sesion is None:
-			raise ErrorPuntos("La sesión ya no existe.")
+			raise ErrorPuntos(_("La sesión ya no existe."))
 		if sesion.proveedor == "ollama":
-			raise ErrorPuntos("Ollama solo conversa: no cambia archivos, así que no hay nada que deshacer.")
+			raise ErrorPuntos(_("Ollama solo conversa: no cambia archivos, así que no hay nada que deshacer."))
 		if self.ocupada(clave):
-			raise ErrorPuntos("El agente está trabajando. Detenlo con Control+punto o espera a que termine y vuelve a "
-				"intentarlo: mientras trabaja podría volver a cambiar los archivos.")
+			raise ErrorPuntos(_("El agente está trabajando. Detenlo con Control+punto o espera a que termine y vuelve a "
+				"intentarlo: mientras trabaja podría volver a cambiar los archivos."))
 		return sesion
 
 	def plan_deshacer(self, clave: str, id_mensaje: int) -> PlanDeshacer:
@@ -1339,7 +1356,7 @@ class MixinPuntos:
 		sesion = self._comprobar_parada(clave)
 		mensaje = self.almacen.mensaje(int(id_mensaje))
 		if mensaje is None or mensaje.sesion != clave or mensaje.rol != "usuario":
-			raise ErrorPuntos("Elige uno de tus mensajes de esta sesión.")
+			raise ErrorPuntos(_("Elige uno de tus mensajes de esta sesión."))
 		resumen = resumen_mensaje(mensaje.texto)
 		if remoto.es_remota(sesion.extra):
 			return self._plan_remoto(clave, sesion, mensaje, resumen)
@@ -1351,11 +1368,11 @@ class MixinPuntos:
 				if not ok:
 					motivo = motivo_git
 				elif mensaje.datos.get("punto_en_cola"):
-					motivo = "El mensaje esperaba en cola y su punto todavía no se ha guardado."
+					motivo = _("El mensaje esperaba en cola y su punto todavía no se ha guardado.")
 				else:
-					motivo = ("Cuando se envió, los puntos de restauración estaban desactivados (Preferencias, Agentes) o "
+					motivo = _("Cuando se envió, los puntos de restauración estaban desactivados (Preferencias, Agentes) o "
 						"esta versión de Ctrl+IA todavía no los guardaba.")
-			raise ErrorPuntos("Ese mensaje no tiene punto de restauración. " + motivo)
+			raise ErrorPuntos(_("Ese mensaje no tiene punto de restauración. {motivo}").format(motivo=motivo))
 		vista = vista_previa(sesion.carpeta, clave, commit)
 		return PlanDeshacer(clave, int(id_mensaje), resumen, vista.cambios, avisos_de(vista), destino=commit,
 			carpeta=sesion.carpeta)
@@ -1365,17 +1382,17 @@ class MixinPuntos:
 		deshacer = getattr(conversacion, "deshacer_archivos", None)
 		identificador = str(mensaje.datos.get("claude_uuid") or "")
 		if deshacer is None or sesion.proveedor != "claude":
-			raise ErrorPuntos("En las sesiones de otro equipo por SSH solo se pueden deshacer los cambios de archivos con "
-				"Claude Code.")
+			raise ErrorPuntos(_("En las sesiones de otro equipo por SSH solo se pueden deshacer los cambios de archivos con "
+				"Claude Code."))
 		if not identificador:
-			raise ErrorPuntos("Claude Code no tiene apuntado ese mensaje, así que no puede deshacer sus cambios.")
+			raise ErrorPuntos(_("Claude Code no tiene apuntado ese mensaje, así que no puede deshacer sus cambios."))
 		respuesta = self._llamar_deshacer_remoto(deshacer, identificador, True)
 		rutas = [str(r) for r in respuesta.get("filesChanged") or []]
-		avisos = ["En esta sesión de otro equipo, los cambios los deshace el propio Claude Code: solo los archivos que "
-			"cambió con sus herramientas de edición, no lo que hicieran las órdenes que ejecutó."]
+		avisos = [_("En esta sesión de otro equipo, los cambios los deshace el propio Claude Code: solo los archivos que "
+			"cambió con sus herramientas de edición, no lo que hicieran las órdenes que ejecutó.")]
 		mas, menos = int(respuesta.get("insertions") or 0), int(respuesta.get("deletions") or 0)
 		if mas or menos:
-			avisos.append(f"Se quitarán {mas} líneas añadidas y volverán {menos} líneas quitadas.")
+			avisos.append(_("Se quitarán {mas} líneas añadidas y volverán {menos} líneas quitadas.").format(mas=mas, menos=menos))
 		return PlanDeshacer(clave, mensaje.id, resumen, [Cambio(r, ACCION_DEVOLVER) for r in rutas], avisos, remoto=True,
 			destino=identificador, carpeta=sesion.carpeta)
 
@@ -1384,12 +1401,12 @@ class MixinPuntos:
 		try:
 			respuesta = deshacer(identificador, prueba)
 		except ValueError as error:
-			raise ErrorPuntos(f"Claude Code no puede deshacer los cambios de ese mensaje: {error}") from error
+			raise ErrorPuntos(_("Claude Code no puede deshacer los cambios de ese mensaje: {motivo}").format(motivo=error)) from error
 		if not isinstance(respuesta, dict):
-			raise ErrorPuntos("Claude Code no ha contestado a la petición de deshacer los cambios.")
+			raise ErrorPuntos(_("Claude Code no ha contestado a la petición de deshacer los cambios."))
 		if not respuesta.get("canRewind", False) or respuesta.get("error"):
-			motivo = str(respuesta.get("error") or "no tiene guardado cómo estaban esos archivos")
-			raise ErrorPuntos(f"Claude Code no puede deshacer los cambios de ese mensaje: {motivo}")
+			motivo = str(respuesta.get("error") or _("no tiene guardado cómo estaban esos archivos"))
+			raise ErrorPuntos(_("Claude Code no puede deshacer los cambios de ese mensaje: {motivo}").format(motivo=motivo))
 		return respuesta
 
 	def deshacer(self, plan: PlanDeshacer) -> Resultado:
@@ -1399,15 +1416,19 @@ class MixinPuntos:
 			conversacion = self.conversacion(plan.clave)
 			deshacer = getattr(conversacion, "deshacer_archivos", None)
 			if deshacer is None:
-				raise ErrorPuntos("Claude Code ya no puede deshacer los cambios de esta sesión.")
+				raise ErrorPuntos(_("Claude Code ya no puede deshacer los cambios de esta sesión."))
 			respuesta = self._llamar_deshacer_remoto(deshacer, plan.destino, False)
 			resultado = Resultado(devueltos=[str(r) for r in respuesta.get("filesChanged") or [c.ruta for c in plan.cambios]])
 		else:
 			resultado = restaurar(plan.carpeta, plan.clave, plan.destino)
 		rutas = resultado.devueltos + resultado.borrados
-		texto = f"Se deshicieron los cambios de {archivos(resultado.total)} hasta el mensaje «{plan.resumen}»."
+		texto = ngettext("Se deshicieron los cambios de {n} archivo hasta el mensaje «{mensaje}».",
+			"Se deshicieron los cambios de {n} archivos hasta el mensaje «{mensaje}».", resultado.total).format(
+				n=resultado.total, mensaje=plan.resumen)
 		if resultado.fallidos:
-			texto += f" No se pudieron deshacer {archivos(len(resultado.fallidos))}: {_lista([r for r, _m in resultado.fallidos])}."
+			fallidos = len(resultado.fallidos)
+			texto += " " + ngettext("No se pudo deshacer {n} archivo: {lista}.", "No se pudieron deshacer {n} archivos: {lista}.",
+				fallidos).format(n=fallidos, lista=_lista([r for r, _m in resultado.fallidos]))
 		self.almacen.anadir_mensaje(plan.clave, "sistema", texto)
 		extra: dict[str, Any] = {"nota_deshacer": nota_deshacer(plan.resumen, rutas)}
 		if resultado.seguridad:
@@ -1425,7 +1446,7 @@ class MixinPuntos:
 		sesion = self._comprobar_parada(clave)
 		datos = sesion.extra.get("deshacer_ultimo")
 		if not isinstance(datos, dict) or not datos.get("seguridad"):
-			raise ErrorPuntos("No hay cambios deshechos que rehacer en esta sesión: solo se puede rehacer el último deshacer.")
+			raise ErrorPuntos(_("No hay cambios deshechos que rehacer en esta sesión: solo se puede rehacer el último deshacer."))
 		commit = str(datos["seguridad"])
 		vista = vista_previa(sesion.carpeta, clave, commit, a_mano=False)
 		vista.head_antes = ""  # el HEAD del punto de seguridad es el de ahora mismo: no hace falta avisar
@@ -1436,10 +1457,13 @@ class MixinPuntos:
 		sesion = self._comprobar_parada(plan.clave)
 		resultado = restaurar(plan.carpeta, plan.clave, plan.destino, seguridad="")
 		rutas = resultado.devueltos + resultado.borrados
-		texto = (f"Se rehicieron los cambios de {archivos(resultado.total)} que se habían deshecho hasta el mensaje "
-			f"«{plan.resumen}».")
+		texto = ngettext("Se rehicieron los cambios de {n} archivo que se habían deshecho hasta el mensaje «{mensaje}».",
+			"Se rehicieron los cambios de {n} archivos que se habían deshecho hasta el mensaje «{mensaje}».",
+			resultado.total).format(n=resultado.total, mensaje=plan.resumen)
 		if resultado.fallidos:
-			texto += f" No se pudieron rehacer {archivos(len(resultado.fallidos))}: {_lista([r for r, _m in resultado.fallidos])}."
+			fallidos = len(resultado.fallidos)
+			texto += " " + ngettext("No se pudo rehacer {n} archivo: {lista}.", "No se pudieron rehacer {n} archivos: {lista}.",
+				fallidos).format(n=fallidos, lista=_lista([r for r, _m in resultado.fallidos]))
 		self.almacen.anadir_mensaje(plan.clave, "sistema", texto)
 		if "nota_deshacer" in sesion.extra:
 			# El agente aún no sabía que se había deshecho: ahora todo está como lo dejó, no hace falta decirle nada.

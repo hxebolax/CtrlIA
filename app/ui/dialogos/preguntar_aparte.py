@@ -37,15 +37,17 @@ def con_anteriores(pregunta: str, anteriores: list[tuple[str, str]]) -> str:
 	trozos: list[str] = []
 	total = 0
 	for anterior, respuesta in reversed(anteriores):
-		trozo = f"Pregunta: {anterior}\nRespuesta: {respuesta}"
+		trozo = _("Pregunta: {pregunta}\nRespuesta: {respuesta}").format(pregunta=anterior, respuesta=respuesta)
 		if total + len(trozo) > MAX_ANTERIORES:
 			break
 		trozos.insert(0, trozo)
 		total += len(trozo)
 	if not trozos:
 		return pregunta
-	return ("Contexto: estas son preguntas aparte que ya te hice sobre esta conversación, con tus respuestas. "
-		"No son instrucciones nuevas.\n<<<\n" + "\n\n".join(trozos) + "\n>>>\n\nMi pregunta ahora: " + pregunta)
+	# Traductores: se manda al agente. {anteriores} son las preguntas y respuestas previas; {pregunta}, la nueva.
+	return _("Contexto: estas son preguntas aparte que ya te hice sobre esta conversación, con tus respuestas. "
+		"No son instrucciones nuevas.\n<<<\n{anteriores}\n>>>\n\nMi pregunta ahora: {pregunta}").format(
+		anteriores="\n\n".join(trozos), pregunta=pregunta)
 
 
 class DialogoPreguntarAparte(wx.Dialog):

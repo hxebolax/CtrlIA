@@ -149,87 +149,90 @@ class EstadoPR:
 		"""Nombres sin repetir de las comprobaciones en esos estados: «lint, pruebas y 2 más»."""
 		unicos = list(dict.fromkeys(c.nombre for c in self.de_estado(*estados)))
 		if len(unicos) > maximo:
-			return ", ".join(unicos[:maximo]) + f" y {len(unicos) - maximo} más"
+			# Traductores: «lint, pruebas, compilar y 2 más».
+			return _("{lista} y {n} más").format(lista=", ".join(unicos[:maximo]), n=len(unicos) - maximo)
 		if len(unicos) > 1:
-			return ", ".join(unicos[:-1]) + " y " + unicos[-1]
+			# Traductores: «lint, pruebas y compilar».
+			return _("{lista} y {ultimo}").format(lista=", ".join(unicos[:-1]), ultimo=unicos[-1])
 		return unicos[0] if unicos else ""
 
 	@property
 	def nombre_estado(self) -> str:
 		if self.estado == "MERGED":
-			return "fusionada"
+			return pgettext("estado de una PR", "fusionada")
 		if self.estado == "CLOSED":
-			return "cerrada sin fusionar"
-		return "borrador" if self.borrador else "abierta"
+			return pgettext("estado de una PR", "cerrada sin fusionar")
+		return pgettext("estado de una PR", "borrador") if self.borrador else pgettext("estado de una PR", "abierta")
 
 	@property
 	def nombre_revision(self) -> str:
-		return {
-			"APPROVED": "aprobada",
-			"CHANGES_REQUESTED": "piden cambios",
-			"REVIEW_REQUIRED": "pendiente de revisión",
-		}.get(self.revision, "no se exige revisión")
+		if self.revision == "APPROVED":
+			return pgettext("revisión de una PR", "aprobada")
+		if self.revision == "CHANGES_REQUESTED":
+			return pgettext("revisión de una PR", "piden cambios")
+		if self.revision == "REVIEW_REQUIRED":
+			return pgettext("revisión de una PR", "pendiente de revisión")
+		return pgettext("revisión de una PR", "no se exige revisión")
 
 	@property
 	def nombre_fusionable(self) -> str:
-		return {
-			"MERGEABLE": "sí, sin conflictos",
-			"CONFLICTING": "no, tiene conflictos con la rama de destino",
-		}.get(self.fusionable, "todavía no se sabe")
+		if self.fusionable == "MERGEABLE":
+			return _("sí, sin conflictos")
+		if self.fusionable == "CONFLICTING":
+			return _("no, tiene conflictos con la rama de destino")
+		return _("todavía no se sabe")
 
 	def resumen_comprobaciones(self) -> str:
 		"""Una frase: «las comprobaciones han fallado: lint», «3 de 8 terminadas»..."""
 		resultado = self.resultado
 		if resultado == SIN_COMPROBACIONES:
-			return "sin comprobaciones automáticas"
+			return _("sin comprobaciones automáticas")
 		if resultado == RESULTADO_EN_CURSO:
 			total = len(self.comprobaciones)
 			hechas = total - len(self.de_estado(EN_CURSO))
-			frase = f"comprobaciones en curso, {hechas} de {total} terminadas"
 			if self.de_estado(FALLIDA):
-				frase += f"; ya ha fallado {self.nombres(FALLIDA)}"
-			return frase
+				return _("comprobaciones en curso, {hechas} de {total} terminadas; ya ha fallado {nombres}").format(
+					hechas=hechas, total=total, nombres=self.nombres(FALLIDA))
+			return _("comprobaciones en curso, {hechas} de {total} terminadas").format(hechas=hechas, total=total)
 		if resultado == RESULTADO_FALLIDAS:
 			fallidas = self.nombres(FALLIDA) or self.nombres(CANCELADA)
-			return f"las comprobaciones han fallado: {fallidas}"
-		return "todas las comprobaciones han pasado"
+			return _("las comprobaciones han fallado: {nombres}").format(nombres=fallidas)
+		return _("todas las comprobaciones han pasado")
 
 	def resumen(self) -> str:
 		"""Una línea para Propiedades y «Estado del turno»."""
-		frase = f"PR {self.numero} ({self.nombre_estado}): {self.resumen_comprobaciones()}"
+		datos = {"numero": self.numero, "estado": self.nombre_estado, "comprobaciones": self.resumen_comprobaciones()}
 		if self.revision == "CHANGES_REQUESTED":
-			frase += "; en la revisión piden cambios"
-		elif self.revision == "APPROVED":
-			frase += "; revisión aprobada"
-		return frase + "."
+			return _("PR {numero} ({estado}): {comprobaciones}; en la revisión piden cambios.").format(**datos)
+		if self.revision == "APPROVED":
+			return _("PR {numero} ({estado}): {comprobaciones}; revisión aprobada.").format(**datos)
+		return _("PR {numero} ({estado}): {comprobaciones}.").format(**datos)
 
 	def texto_completo(self) -> str:
 		"""Todo lo que se sabe de la PR, para el visor de texto."""
 		lineas = [
-			f"PR {self.numero}: {self.titulo}",
-			f"Enlace: {self.url}",
-			f"Rama: {self.rama or 'desconocida'}",
-			f"Estado: {self.nombre_estado}",
-			f"Revisión: {self.nombre_revision}",
+			_("PR {numero}: {titulo}").format(numero=self.numero, titulo=self.titulo),
+			_("Enlace: {url}").format(url=self.url),
+			_("Rama: {rama}").format(rama=self.rama or _("desconocida")),
+			_("Estado: {estado}").format(estado=self.nombre_estado),
+			_("Revisión: {revision}").format(revision=self.nombre_revision),
 		]
 		if self.estado == "OPEN":
-			lineas.append(f"Se puede fusionar: {self.nombre_fusionable}")
+			lineas.append(_("Se puede fusionar: {respuesta}").format(respuesta=self.nombre_fusionable))
 		total = len(self.comprobaciones)
 		if not total:
-			lineas.append("Comprobaciones automáticas: ninguna.")
+			lineas.append(_("Comprobaciones automáticas: ninguna."))
 			return "\n".join(lineas)
 		cuentas = []
-		for estado, singular, plural in ((FALLIDA, "fallida", "fallidas"), (CANCELADA, "cancelada", "canceladas"),
-				(EN_CURSO, "en curso", "en curso"), (CORRECTA, "correcta", "correctas"),
-				(OMITIDA, "omitida", "omitidas")):
+		for estado in (FALLIDA, CANCELADA, EN_CURSO, CORRECTA, OMITIDA):
 			n = len(self.de_estado(estado))
 			if n:
-				cuentas.append(f"{n} {singular if n == 1 else plural}")
+				cuentas.append(_texto_cuenta(estado, n))
 		lineas.append("")
-		lineas.append(f"Comprobaciones: {total} en total: {', '.join(cuentas)}.")
-		lineas.append(f"Resultado: {self.resumen_comprobaciones()}.")
-		for estado, titulo in ((FALLIDA, "Fallidas"), (CANCELADA, "Canceladas"), (EN_CURSO, "En curso"),
-				(CORRECTA, "Correctas"), (OMITIDA, "Omitidas")):
+		lineas.append(_("Comprobaciones: {total} en total: {cuentas}.").format(total=total, cuentas=", ".join(cuentas)))
+		lineas.append(_("Resultado: {resultado}.").format(resultado=self.resumen_comprobaciones()))
+		for estado, titulo in ((FALLIDA, _("Fallidas")), (CANCELADA, _("Canceladas")), (EN_CURSO, _("En curso")),
+				(CORRECTA, _("Correctas")), (OMITIDA, _("Omitidas"))):
 			grupo = self.de_estado(estado)
 			if grupo:
 				lineas.append("")
@@ -237,9 +240,22 @@ class EstadoPR:
 				lineas.extend(f"- {c.nombre_completo}" for c in grupo)
 		if self.de_estado(FALLIDA, CANCELADA):
 			lineas.append("")
-			lineas.append("Para leer por qué han fallado: «Leer el fallo de las comprobaciones», en el menú "
-				"de la sesión, «PR y comprobaciones».")
+			lineas.append(_("Para leer por qué han fallado: «Leer el fallo de las comprobaciones», en el menú "
+				"de la sesión, «PR y comprobaciones»."))
 		return "\n".join(lineas)
+
+
+def _texto_cuenta(estado: str, n: int) -> str:
+	"""«2 fallidas», «1 correcta»..."""
+	if estado == FALLIDA:
+		return ngettext("{n} fallida", "{n} fallidas", n).format(n=n)
+	if estado == CANCELADA:
+		return ngettext("{n} cancelada", "{n} canceladas", n).format(n=n)
+	if estado == EN_CURSO:
+		return ngettext("{n} en curso", "{n} en curso", n).format(n=n)
+	if estado == CORRECTA:
+		return ngettext("{n} correcta", "{n} correctas", n).format(n=n)
+	return ngettext("{n} omitida", "{n} omitidas", n).format(n=n)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -274,11 +290,11 @@ def comprobacion_desde_json(datos: dict[str, Any]) -> Comprobacion:
 	"""Una entrada de ``statusCheckRollup`` (``CheckRun`` o ``StatusContext``)."""
 	if datos.get("__typename") == "StatusContext" or ("context" in datos and "status" not in datos):
 		url = str(datos.get("targetUrl") or "")
-		return Comprobacion(nombre=str(datos.get("context") or "sin nombre"), estado=_estado_contexto(datos), url=url,
+		return Comprobacion(nombre=str(datos.get("context") or _("sin nombre")), estado=_estado_contexto(datos), url=url,
 			terminada=str(datos.get("startedAt") or datos.get("createdAt") or "") if _estado_contexto(datos) != EN_CURSO else "")
 	url = str(datos.get("detailsUrl") or "")
 	comprobacion = Comprobacion(
-		nombre=str(datos.get("name") or "sin nombre"),
+		nombre=str(datos.get("name") or _("sin nombre")),
 		estado=_estado_check_run(datos),
 		flujo=str(datos.get("workflowName") or ""),
 		url=url,
@@ -293,7 +309,7 @@ def comprobacion_desde_json(datos: dict[str, Any]) -> Comprobacion:
 def desde_json(datos: dict[str, Any]) -> EstadoPR:
 	"""``EstadoPR`` a partir de lo que devuelve ``gh pr view --json CAMPOS_PR``."""
 	if not isinstance(datos, dict) or not datos.get("number"):
-		raise ErrorPR("La respuesta de GitHub no se pudo leer.")
+		raise ErrorPR(_("La respuesta de GitHub no se pudo leer."))
 	comprobaciones = [comprobacion_desde_json(c) for c in datos.get("statusCheckRollup") or [] if isinstance(c, dict)]
 	return EstadoPR(
 		numero=int(datos["number"]),
@@ -357,7 +373,7 @@ def ejecutar_gh(orden: list[str], carpeta: Path | None, tiempo: float) -> tuple[
 
 def _ultima_linea(texto: str) -> str:
 	lineas = [linea.strip() for linea in texto.strip().splitlines() if linea.strip()]
-	return lineas[-1] if lineas else "error desconocido"
+	return lineas[-1] if lineas else _("error desconocido")
 
 
 def explicar_error(codigo: int, error: str) -> ErrorPR:
@@ -365,30 +381,30 @@ def explicar_error(codigo: int, error: str) -> ErrorPR:
 	texto = error.lower()
 	coincidencia = _RE_RAMA_SIN_PR.search(error)
 	if coincidencia:
-		return ErrorPR(f"No hay ninguna PR para la rama «{coincidencia.group(1)}».", "sin_pr")
+		return ErrorPR(_("No hay ninguna PR para la rama «{rama}».").format(rama=coincidencia.group(1)), "sin_pr")
 	if "no pull requests found" in texto or "no open pull requests" in texto:
-		return ErrorPR("No hay ninguna PR para la rama actual.", "sin_pr")
+		return ErrorPR(_("No hay ninguna PR para la rama actual."), "sin_pr")
 	if codigo == 4 or "gh auth login" in texto or "http 401" in texto or "bad credentials" in texto:
-		return ErrorPR("No has iniciado sesión en GitHub con la herramienta gh. Abre una consola y ejecuta: "
-			"gh auth login", "sin_sesion")
+		return ErrorPR(_("No has iniciado sesión en GitHub con la herramienta gh. Abre una consola y ejecuta: "
+			"gh auth login"), "sin_sesion")
 	if any(parte in texto for parte in _ERRORES_DE_RED):
-		return ErrorPR("No se pudo conectar con GitHub. Comprueba la conexión a Internet.", "sin_red")
+		return ErrorPR(_("No se pudo conectar con GitHub. Comprueba la conexión a Internet."), "sin_red")
 	if "not on any branch" in texto or "could not determine current branch" in texto:
-		return ErrorPR("La carpeta no está en ninguna rama (está en un commit suelto), así que no tiene PR.",
+		return ErrorPR(_("La carpeta no está en ninguna rama (está en un commit suelto), así que no tiene PR."),
 			"sin_rama")
 	if "not a git repository" in texto:
-		return ErrorPR("La carpeta de la sesión no es un repositorio de git.", "sin_repositorio")
+		return ErrorPR(_("La carpeta de la sesión no es un repositorio de git."), "sin_repositorio")
 	if "no git remotes" in texto or "none of the git remotes" in texto:
-		return ErrorPR("El repositorio de la carpeta no está conectado con GitHub (no tiene un remoto de GitHub).",
+		return ErrorPR(_("El repositorio de la carpeta no está conectado con GitHub (no tiene un remoto de GitHub)."),
 			"sin_github")
 	if "http 410" in texto or "has expired" in texto:
-		return ErrorPR("El registro de esa comprobación ya no está en GitHub: se borra pasado un tiempo "
-			"(normalmente 90 días). Abre la PR en el navegador para ver lo que quede.", "caducado")
+		return ErrorPR(_("El registro de esa comprobación ya no está en GitHub: se borra pasado un tiempo "
+			"(normalmente 90 días). Abre la PR en el navegador para ver lo que quede."), "caducado")
 	if "still in progress" in texto:
-		return ErrorPR("Esa comprobación todavía está en marcha; su registro estará cuando termine.", "en_curso")
+		return ErrorPR(_("Esa comprobación todavía está en marcha; su registro estará cuando termine."), "en_curso")
 	if "http 404" in texto:
-		return ErrorPR("GitHub no encuentra esa PR o esa comprobación, o no tienes acceso a ella.", "otro")
-	return ErrorPR("GitHub respondió con un error: " + _ultima_linea(error), "otro")
+		return ErrorPR(_("GitHub no encuentra esa PR o esa comprobación, o no tienes acceso a ella."), "otro")
+	return ErrorPR(_("GitHub respondió con un error: {error}").format(error=_ultima_linea(error)), "otro")
 
 
 def _correr(orden_sin_gh: list[str], carpeta: Path | None, tiempo: float, ejecutar: Ejecutor | None,
@@ -396,8 +412,8 @@ def _correr(orden_sin_gh: list[str], carpeta: Path | None, tiempo: float, ejecut
 	if ejecutar is None:
 		gh = gh or buscar_gh()
 		if gh is None:
-			raise ErrorPR("La herramienta de GitHub (gh) no está instalada. Descárgala de cli.github.com e inicia "
-				"sesión con: gh auth login", "sin_gh")
+			raise ErrorPR(_("La herramienta de GitHub (gh) no está instalada. Descárgala de cli.github.com e inicia "
+				"sesión con: gh auth login"), "sin_gh")
 		ejecutar = ejecutar_gh
 		orden = [str(gh), *orden_sin_gh]
 	else:
@@ -405,11 +421,11 @@ def _correr(orden_sin_gh: list[str], carpeta: Path | None, tiempo: float, ejecut
 	try:
 		codigo, salida, error = ejecutar(orden, carpeta, tiempo)
 	except subprocess.TimeoutExpired as fallo:
-		raise ErrorPR(f"GitHub no respondió en {int(tiempo)} segundos. Inténtalo más tarde.", "tiempo") from fallo
+		raise ErrorPR(_("GitHub no respondió en {n} segundos. Inténtalo más tarde.").format(n=int(tiempo)), "tiempo") from fallo
 	except FileNotFoundError as fallo:
-		raise ErrorPR("La herramienta de GitHub (gh) no está instalada. Descárgala de cli.github.com.", "sin_gh") from fallo
+		raise ErrorPR(_("La herramienta de GitHub (gh) no está instalada. Descárgala de cli.github.com."), "sin_gh") from fallo
 	except OSError as fallo:
-		raise ErrorPR(f"No se pudo ejecutar la herramienta de GitHub (gh): {fallo}", "otro") from fallo
+		raise ErrorPR(_("No se pudo ejecutar la herramienta de GitHub (gh): {error}").format(error=fallo), "otro") from fallo
 	if codigo != 0:
 		raise explicar_error(codigo, error)
 	return salida
@@ -422,14 +438,14 @@ def consultar_pr(carpeta: str | Path, ejecutar: Ejecutor | None = None, gh: Path
 
 	ruta = Path(carpeta)
 	if not str(carpeta) or not ruta.is_dir():
-		raise ErrorPR("La carpeta de la sesión no existe o no se conoce.", "sin_repositorio")
+		raise ErrorPR(_("La carpeta de la sesión no existe o no se conoce."), "sin_repositorio")
 	if not es_repositorio(ruta):
-		raise ErrorPR("La carpeta de la sesión no es un repositorio de git.", "sin_repositorio")
+		raise ErrorPR(_("La carpeta de la sesión no es un repositorio de git."), "sin_repositorio")
 	salida = _correr(["pr", "view", "--json", CAMPOS_PR], ruta, tiempo, ejecutar, gh)
 	try:
 		datos = json.loads(salida)
 	except ValueError as fallo:
-		raise ErrorPR("La respuesta de GitHub no se pudo leer.") from fallo
+		raise ErrorPR(_("La respuesta de GitHub no se pudo leer.")) from fallo
 	return desde_json(datos)
 
 
@@ -473,9 +489,10 @@ def recortar_registro(registro: str, maximo: int = MAX_CARACTERES_FALLO) -> str:
 		if indice != anterior + 1 and salida:
 			salida.append("[...]")
 		if paso and paso != paso_anterior:
-			salida.append(f"Paso: {paso}")
+			salida.append(_("Paso: {paso}").format(paso=paso))
 			paso_anterior = paso
-		texto = texto.replace("##[error]", "Error: ").replace("##[warning]", "Aviso: ")
+		# Traductores: sustituyen a las marcas «##[error]» y «##[warning]» de GitHub; conserve el espacio final.
+		texto = texto.replace("##[error]", _("Error: ")).replace("##[warning]", _("Aviso: "))
 		# Una línea enorme (un JSON de resultados) no debe comerse todo el espacio.
 		salida.append(texto if len(texto) <= MAX_CARACTERES_LINEA else texto[:MAX_CARACTERES_LINEA] + " [...]")
 		anterior = indice
@@ -491,24 +508,25 @@ def leer_fallo(estado: EstadoPR, ejecutar: Ejecutor | None = None, gh: Path | No
 	fallidas = estado.de_estado(FALLIDA) or estado.de_estado(CANCELADA)
 	if not fallidas:
 		if estado.resultado == RESULTADO_EN_CURSO:
-			raise ErrorPR(f"Las comprobaciones de la PR {estado.numero} siguen en curso y ninguna ha fallado todavía.",
-				"sin_fallos")
-		raise ErrorPR(f"No hay comprobaciones fallidas en la PR {estado.numero}.", "sin_fallos")
+			raise ErrorPR(_("Las comprobaciones de la PR {numero} siguen en curso y ninguna ha fallado todavía.").format(
+				numero=estado.numero), "sin_fallos")
+		raise ErrorPR(_("No hay comprobaciones fallidas en la PR {numero}.").format(numero=estado.numero), "sin_fallos")
 	partes: list[str] = []
 	trabajos_vistos: set[str] = set()
 	leidos = 0
 	por_trabajo = max(2000, maximo // min(MAX_TRABAJOS, len(fallidas)))
 	for comprobacion in fallidas:
-		titulo = f"Comprobación «{comprobacion.nombre_completo}»"
+		titulo = _("Comprobación «{nombre}»").format(nombre=comprobacion.nombre_completo)
 		if not comprobacion.id_trabajo:
-			partes.append(f"{titulo}: ha fallado. No es de GitHub Actions; sus detalles están en: "
-				f"{comprobacion.url or 'enlace desconocido'}")
+			partes.append(_("{titulo}: ha fallado. No es de GitHub Actions; sus detalles están en: {url}").format(
+				titulo=titulo, url=comprobacion.url or _("enlace desconocido")))
 			continue
 		if comprobacion.id_trabajo in trabajos_vistos:
 			continue
 		trabajos_vistos.add(comprobacion.id_trabajo)
 		if leidos >= MAX_TRABAJOS:
-			partes.append(f"{titulo}: también ha fallado (su registro, en {comprobacion.url}).")
+			partes.append(_("{titulo}: también ha fallado (su registro, en {url}).").format(titulo=titulo,
+				url=comprobacion.url))
 			continue
 		leidos += 1
 		try:
@@ -520,17 +538,21 @@ def leer_fallo(estado: EstadoPR, ejecutar: Ejecutor | None = None, gh: Path | No
 			partes.append(f"{titulo}: {error}")
 			continue
 		recortado = recortar_registro(registro, por_trabajo)
-		partes.append(f"{titulo}:\n{recortado}" if recortado else f"{titulo}: el registro está vacío.")
+		partes.append(f"{titulo}:\n{recortado}" if recortado else _("{titulo}: el registro está vacío.").format(titulo=titulo))
 	return "\n\n".join(partes)
 
 
 def mensaje_para_arreglar(estado: EstadoPR, fallo: str) -> str:
 	"""Mensaje para el agente con el fallo, para que la persona lo revise y lo envíe."""
 	nombres = estado.nombres(FALLIDA, maximo=6) or estado.nombres(CANCELADA, maximo=6)
-	rama = f", rama {estado.rama}" if estado.rama else ""
+	if estado.rama:
+		inicio = _("Las comprobaciones automáticas (CI) de la PR {numero} («{titulo}», rama {rama}) han fallado: "
+			"{nombres}.").format(numero=estado.numero, titulo=estado.titulo, rama=estado.rama, nombres=nombres)
+	else:
+		inicio = _("Las comprobaciones automáticas (CI) de la PR {numero} («{titulo}») han fallado: {nombres}.").format(
+			numero=estado.numero, titulo=estado.titulo, nombres=nombres)
 	return (
-		f"Las comprobaciones automáticas (CI) de la PR {estado.numero} («{estado.titulo}»{rama}) han fallado: "
-		f"{nombres}.\n\nEste es el registro del fallo, recortado:\n\n```\n{fallo.strip()}\n```\n\n"
-		"Busca la causa, corrígela y sube los cambios a la misma rama para que las comprobaciones vuelvan a pasar. "
-		f"La PR está en {estado.url}."
+		f"{inicio}\n\n{_('Este es el registro del fallo, recortado:')}\n\n```\n{fallo.strip()}\n```\n\n"
+		+ _("Busca la causa, corrígela y sube los cambios a la misma rama para que las comprobaciones vuelvan a pasar. "
+			"La PR está en {url}.").format(url=estado.url)
 	)

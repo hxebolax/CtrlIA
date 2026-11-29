@@ -108,8 +108,17 @@ CAMPOS_ACTIVIDAD = ("id", "clase", "estado", "titulo", "tipo_agente", "encargo",
 #: - ``compactando=True``: empieza a compactar la conversación; ``compactado=True``: ha terminado.
 #: - ``memoria_guardada=True``: el agente ha guardado algo en su memoria (solo se dice con la narración completa).
 #: - ``detalle_tecnico="..."``: lo que dijo el agente tal cual (también en ``ERROR``), para leerlo con Intro.
+#: - ``limite_alcanzado=True`` (también en ``ERROR``): un límite de uso ha cortado el turno; ``reinicio`` es la hora
+#:   (segundos desde 1970) a la que se reinicia, si el agente la da. El gestor guarda el mensaje y lo vuelve a enviar
+#:   entonces (``agentes.seguir_al_reiniciar_limite``).
+#: - ``creditos_detenido=True``: el turno se ha detenido porque iba a cobrarse en créditos de uso (Claude).
+#: - ``sugerencia="..."``: el siguiente mensaje que sugiere el agente (Claude ``prompt_suggestion``); no se guarda.
+#: - ``plan_sin_empezar=True``: la persona ha aprobado el plan, pero el agente no debe empezarlo todavía.
+#: - ``no_enviado_creditos=True`` con ``devolver_texto``: un mensaje en cola no ha salido porque se cobraría en
+#:   créditos de uso; vuelve al cuadro de respuesta.
 AVISOS_ESPECIALES = ("servicio", "uso_extra", "modo_cambiado", "modelo_cambiado", "compactando", "compactado",
-	"memoria_guardada", "detalle_tecnico")
+	"memoria_guardada", "detalle_tecnico", "limite_alcanzado", "creditos_detenido", "sugerencia", "plan_sin_empezar",
+	"no_enviado_creditos")
 
 
 class Estado(enum.StrEnum):
@@ -123,14 +132,14 @@ class Estado(enum.StrEnum):
 	CERRADA = "cerrada"
 
 
-#: Texto en español de cada estado (para listas y anuncios).
+#: Texto en español de cada estado (para listas y anuncios). Se traduce con ``_()`` al mostrarlo.
 NOMBRES_ESTADO: dict[Estado, str] = {
-	Estado.INACTIVA: "Inactiva",
-	Estado.TRABAJANDO: "Trabajando",
-	Estado.ESPERANDO_USUARIO: "Te necesita",
-	Estado.SEGUNDO_PLANO: "Trabajo en segundo plano",
-	Estado.ERROR: "Error",
-	Estado.CERRADA: "Cerrada",
+	Estado.INACTIVA: N_("Inactiva"),
+	Estado.TRABAJANDO: N_("Trabajando"),
+	Estado.ESPERANDO_USUARIO: N_("Te necesita"),
+	Estado.SEGUNDO_PLANO: N_("Trabajo en segundo plano"),
+	Estado.ERROR: N_("Error"),
+	Estado.CERRADA: N_("Cerrada"),
 }
 
 
@@ -200,9 +209,15 @@ class SolicitudPermiso:
 	datos: dict[str, Any] = field(default_factory=dict)
 	#: Lo que el agente escribió justo antes de preguntar (un borrador, un plan...).
 	contexto: str = ""
+	#: Id de la opción inofensiva cuando no es la primera que deniega (un plan: «Seguir planificando»).
+	predeterminada: str = ""
 
 	def opcion_segura(self) -> OpcionPermiso | None:
 		"""La opción que no hace nada peligroso (botón por defecto del diálogo)."""
+		if self.predeterminada:
+			elegida = next((o for o in self.opciones if o.id == self.predeterminada), None)
+			if elegida is not None and elegida.clase in (ClaseOpcion.DENEGAR, ClaseOpcion.CANCELAR, ClaseOpcion.DENEGAR_SIEMPRE):
+				return elegida
 		for clase in (ClaseOpcion.DENEGAR, ClaseOpcion.CANCELAR, ClaseOpcion.DENEGAR_SIEMPRE):
 			for opcion in self.opciones:
 				if opcion.clase is clase:
@@ -280,6 +295,23 @@ class EstadoProveedor:
 	mensaje: str = ""
 	sesion_iniciada: bool | None = None
 	cuenta: str = ""
+	#: Plan de la suscripción, tal como lo da el agente (Claude ``subscriptionType``: «max», «pro»...); «» si no se sabe.
+	plan: str = ""
+
+
+@dataclass(slots=True)
+class BloqueoCreditos:
+	"""Un mensaje a esa sesión se cobraría en créditos de uso, por encima de lo que incluye el plan.
+
+	:param preguntar: ``True``: se puede enviar si la persona elige usar créditos de uso (vale solo para ese
+		mensaje); ``False``: no se envía (el plan no incluye ese modelo, o no se sabe).
+	:param motivo: explicación para la persona.
+	:param modelo: nombre del modelo para la persona («Fable»).
+	"""
+
+	preguntar: bool
+	motivo: str
+	modelo: str = ""
 
 
 @dataclass(slots=True)
@@ -315,7 +347,8 @@ class Capacidades:
 ReceptorEventos = Callable[[Evento], None]
 
 #: Lo que se dice de un mensaje añadido al turno que el agente no ha confirmado (``AVISO`` con ``sin_confirmar``).
-NOTA_SIN_CONFIRMAR = ("Sigue en la conversación, marcado «Sin confirmar»: revisa lo que responda antes de enviarlo otra vez. "
+#: Se traduce con ``_()`` al usarlo.
+NOTA_SIN_CONFIRMAR = N_("Sigue en la conversación, marcado «Sin confirmar»: revisa lo que responda antes de enviarlo otra vez. "
 	"Ctrl+IA no lo reenviará.")
 
 
@@ -380,7 +413,7 @@ class Conversacion(ABC):
 
 	def reconectar_mcp(self, nombre: str) -> None:
 		"""Reconecta un servidor MCP. Puede bloquear; ``RuntimeError`` con el motivo si no se puede."""
-		raise NotImplementedError("Este agente no reconecta sus servidores MCP desde Ctrl+IA")
+		raise NotImplementedError(_("Este agente no reconecta sus servidores MCP desde Ctrl+IA"))
 
 	def activar_mcp(self, nombre: str, activo: bool, solo_sesion: bool = False) -> None:
 		"""Activa o desactiva un servidor MCP. Puede bloquear; ``RuntimeError`` con el motivo si no se puede.
@@ -388,7 +421,7 @@ class Conversacion(ABC):
 		Con ``solo_sesion`` el cambio vale solo para esta sesión de Ctrl+IA y no se escribe en la configuración
 		del agente (Claude Code ``deniedMcpServers`` por ``--settings``); sin él, el agente lo guarda en la suya.
 		"""
-		raise NotImplementedError("Este agente no activa ni desactiva sus servidores MCP desde Ctrl+IA")
+		raise NotImplementedError(_("Este agente no activa ni desactiva sus servidores MCP desde Ctrl+IA"))
 
 	def orden_inicio_sesion_mcp(self, nombre: str) -> list[str] | None:
 		"""Orden para iniciar sesión en un servidor MCP en una consola, o ``None`` si no se puede desde aquí."""
@@ -407,14 +440,14 @@ class Conversacion(ABC):
 
 		Lo que pase llega como eventos normales (``AVISO`` con ``compactando``/``compactado``, ``FIN_TURNO``).
 		"""
-		raise NotImplementedError("Este agente no sabe compactar la conversación desde Ctrl+IA")
+		raise NotImplementedError(_("Este agente no sabe compactar la conversación desde Ctrl+IA"))
 
 	def detener_tarea(self, id_tarea: str) -> None:
 		"""Para una sola tarea en segundo plano (``ACTIVIDAD`` con ``detenible``). ``RuntimeError`` si no se puede.
 
 		Puede bloquear un momento: llamar desde un hilo. El final llega como un ``ACTIVIDAD`` con su estado.
 		"""
-		raise NotImplementedError("Este agente no detiene tareas sueltas")
+		raise NotImplementedError(_("Este agente no detiene tareas sueltas"))
 
 	def uso_contexto(self) -> list[tuple[str, int, str]] | None:
 		"""Desglose del contexto: ``[(parte, tokens, nota)]`` o ``None`` si no se sabe ahora.
@@ -429,7 +462,7 @@ class Conversacion(ABC):
 
 		Bloquea: llamar desde un hilo. ``RuntimeError`` con el motivo si no se puede.
 		"""
-		raise NotImplementedError("Este agente no tiene control remoto")
+		raise NotImplementedError(_("Este agente no tiene control remoto"))
 
 	def anadir_al_turno(self, texto: str) -> None:
 		"""Mete el mensaje en el turno en marcha sin detenerlo (solo si ``Capacidades.anadir_al_turno``).
@@ -444,7 +477,14 @@ class Conversacion(ABC):
 		  no se hubiera enviado, y se queda en la conversación marcado.
 		- ``anadido`` con ``texto_anadido``: lo ha recibido.
 		"""
-		raise NotImplementedError("Este agente no admite añadir mensajes al turno en marcha")
+		raise NotImplementedError(_("Este agente no admite añadir mensajes al turno en marcha"))
+
+	def permitir_creditos(self, texto: str) -> None:
+		"""El próximo mensaje con este texto puede cobrarse en créditos de uso: la persona lo ha elegido para él.
+
+		Vale solo para ese mensaje (nunca se recuerda). Los agentes que no distinguen los créditos lo ignoran.
+		"""
+		del texto
 
 	def cambiar_ajustes(self, **cambios: Any) -> None:
 		"""Cambia modelo, esfuerzo o modo de permisos para los turnos siguientes."""
@@ -513,20 +553,27 @@ class Conversacion(ABC):
 
 	def _uso_herramienta_ctrlia(self, accion: str, datos: dict[str, Any]) -> None:
 		"""El agente ha usado una herramienta de Ctrl+IA: queda como aviso (mensaje de sistema) y la interfaz actúa."""
-		agente = getattr(self.herramientas_ctrlia, "agente", "") or "El agente"
+		agente = getattr(self.herramientas_ctrlia, "agente", "") or _("El agente")
 		if accion == "avisar":
-			texto = "%s te avisa: %s" % (agente, datos.get("texto", ""))
+			texto = _("{agente} te avisa: {texto}").format(agente=agente, texto=datos.get("texto", ""))
 		elif accion == "dar_por_terminada":
 			motivo = str(datos.get("motivo") or "")
-			texto = "%s ha dado la sesión por terminada%s." % (agente, ": " + motivo.rstrip(".") if motivo else "")
+			if motivo:
+				texto = _("{agente} ha dado la sesión por terminada: {motivo}.").format(agente=agente, motivo=motivo.rstrip("."))
+			else:
+				texto = _("{agente} ha dado la sesión por terminada.").format(agente=agente)
 		elif accion == "renombrar_sesion":
-			texto = "%s ha renombrado la sesión: «%s»." % (agente, datos.get("titulo", ""))
+			texto = _("{agente} ha renombrado la sesión: «{titulo}».").format(agente=agente, titulo=datos.get("titulo", ""))
 		elif accion == "ocultar_sesion":
 			motivo = str(datos.get("motivo") or "")
-			texto = "%s ha ocultado la sesión «%s»%s. Está en Ver, Mostrar, Ocultas." % (
-				agente, datos.get("titulo", ""), ": " + motivo.rstrip(".") if motivo else "")
+			if motivo:
+				texto = _("{agente} ha ocultado la sesión «{titulo}»: {motivo}. Está en Ver, Mostrar, Ocultas.").format(
+					agente=agente, titulo=datos.get("titulo", ""), motivo=motivo.rstrip("."))
+			else:
+				texto = _("{agente} ha ocultado la sesión «{titulo}». Está en Ver, Mostrar, Ocultas.").format(
+					agente=agente, titulo=datos.get("titulo", ""))
 		elif accion == "mostrar_sesion":
-			texto = "%s ha vuelto a mostrar la sesión «%s»." % (agente, datos.get("titulo", ""))
+			texto = _("{agente} ha vuelto a mostrar la sesión «{titulo}».").format(agente=agente, titulo=datos.get("titulo", ""))
 		else:
 			return
 		self._emitir(TipoEvento.AVISO, texto, herramienta_ctrlia=accion, **datos)
@@ -557,7 +604,7 @@ class Conversacion(ABC):
 			if estado is self._estado:
 				return
 			self._estado = estado
-		self._emitir(TipoEvento.ESTADO, NOMBRES_ESTADO[estado], estado=estado)
+		self._emitir(TipoEvento.ESTADO, _(NOMBRES_ESTADO[estado]), estado=estado)
 
 
 class Proveedor(ABC):
@@ -583,7 +630,7 @@ class Proveedor(ABC):
 
 	def modelos(self) -> list[OpcionLista]:
 		"""Modelos conocidos. El primero, vacío, significa «el predeterminado del agente»."""
-		return [OpcionLista("", "Predeterminado del agente")]
+		return [OpcionLista("", _("Predeterminado del agente"))]
 
 	def esfuerzos(self) -> list[OpcionLista]:
 		return []
@@ -621,7 +668,11 @@ class Proveedor(ABC):
 		Devuelve la respuesta completa. Bloquea: llamar desde un hilo. ``RuntimeError`` con el motivo para la
 		persona si no se puede (nada terminado todavía, el agente no responde...). ``cancelar`` la corta.
 		"""
-		raise NotImplementedError("Este agente no admite preguntas aparte")
+		raise NotImplementedError(_("Este agente no admite preguntas aparte"))
+
+	def creditos_para(self, modelo: str) -> BloqueoCreditos | None:
+		"""Si un mensaje con ``modelo`` se cobraría en créditos de uso (``None``: no, o este agente no lo sabe)."""
+		return None
 
 	def leer_limites(self) -> Any:
 		"""Límites de uso de la cuenta (5 horas y semanal) sin enviar mensajes ni gastar cuota.

@@ -12,40 +12,40 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-#: Estados de un servidor, en español.
+#: Estados de un servidor, en español (se traducen al mostrarlos).
 ESTADOS = {
-	"connected": "conectado",
-	"pending": "conectándose",
-	"failed": "no ha podido arrancar",
-	"needs-auth": "necesita que inicies sesión",
-	"disabled": "desactivado",
+	"connected": N_("conectado"),
+	"pending": N_("conectándose"),
+	"failed": N_("no ha podido arrancar"),
+	"needs-auth": N_("necesita que inicies sesión"),
+	"disabled": N_("desactivado"),
 }
 #: Estados que dejan sin herramientas a la sesión hasta que se haga algo.
 ESTADOS_CON_PROBLEMA = frozenset({"failed", "needs-auth"})
 #: De dónde sale un servidor (``scope`` o ``source`` de Claude Code).
 ORIGENES = {
-	"project": "del proyecto (.mcp.json)",
-	"local": "solo tuyo, en esta carpeta",
-	"user": "tuyo, en todas tus carpetas",
-	"claudeai": "conector de claude.ai",
-	"plugin": "de un complemento",
-	"managed": "de tu organización",
-	"enterprise": "de tu organización",
-	"dynamic": "de esta sesión",
-	"sdk": "de Ctrl+IA",
+	"project": N_("del proyecto (.mcp.json)"),
+	"local": N_("solo tuyo, en esta carpeta"),
+	"user": N_("tuyo, en todas tus carpetas"),
+	"claudeai": N_("conector de claude.ai"),
+	"plugin": N_("de un complemento"),
+	"managed": N_("de tu organización"),
+	"enterprise": N_("de tu organización"),
+	"dynamic": N_("de esta sesión"),
+	"sdk": N_("de Ctrl+IA"),
 }
 #: Errores de Claude Code que se pueden explicar mejor (en minúsculas).
 MOTIVOS = {
-	"connection closed": ("su programa se cierra al arrancar: comprueba en una consola que la orden existe y funciona, y "
+	"connection closed": N_("su programa se cierra al arrancar: comprueba en una consola que la orden existe y funciona, y "
 		"que no le falta ninguna variable o clave"),
-	"request timed out": ("no ha contestado a tiempo: puede que tarde mucho en arrancar (auméntalo en Preferencias, "
+	"request timed out": N_("no ha contestado a tiempo: puede que tarde mucho en arrancar (auméntalo en Preferencias, "
 		"Agentes) o que esté colgado"),
 }
 #: Por qué falla un servidor, cuando Claude Code da el código (``error_code``).
 MOTIVOS_POR_CODIGO = {
-	"CLAUDEAI_BEARER_REJECTED": "claude.ai ha rechazado tu sesión: vuelve a iniciar sesión en Claude Code",
-	"FIRST_PARTY_AUTH_REJECTED": "se ha rechazado tu sesión: vuelve a iniciar sesión en Claude Code",
-	"APPROVAL_REQUIRED": "es un servidor del proyecto que aún no has aprobado: ejecuta «claude» en esta carpeta y apruébalo",
+	"CLAUDEAI_BEARER_REJECTED": N_("claude.ai ha rechazado tu sesión: vuelve a iniciar sesión en Claude Code"),
+	"FIRST_PARTY_AUTH_REJECTED": N_("se ha rechazado tu sesión: vuelve a iniciar sesión en Claude Code"),
+	"APPROVAL_REQUIRED": N_("es un servidor del proyecto que aún no has aprobado: ejecuta «claude» en esta carpeta y apruébalo"),
 }
 _LARGO_MOTIVO = 300
 
@@ -57,11 +57,11 @@ def _texto(valor: Any) -> str:
 def motivo_legible(error: str, codigo: str = "") -> str:
 	"""Por qué falla un servidor, en español si es un error conocido."""
 	if codigo in MOTIVOS_POR_CODIGO:
-		return MOTIVOS_POR_CODIGO[codigo]
+		return _(MOTIVOS_POR_CODIGO[codigo])
 	limpio = _texto(error)
 	conocido = MOTIVOS.get(limpio.rstrip(".").lower())
 	if conocido:
-		return conocido
+		return _(conocido)
 	return limpio[:_LARGO_MOTIVO]
 
 
@@ -83,11 +83,11 @@ class ServidorMcp:
 
 	@property
 	def estado_legible(self) -> str:
-		return ESTADOS.get(self.estado, self.estado)
+		return _(ESTADOS[self.estado]) if self.estado in ESTADOS else self.estado
 
 	@property
 	def origen_legible(self) -> str:
-		return ORIGENES.get(self.origen, self.origen)
+		return _(ORIGENES[self.origen]) if self.origen in ORIGENES else self.origen
 
 	@property
 	def conector(self) -> bool:
@@ -131,7 +131,7 @@ def lista_desde_claude(filas: Any) -> list[ServidorMcp]:
 
 
 #: Motivo de un servidor desactivado solo para una sesión de Ctrl+IA (``deniedMcpServers`` por ``--settings``).
-MOTIVO_SOLO_SESION = "desactivado solo en esta sesión de Ctrl+IA; tu configuración de Claude Code no ha cambiado"
+MOTIVO_SOLO_SESION = N_("desactivado solo en esta sesión de Ctrl+IA; tu configuración de Claude Code no ha cambiado")
 
 
 def con_denegados_de_sesion(servidores: list[ServidorMcp], denegados: Any) -> list[ServidorMcp]:
@@ -139,14 +139,15 @@ def con_denegados_de_sesion(servidores: list[ServidorMcp], denegados: Any) -> li
 	nombres = [n for n in denegados or [] if isinstance(n, str) and n]
 	if not nombres:
 		return servidores
+	motivo = _(MOTIVO_SOLO_SESION)
 	resultado = []
 	for servidor in servidores:
 		if servidor.nombre in nombres:
-			servidor = ServidorMcp(servidor.nombre, "disabled", MOTIVO_SOLO_SESION, servidor.herramientas, servidor.origen,
+			servidor = ServidorMcp(servidor.nombre, "disabled", motivo, servidor.herramientas, servidor.origen,
 				servidor.destino, solo_sesion=True)
 		resultado.append(servidor)
 	listados = {s.nombre for s in resultado}
-	resultado += [ServidorMcp(n, "disabled", MOTIVO_SOLO_SESION, solo_sesion=True) for n in nombres if n not in listados]
+	resultado += [ServidorMcp(n, "disabled", motivo, solo_sesion=True) for n in nombres if n not in listados]
 	return resultado
 
 
@@ -154,9 +155,9 @@ def detalle(servidor: ServidorMcp) -> str:
 	"""Una frase con su estado para «Herramientas del agente»: «conectado, 3 herramientas»."""
 	partes = [servidor.estado_legible]
 	if servidor.herramientas:
-		partes.append("%d herramientas" % servidor.herramientas if servidor.herramientas != 1 else "1 herramienta")
+		partes.append(ngettext("{n} herramienta", "{n} herramientas", servidor.herramientas).format(n=servidor.herramientas))
 	if servidor.motivo:
-		partes.append("motivo: %s" % servidor.motivo)
+		partes.append(_("motivo: {motivo}").format(motivo=servidor.motivo))
 	return ", ".join(parte for parte in partes if parte)
 
 
@@ -164,11 +165,12 @@ def aviso_de_problema(servidor: ServidorMcp, atajo: str = "Ctrl+Alt+M") -> str:
 	"""Aviso para la conversación cuando un servidor se queda sin conectar."""
 	if servidor.estado == "needs-auth":
 		if servidor.conector:
-			return ("El conector «%s» de Claude necesita que vuelvas a conectarlo: hazlo en claude.ai, en Ajustes, Conectores."
-				% servidor.nombre)
-		return ("La herramienta externa «%s» de Claude necesita que inicies sesión en ella. Hazlo en Sesión, «Servidores MCP "
-			"de la sesión» (%s), o con «claude mcp login %s» en una consola." % (servidor.nombre, atajo, servidor.nombre))
-	texto = "La herramienta externa «%s» de Claude no se ha podido conectar." % servidor.nombre
+			return _("El conector «{nombre}» de Claude necesita que vuelvas a conectarlo: hazlo en claude.ai, en Ajustes, "
+				"Conectores.").format(nombre=servidor.nombre)
+		return _("La herramienta externa «{nombre}» de Claude necesita que inicies sesión en ella. Hazlo en Sesión, «Servidores "
+			"MCP de la sesión» ({atajo}), o con «claude mcp login {nombre}» en una consola.").format(nombre=servidor.nombre, atajo=atajo)
 	if servidor.motivo:
-		texto += " Motivo: %s." % servidor.motivo
-	return texto + " Puedes reintentarlo en Sesión, «Servidores MCP de la sesión» (%s)." % atajo
+		return _("La herramienta externa «{nombre}» de Claude no se ha podido conectar. Motivo: {motivo}. Puedes reintentarlo "
+			"en Sesión, «Servidores MCP de la sesión» ({atajo}).").format(nombre=servidor.nombre, motivo=servidor.motivo, atajo=atajo)
+	return _("La herramienta externa «{nombre}» de Claude no se ha podido conectar. Puedes reintentarlo en Sesión, «Servidores "
+		"MCP de la sesión» ({atajo}).").format(nombre=servidor.nombre, atajo=atajo)

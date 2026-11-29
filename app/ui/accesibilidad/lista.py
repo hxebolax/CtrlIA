@@ -21,6 +21,9 @@
 - Casillas opcionales (``EnableCheckBoxes``) con anuncio del estado.
 - Intro activa el elemento (``EVT_LIST_ITEM_ACTIVATED``), también en diálogos.
 - Barra espaciadora: comportamiento nativo salvo que se indique otra acción.
+- Sonido «fin de lista» con Arriba o Inicio en la primera fila y con Abajo o Fin
+  en la última (también las del teclado numérico), sin modificadores y una vez
+  por pulsación: una tecla mantenida no repite hasta soltarla.
 
 PLANTILLA del agente «accesibilidad-wx».
 """
@@ -41,6 +44,32 @@ def _(texto: str) -> str:
 	"""Traduce con gettext si está instalado en builtins; si no, devuelve el texto."""
 	traducir = getattr(builtins, "_", None)
 	return traducir(texto) if callable(traducir) else texto
+
+
+#: Teclas que, en la primera fila, no pueden subir más.
+TECLAS_PRINCIPIO = frozenset({wx.WXK_UP, wx.WXK_HOME, wx.WXK_NUMPAD_UP, wx.WXK_NUMPAD_HOME})
+#: Teclas que, en la última fila, no pueden bajar más.
+TECLAS_FINAL = frozenset({wx.WXK_DOWN, wx.WXK_END, wx.WXK_NUMPAD_DOWN, wx.WXK_NUMPAD_END})
+
+
+def en_el_tope(tecla: int, modificadores: int, fila: int, total: int) -> bool:
+	"""Si ``tecla`` no puede mover la fila ``fila`` de una lista de ``total`` filas (está en el tope)."""
+	if modificadores != wx.MOD_NONE or total <= 0 or fila == wx.NOT_FOUND:
+		return False
+	if tecla in TECLAS_PRINCIPIO:
+		return fila == 0
+	if tecla in TECLAS_FINAL:
+		return fila == total - 1
+	return False
+
+
+def sonar_fin_lista() -> None:
+	"""Suena «Llegas al principio o al final de una lista» (si está activo en los sonidos)."""
+	try:
+		from app.ui import avisos
+	except ImportError:  # la capa de accesibilidad también se usa sin el resto de la aplicación
+		return
+	avisos.sonar("fin_lista")
 
 
 class ListaAccesible(wx.ListCtrl):
@@ -100,7 +129,11 @@ class ListaAccesible(wx.ListCtrl):
 			self.EnableCheckBoxes(True)
 			self.Bind(wx.EVT_LIST_ITEM_CHECKED, self._al_cambiar_casilla)
 			self.Bind(wx.EVT_LIST_ITEM_UNCHECKED, self._al_cambiar_casilla)
+		#: Teclas de tope pulsadas que ya han sonado: no se repite hasta soltarlas.
+		self._topes_pulsados: set[int] = set()
 		self.Bind(wx.EVT_KEY_DOWN, self._al_pulsar)
+		self.Bind(wx.EVT_KEY_UP, self._al_soltar)
+		self.Bind(wx.EVT_KILL_FOCUS, self._al_perder_foco)
 		self.SetHelpText(_(
 			"Lista. Arriba y abajo cambian de elemento; izquierda y derecha recorren las columnas; "
 			"Control más un número lee esa columna; Intro abre el elemento."
@@ -343,6 +376,9 @@ class ListaAccesible(wx.ListCtrl):
 		# atajo: Ctrl+Mayús+Fin leer la última columna
 		tecla, modificadores = evento.GetKeyCode(), evento.GetModifiers()
 		fila = self.fila_actual()
+		if tecla in TECLAS_PRINCIPIO or tecla in TECLAS_FINAL:
+			# Solo suena; el movimiento (o Ctrl+Mayús+Inicio/Fin, más abajo) sigue igual.
+			self._comprobar_tope(tecla, modificadores, fila)
 		orden = self._orden_columnas()
 
 		if modificadores == wx.MOD_NONE and tecla in (wx.WXK_LEFT, wx.WXK_RIGHT):
@@ -387,6 +423,23 @@ class ListaAccesible(wx.ListCtrl):
 				self._accion_espacio(fila)
 			return
 
+		evento.Skip()
+
+	def _comprobar_tope(self, tecla: int, modificadores: int, fila: int) -> None:
+		"""Suena el fin de lista si la tecla no puede moverse más, una vez por pulsación."""
+		if tecla in self._topes_pulsados:
+			return  # tecla mantenida: ya sonó al pulsarla
+		if en_el_tope(tecla, modificadores, fila, self.numero_filas()):
+			self._topes_pulsados.add(tecla)
+			sonar_fin_lista()
+
+	def _al_soltar(self, evento: wx.KeyEvent) -> None:
+		self._topes_pulsados.discard(evento.GetKeyCode())
+		evento.Skip()
+
+	def _al_perder_foco(self, evento: wx.FocusEvent) -> None:
+		# La tecla se puede soltar ya en otra ventana: aquí no llegaría.
+		self._topes_pulsados.clear()
 		evento.Skip()
 
 	# ── Casillas ─────────────────────────────────────────────────────────────────

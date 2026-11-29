@@ -25,7 +25,7 @@ from app.ui.accesibilidad.dialogos import mostrar_error, preparar_dialogo
 from app.ui.accesibilidad.lista import ListaAccesible
 from app.ui.accesibilidad.nombres import crear_campo
 from app.ui.accesibilidad.teclado import copiar_texto, menu_de_acciones, vincular_menu_contextual
-from app.ui.comun import _, fecha_relativa
+from app.ui.comun import _, fecha_relativa, ngettext
 
 log = logging.getLogger(__name__)
 
@@ -212,7 +212,7 @@ class DialogoBuscarTodo(wx.Dialog):
 		self.mostrar_resultados(resultados[:MAX_RESULTADOS])
 		total = len(self.resultados)
 		if cancelada:
-			mensaje = _("Búsqueda detenida. {n} resultados").format(n=total) if total != 1 else _("Búsqueda detenida. 1 resultado")
+			mensaje = ngettext("Búsqueda detenida. {n} resultado", "Búsqueda detenida. {n} resultados", total).format(n=total)
 		elif not total:
 			mensaje = _("No hay resultados")
 		elif total == 1:

@@ -71,8 +71,22 @@ def _aceleradores(texto: str) -> int:
 	return len(re.findall(r"(?<!&)&(?!&)", texto.replace("&&", "")))
 
 
+#: Nombres de teclas que el texto español usa tras el tabulador de un menú y su nombre en inglés: un atajo
+#: traducido así es el mismo atajo (wx entiende los nombres ingleses en cualquier idioma).
+TECLAS_EQUIVALENTES = {
+	"intro": "enter", "supr": "del", "espacio": "space", "mayús": "shift", "insertar": "insert", "arriba": "up",
+	"abajo": "down", "izquierda": "left", "derecha": "right", "inicio": "home", "fin": "end", "repág": "pgup",
+	"avpág": "pgdn", "retroceso": "back", "tabulador": "tab", "escape": "esc",
+}
+
+
 def _atajo_de_menu(texto: str) -> str:
 	return texto.split("\t", 1)[1] if "\t" in texto else ""
+
+
+def atajo_normalizado(atajo: str) -> str:
+	"""El atajo con los nombres de las teclas en inglés y en minúsculas (para compararlo)."""
+	return "+".join(TECLAS_EQUIVALENTES.get(p.strip().lower(), p.strip().lower()) for p in atajo.split("+") if p.strip())
 
 
 def validar_entrada(entrada: catalogo_po.Entrada, nplurals: int | None) -> tuple[list[str], list[str]]:
@@ -107,7 +121,7 @@ def validar_entrada(entrada: catalogo_po.Entrada, nplurals: int | None) -> tuple
 		originales, traducidos = entrada.msgid, entrada.msgstr
 	if _aceleradores(originales) != _aceleradores(traducidos):
 		avisos.append(f"{donde}: el original tiene {_aceleradores(originales)} acelerador(es) & y la traducción {_aceleradores(traducidos)}.")
-	if _atajo_de_menu(originales) != _atajo_de_menu(traducidos):
+	if atajo_normalizado(_atajo_de_menu(originales)) != atajo_normalizado(_atajo_de_menu(traducidos)):
 		avisos.append(f"{donde}: el atajo tras el tabulador cambió de «{_atajo_de_menu(originales)}» a «{_atajo_de_menu(traducidos)}».")
 	return errores, avisos
 

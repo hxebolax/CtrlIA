@@ -38,6 +38,8 @@ htmlcov/
 # publican como archivos de cada release, no en el código.
 /build/
 /dist/
+# Datos de la compilación (commit, rama y fecha) que escribe setup_cx.py antes de compilar.
+/app/core/_compilacion.py
 
 # ── Carpeta data: solo lo que es del programa ────────────────────────────────
 # Todo lo que la aplicación genera al usarse (configuración, base de datos,

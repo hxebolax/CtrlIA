@@ -32,6 +32,7 @@ PLANTILLA del agente «base-datos-sqlite».
 
 from __future__ import annotations
 
+import builtins
 import logging
 import os
 import re
@@ -48,6 +49,20 @@ from pathlib import Path
 from typing import Any
 
 log = logging.getLogger(__name__)
+
+
+def _(texto: str) -> str:
+	"""Traduce con el ``_`` de gettext si la aplicación lo instaló en builtins."""
+	traducir = getattr(builtins, "_", None)
+	return traducir(texto) if callable(traducir) else texto
+
+
+def ngettext(singular: str, plural: str, cantidad: int) -> str:
+	"""Plural con el ``ngettext`` de gettext si está en builtins; si no, la regla del español."""
+	traducir = getattr(builtins, "ngettext", None)
+	if callable(traducir):
+		return traducir(singular, plural, cantidad)
+	return singular if cantidad == 1 else plural
 
 VARIABLE_DATA = "APP_DATA_DIR"
 NOMBRE_POR_DEFECTO = "app.db"
@@ -208,9 +223,9 @@ class Recuperacion:
 
 	def mensaje(self) -> str:
 		if self.restaurada_desde is not None:
-			return ("La base de datos estaba dañada y se ha restaurado la copia de seguridad "
-				f"«{self.restaurada_desde.name}». Pueden faltar los cambios posteriores a esa copia.")
-		return ("La base de datos estaba dañada y no había copias de seguridad sanas: se ha creado una "
+			return _("La base de datos estaba dañada y se ha restaurado la copia de seguridad "
+				"«{copia}». Pueden faltar los cambios posteriores a esa copia.").format(copia=self.restaurada_desde.name)
+		return _("La base de datos estaba dañada y no había copias de seguridad sanas: se ha creado una "
 			"nueva vacía. El archivo dañado se conserva en la carpeta de la base de datos.")
 
 
@@ -334,7 +349,7 @@ class BaseDatos:
 	def _exigir_abierta(self) -> None:
 		if self._cerrada:
 			log.warning("Operación sobre la base de datos después de cerrarla (se descarta)")
-			raise ErrorBaseDatos("La base de datos ya está cerrada.")
+			raise ErrorBaseDatos(_("La base de datos ya está cerrada."))
 
 	# ── Apertura, integridad y recuperación ──────────────────────────────────
 
@@ -352,20 +367,20 @@ class BaseDatos:
 			except sqlite3.Error as error:
 				if _es_bloqueo(error):
 					if intento == self._reintentos:
-						raise ErrorBaseDatosBloqueada(
+						raise ErrorBaseDatosBloqueada(_(
 							"La base de datos está bloqueada por otro programa (antivirus, copia de "
 							"seguridad u otra instancia). No se ha tocado ningún dato."
-						) from error
+						)) from error
 					log.warning("Base de datos bloqueada; reintento %d de %d", intento, self._reintentos)
 					time.sleep(espera)
 					espera *= 2
 					continue
 				if not _es_corrupcion(error):
-					raise ErrorBaseDatos(f"No se pudo abrir la base de datos: {error}") from error
+					raise ErrorBaseDatos(_("No se pudo abrir la base de datos: {error}").format(error=error)) from error
 				return self._recuperar(str(error))
 			except _BaseDanada as error:
 				return self._recuperar(f"quick_check: {error}")
-		raise ErrorBaseDatos("No se pudo abrir la base de datos.")  # inalcanzable
+		raise ErrorBaseDatos(_("No se pudo abrir la base de datos."))  # inalcanzable
 
 	@staticmethod
 	def _quick_check(conexion: sqlite3.Connection, completa: bool = False) -> list[str]:
@@ -394,7 +409,7 @@ class BaseDatos:
 						os.replace(previo_destino, previo_origen)
 					except OSError:
 						log.error("No se pudo devolver %s a su sitio", previo_destino, exc_info=True)
-				raise ErrorBaseDatos(f"La base está dañada y no se pudo apartar: {error}") from error
+				raise ErrorBaseDatos(_("La base está dañada y no se pudo apartar: {error}").format(error=error)) from error
 			movidos.append((origen, destino))
 		return [destino for _origen, destino in movidos]
 
@@ -457,10 +472,10 @@ class BaseDatos:
 		actual = self.version()
 		total = len(self._migraciones)
 		if actual > total:
-			raise ErrorVersionFutura(
-				f"La base de datos es de la versión {actual} y esta aplicación solo conoce hasta la {total}. "
+			raise ErrorVersionFutura(_(
+				"La base de datos es de la versión {actual} y esta aplicación solo conoce hasta la {total}. "
 				"Se creó con una versión más nueva de la aplicación; actualízala para abrirla."
-			)
+			).format(actual=actual, total=total))
 		if actual == total:
 			return
 		if actual > 0:
@@ -482,14 +497,15 @@ class BaseDatos:
 						if migracion.desactivar_claves_foraneas:
 							rotas = tx.execute("PRAGMA foreign_key_check").fetchall()
 							if rotas:
-								raise ErrorMigracion(f"{len(rotas)} filas incumplen claves foráneas")
+								raise ErrorMigracion(ngettext(
+									"{n} fila incumple claves foráneas", "{n} filas incumplen claves foráneas", len(rotas)
+								).format(n=len(rotas)))
 						# PRAGMA no admite parámetros; «numero» es un entero nuestro.
 						tx.execute(f"PRAGMA user_version = {int(numero)}")
 				except Exception as error:
-					raise ErrorMigracion(
-						f"Falló la migración {numero} ({migracion.descripcion}); la base sigue en la versión "
-						f"{numero - 1}: {error}"
-					) from error
+					raise ErrorMigracion(_(
+						"Falló la migración {numero} ({descripcion}); la base sigue en la versión {anterior}: {error}"
+					).format(numero=numero, descripcion=_(migracion.descripcion), anterior=numero - 1, error=error)) from error
 				finally:
 					if migracion.desactivar_claves_foraneas:
 						conexion.execute("PRAGMA foreign_keys = ON")
@@ -639,7 +655,7 @@ class BaseDatos:
 		"""
 		self._exigir_abierta()
 		if self._en_transaccion():
-			raise ErrorBaseDatos("No se puede copiar la base dentro de una transacción.")
+			raise ErrorBaseDatos(_("No se puede copiar la base dentro de una transacción."))
 		self.carpeta_copias.mkdir(parents=True, exist_ok=True)
 		motivo_limpio = re.sub(r"[^A-Za-z0-9_-]+", "-", motivo).strip("-") or "copia"
 		marca = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
@@ -676,7 +692,8 @@ class BaseDatos:
 		copia = Path(copia)
 		problemas = self.integridad_de_archivo(copia)
 		if problemas:
-			raise ErrorBaseDatos(f"La copia {copia.name} no está sana: {'; '.join(problemas[:3])}")
+			raise ErrorBaseDatos(_("La copia {copia} no está sana: {problemas}").format(
+				copia=copia.name, problemas="; ".join(problemas[:3])))
 		self.copia_seguridad(motivo="antes-de-restaurar")
 		with self._candado:
 			self._cerrar_lecturas()

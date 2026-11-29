@@ -143,9 +143,9 @@ def _ejecutar(equipo: remoto.EquipoSSH, guion: str, entrada: bytes, tiempo: floa
 			creationflags=banderas, check=False,
 		)
 	except subprocess.TimeoutExpired as error:
-		raise remoto.ErrorRemoto(f"«{equipo.nombre}» no ha respondido a tiempo.") from error
+		raise remoto.ErrorRemoto(_("«{equipo}» no ha respondido a tiempo.").format(equipo=equipo.nombre)) from error
 	except OSError as error:
-		raise remoto.ErrorRemoto(f"No se pudo conectar con «{equipo.nombre}»: {error}") from error
+		raise remoto.ErrorRemoto(_("No se pudo conectar con «{equipo}»: {error}").format(equipo=equipo.nombre, error=error)) from error
 	errores = resultado.stderr.decode("utf-8", "replace")
 	if resultado.returncode == 255:
 		raise remoto.ErrorRemoto(remoto.explicar_error_ssh(errores))
@@ -258,8 +258,8 @@ def leer_claude(equipo: remoto.EquipoSSH, lectura: Lectura, incluir_archivadas: 
 	codigo, salida, errores = _ejecutar(equipo, guion_inventario(equipo.sistema), b"", TIEMPO_INVENTARIO)
 	texto = salida.decode("utf-8", "replace")
 	if "@@fin" not in texto:
-		raise remoto.ErrorRemoto(f"«{equipo.nombre}» no devolvió la lista de sesiones: "
-			+ (errores.strip().splitlines()[-1:] or ["sin respuesta"])[0][:300])
+		raise remoto.ErrorRemoto(_("«{equipo}» no devolvió la lista de sesiones: {motivo}").format(
+			equipo=equipo.nombre, motivo=(errores.strip().splitlines()[-1:] or [_("sin respuesta")])[0][:300]))
 	inventario = leer_inventario(texto)
 	recientes = sorted(((sello[1], ruta) for ruta, sello in inventario.transcripts.items() if _seguro(ruta)),
 		reverse=True)[:MAX_TRANSCRIPTS]
@@ -315,7 +315,7 @@ def copiar_transcript(equipo: remoto.EquipoSSH, ruta_remota: str, destino: Path,
 	segundos. Lanza ``ErrorRemoto`` si no se puede.
 	"""
 	if not _seguro(ruta_remota):
-		raise remoto.ErrorRemoto("Ruta del otro equipo no válida.")
+		raise remoto.ErrorRemoto(_("Ruta del otro equipo no válida."))
 	clave = str(destino)
 	with _candado_copias:
 		if minimo and destino.is_file() and time.monotonic() - _ultima_copia.get(clave, 0.0) < minimo:
@@ -329,14 +329,14 @@ def copiar_transcript(equipo: remoto.EquipoSSH, ruta_remota: str, destino: Path,
 		desde = 0
 		codigo, salida, errores = _ejecutar(equipo, GUION_COPIA, f"0 {ruta_remota}\n".encode(), TIEMPO_COPIA)
 	if codigo == 3:
-		raise remoto.ErrorRemoto(f"Esta sesión ya no está en «{equipo.nombre}».")
+		raise remoto.ErrorRemoto(_("Esta sesión ya no está en «{equipo}».").format(equipo=equipo.nombre))
 	if codigo != 0:
-		raise remoto.ErrorRemoto(f"No se pudo leer la sesión en «{equipo.nombre}»: "
-			+ (errores.strip().splitlines()[-1:] or ["error desconocido"])[0][:300])
+		raise remoto.ErrorRemoto(_("No se pudo leer la sesión en «{equipo}»: {motivo}").format(
+			equipo=equipo.nombre, motivo=(errores.strip().splitlines()[-1:] or [_("error desconocido")])[0][:300]))
 	try:
 		nuevo = gzip.decompress(salida) if salida else b""
 	except (OSError, EOFError, zlib.error) as error:
-		raise remoto.ErrorRemoto(f"La sesión llegó dañada desde «{equipo.nombre}».") from error
+		raise remoto.ErrorRemoto(_("La sesión llegó dañada desde «{equipo}».").format(equipo=equipo.nombre)) from error
 	if desde == 0:
 		temporal = destino.with_suffix(".parcial")
 		temporal.write_bytes(nuevo)

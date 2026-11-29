@@ -255,7 +255,7 @@ class DialogoGrupos(wx.Dialog):
 	def _columnas_def() -> dict[str, tuple[str, int]]:
 		from app.ui.lectura_listas import COLUMNAS_GRUPOS
 
-		return COLUMNAS_GRUPOS
+		return {clave: (_(cabecera), ancho) for clave, (cabecera, ancho) in COLUMNAS_GRUPOS.items()}
 
 	def _columnas(self) -> list[str]:
 		from app.ui.lectura_listas import COLUMNAS_GRUPOS, GRUPOS_PREDETERMINADAS, columnas_validas

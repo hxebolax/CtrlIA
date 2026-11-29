@@ -31,9 +31,9 @@ from typing import Any
 log = logging.getLogger(__name__)
 
 #: Cada decisión y cómo se dice, de menos a más estricta (Codex: forbidden gana a prompt, y prompt a allow).
-CLASES = (("allow", "Permitido sin preguntar"), ("prompt", "Pregunta siempre"), ("forbidden", "Nunca se permite"))
+CLASES = (("allow", N_("Permitido sin preguntar")), ("prompt", N_("Pregunta siempre")), ("forbidden", N_("Nunca se permite")))
 #: Codex rechaza lo que una regla dice preguntar si la sesión nunca pregunta (``exec_policy.rs``).
-PROMPT_SIN_PREGUNTAS = "Se rechaza en esta sesión, que nunca pregunta"
+PROMPT_SIN_PREGUNTAS = N_("Se rechaza en esta sesión, que nunca pregunta")
 #: Un archivo de reglas mayor que esto no se lee: los de Codex ocupan unos kilobytes.
 MAX_TAMANO = 1024 * 1024
 #: La lista termina aquí, para que un archivo enorme no entierre el resto de la nota.
@@ -41,11 +41,11 @@ MAX_REGLAS = 500
 #: Una regla más larga se corta: cada una se queda en una línea o dos que leer.
 MAX_ORDEN = 300
 
-INTRODUCCION = ("Reglas guardadas de Codex. Valen en todas sus sesiones, aquí, en la app de Codex o en una consola. Cada "
+INTRODUCCION = N_("Reglas guardadas de Codex. Valen en todas sus sesiones, aquí, en la app de Codex o en una consola. Cada "
 	"regla cubre cualquier orden que empiece por esas palabras, y una orden permitida se ejecuta fuera de los límites de "
 	"esta carpeta: puede cambiar archivos en otros sitios y usar la red. Las de la carpeta .codex de un proyecto solo "
 	"valen ahí, si es un proyecto de confianza. Ctrl+IA solo las lee: se cambian en Codex o editando el archivo.")
-SIN_REGLAS = "Las reglas guardadas de Codex no permiten nada más."
+SIN_REGLAS = N_("Las reglas guardadas de Codex no permiten nada más.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,7 +96,9 @@ def _palabra(valor: Any) -> str | None:
 		# Con espacios o comillas (un guion de PowerShell entero), entre comillas para que se lea como una palabra.
 		return '"' + _visible(" ".join(valor.split()).replace("\\", "\\\\").replace('"', '\\"')) + '"'
 	if isinstance(valor, list) and valor and all(isinstance(v, str) for v in valor):
-		return "(" + " o ".join(str(_palabra(v)) for v in valor) + ")"
+		# Traductores: separa las alternativas de una palabra de la orden, como en «git (push o pull)»; conserve los espacios.
+		separador = pgettext("alternativas de una palabra de una orden", " o ")
+		return "(" + separador.join(str(_palabra(v)) for v in valor) + ")"
 	return None
 
 
@@ -178,26 +180,27 @@ def describir(reglas: list[ReglaCodex], ilegibles: Sequence[str] = (), otras: in
 	etiquetas = dict(CLASES)
 	if nunca_pregunta:
 		etiquetas["prompt"] = PROMPT_SIN_PREGUNTAS
-	lineas = [INTRODUCCION]
+	lineas = [_(INTRODUCCION)]
 	if not reglas and not ilegibles and not otras:
-		lineas.append(SIN_REGLAS)
+		lineas.append(_(SIN_REGLAS))
 	mostradas = 0
 	for ruta in dict.fromkeys(regla.ruta for regla in reglas):
 		if mostradas == MAX_REGLAS:
 			break
-		lineas.append(f"En {_visible(ruta)}:")
+		lineas.append(_("En {ruta}:").format(ruta=_visible(ruta)))
 		for clase, _etiqueta in CLASES:
 			for regla in (r for r in reglas if r.ruta == ruta and r.decision == clase):
 				if mostradas == MAX_REGLAS:
 					break
-				lineas.append(f"{etiquetas[clase]}: órdenes que empiezan por {regla.orden}.")
+				# Traductores: {clase} es «Permitido sin preguntar», «Pregunta siempre» o «Nunca se permite».
+				lineas.append(_("{clase}: órdenes que empiezan por {orden}.").format(clase=_(etiquetas[clase]), orden=regla.orden))
 				mostradas += 1
 	faltan = len(reglas) - mostradas
 	if faltan:
-		lineas.append(f"{faltan} reglas más no caben aquí: abre el archivo para verlas." if faltan != 1
-			else "1 regla más no cabe aquí: abre el archivo para verla.")
+		lineas.append(ngettext("{n} regla más no cabe aquí: abre el archivo para verla.",
+			"{n} reglas más no caben aquí: abre el archivo para verlas.", faltan).format(n=faltan))
 	if otras:
-		lineas.append(f"{otras} entradas de los archivos de reglas no se pueden enseñar aquí: abre el archivo para verlas." if otras != 1
-			else "1 entrada de los archivos de reglas no se puede enseñar aquí: abre el archivo para verla.")
-	lineas += [f"No se ha podido leer {_visible(ruta)}, así que sus reglas no salen aquí." for ruta in ilegibles]
+		lineas.append(ngettext("{n} entrada de los archivos de reglas no se puede enseñar aquí: abre el archivo para verla.",
+			"{n} entradas de los archivos de reglas no se pueden enseñar aquí: abre el archivo para verlas.", otras).format(n=otras))
+	lineas += [_("No se ha podido leer {ruta}, así que sus reglas no salen aquí.").format(ruta=_visible(ruta)) for ruta in ilegibles]
 	return "\n".join(lineas)

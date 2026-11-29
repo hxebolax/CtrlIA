@@ -55,15 +55,23 @@ EXTENSIONES = {".md": "md", ".markdown": "md", ".html": "html", ".htm": "html", 
 _ALIAS_FORMATO = {"md": "md", "markdown": "md", "html": "html", "htm": "html", "txt": "txt", "texto": "txt"}
 
 
-#: Nombre visible de los datos conocidos del encabezado.
+#: Nombre visible de los datos conocidos del encabezado (se traduce al escribirlo).
 _ETIQUETAS_DATOS = {
-	"agente": "Agente",
-	"carpeta": "Carpeta",
-	"modelo": "Modelo",
-	"origen": "Origen",
-	"creada": "Creada",
-	"estado": "Estado",
+	"agente": N_("Agente"),
+	"carpeta": N_("Carpeta"),
+	"modelo": N_("Modelo"),
+	"origen": N_("Origen"),
+	"creada": N_("Creada"),
+	"estado": N_("Estado"),
+	"equipo": N_("Equipo"),
 }
+
+
+def _idioma_html() -> str:
+	"""El atributo ``lang`` de la página: el idioma de la interfaz («es», «en», «pt-BR»...)."""
+	from app.core import i18n
+
+	return (i18n.idioma_actual() or i18n.IDIOMA_BASE).replace("_", "-")
 
 _ESTILO = """
 :root { color-scheme: light dark; }
@@ -218,7 +226,7 @@ def a_html(mensajes: Sequence[MensajeVista], titulo: str, datos: Mapping[str, An
 	titulo = titulo or _("Conversación")
 	partes = [
 		"<!DOCTYPE html>",
-		'<html lang="es">',
+		'<html lang="{idioma}">'.format(idioma=html.escape(_idioma_html())),
 		"<head>",
 		'<meta charset="utf-8">',
 		'<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -298,7 +306,7 @@ def _markdown_grupo(titulo: str, descripcion: str, conversaciones: Sequence[Conv
 
 def _html_grupo(titulo: str, descripcion: str, conversaciones: Sequence[Conversacion]) -> str:
 	partes = [
-		"<!DOCTYPE html>", '<html lang="es">', "<head>", '<meta charset="utf-8">',
+		"<!DOCTYPE html>", '<html lang="{idioma}">'.format(idioma=html.escape(_idioma_html())), "<head>", '<meta charset="utf-8">',
 		'<meta name="viewport" content="width=device-width, initial-scale=1">',
 		"<title>{t}</title>".format(t=html.escape(titulo)), "<style>{e}</style>".format(e=_ESTILO), "</head>", "<body>",
 		"<header>", "<h1>{t}</h1>".format(t=html.escape(titulo)),

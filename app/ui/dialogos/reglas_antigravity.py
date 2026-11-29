@@ -53,40 +53,40 @@ class TipoRegla:
 TIPOS_REGLA: tuple[TipoRegla, ...] = (
 	TipoRegla(
 		"orden",
-		"Ejecutar órdenes que empiezan por…",
-		"&Principio de la orden:",
-		"Permite ejecutar cualquier orden de terminal que empiece por lo que escribas. "
+		N_("Ejecutar órdenes que empiezan por…"),
+		N_("&Principio de la orden:"),
+		N_("Permite ejecutar cualquier orden de terminal que empiece por lo que escribas. "
 		"Ejemplo: «git» permite git status, git diff, git commit…; «npm run test» permite solo esa orden "
-		"y sus variantes. Se guarda como command(git).",
+		"y sus variantes. Se guarda como command(git)."),
 	),
 	TipoRegla(
 		"regex",
-		"Ejecutar órdenes que cumplen una expresión regular…",
-		"&Expresión regular:",
-		"Para usuarios avanzados: permite las órdenes que cumplan la expresión regular que escribas. "
-		"Ejemplo: «^(git|npm) .*» permite cualquier orden de git o de npm. Se guarda como command(regex:^(git|npm) .*).",
+		N_("Ejecutar órdenes que cumplen una expresión regular…"),
+		N_("&Expresión regular:"),
+		N_("Para usuarios avanzados: permite las órdenes que cumplan la expresión regular que escribas. "
+		"Ejemplo: «^(git|npm) .*» permite cualquier orden de git o de npm. Se guarda como command(regex:^(git|npm) .*)."),
 	),
 	TipoRegla(
 		"escritura",
-		"Escribir en la carpeta o archivo…",
-		"Carpeta o archi&vo:",
-		"Permite a Antigravity crear y modificar archivos dentro de la carpeta o en el archivo que escribas "
-		"(ruta completa). Ejemplo: «C:\\Proyectos\\mi-web». Se guarda como write_file(C:\\Proyectos\\mi-web).",
+		N_("Escribir en la carpeta o archivo…"),
+		N_("Carpeta o archi&vo:"),
+		N_("Permite a Antigravity crear y modificar archivos dentro de la carpeta o en el archivo que escribas "
+		"(ruta completa). Ejemplo: «C:\\Proyectos\\mi-web». Se guarda como write_file(C:\\Proyectos\\mi-web)."),
 	),
 	TipoRegla(
 		"mcp",
-		"Usar las herramientas de un servidor MCP…",
-		"&Servidor MCP (o servidor/herramienta):",
-		"Permite a Antigravity usar las herramientas externas de un servidor MCP sin preguntar. Escribe solo el "
+		N_("Usar las herramientas de un servidor MCP…"),
+		N_("&Servidor MCP (o servidor/herramienta):"),
+		N_("Permite a Antigravity usar las herramientas externas de un servidor MCP sin preguntar. Escribe solo el "
 		"nombre del servidor para todas sus herramientas (por ejemplo «github», que se guarda como mcp(github/*)), "
-		"o servidor/herramienta para una sola (por ejemplo «github/create_issue»).",
+		"o servidor/herramienta para una sola (por ejemplo «github/create_issue»)."),
 	),
 	TipoRegla(
 		"manual",
-		"Regla escrita a mano",
-		"&Regla completa:",
-		"Escribe la regla exactamente como la entiende Antigravity CLI; se guarda tal cual. "
-		"Ejemplo: «command(python -m pytest)». Úsalo solo si sabes qué formato espera.",
+		N_("Regla escrita a mano"),
+		N_("&Regla completa:"),
+		N_("Escribe la regla exactamente como la entiende Antigravity CLI; se guarda tal cual. "
+		"Ejemplo: «command(python -m pytest)». Úsalo solo si sabes qué formato espera."),
 	),
 )
 

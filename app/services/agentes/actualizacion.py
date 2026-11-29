@@ -142,7 +142,7 @@ def _consola_powershell(ruta: str, *argumentos: str) -> tuple[str, ...]:
 	partes = " ".join([_comillas_powershell(ruta), *(_comillas_powershell(a) for a in argumentos)])
 	return (
 		"powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
-		f"try {{ & {partes} }} catch {{ Write-Host $_ }} finally {{ Read-Host 'Pulsa Intro para cerrar' }}",
+		f"try {{ & {partes} }} catch {{ Write-Host $_ }} finally {{ Read-Host {_comillas_powershell(_('Pulsa Intro para cerrar'))} }}",
 	)
 
 
@@ -222,17 +222,17 @@ def version_npm(paquete: str, ejecutar: Ejecutor | None = None, npm: Sequence[st
 	Lanza :class:`ErrorActualizacion` con el motivo si no se puede saber.
 	"""
 	if not paquete_valido(paquete):
-		raise ErrorActualizacion("El nombre del paquete de npm no es válido.")
+		raise ErrorActualizacion(_("El nombre del paquete de npm no es válido."))
 	base = list(npm) if npm else orden_npm()
 	if not base:
-		raise ErrorActualizacion("No se ha encontrado npm (Node.js) en este equipo.")
+		raise ErrorActualizacion(_("No se ha encontrado npm (Node.js) en este equipo."))
 	try:
 		codigo, salida, error = (ejecutar or _ejecutar)([*base, "view", paquete, "version", "--json"], tiempo)
 	except (OSError, procesos.subprocess.SubprocessError) as fallo:
-		raise ErrorActualizacion("npm no respondió a tiempo.") from fallo
+		raise ErrorActualizacion(_("npm no respondió a tiempo.")) from fallo
 	if codigo != 0:
-		ultima = (error.strip().splitlines() or ["error desconocido"])[-1]
-		raise ErrorActualizacion("npm no pudo consultar la versión: " + ultima[:200])
+		ultima = (error.strip().splitlines() or [_("error desconocido")])[-1]
+		raise ErrorActualizacion(_("npm no pudo consultar la versión: {error}").format(error=ultima[:200]))
 	texto = (salida or "").strip()
 	try:
 		valor = json.loads(texto)
@@ -241,7 +241,7 @@ def version_npm(paquete: str, ejecutar: Ejecutor | None = None, npm: Sequence[st
 	if isinstance(valor, list):  # con varias etiquetas, npm puede devolver una lista: la última es la más nueva
 		valor = valor[-1] if valor else ""
 	if not isinstance(valor, str) or not _RE_VERSION.search(valor):
-		raise ErrorActualizacion("npm no devolvió una versión que se entienda.")
+		raise ErrorActualizacion(_("npm no devolvió una versión que se entienda."))
 	return valor.strip()
 
 
@@ -284,7 +284,7 @@ class ComprobadorVersiones:
 		if not propia:
 			evento.wait(TIEMPO_NPM + 5)
 			with self._candado:
-				return self._guardadas.get(paquete) or VersionDisponible(error="La consulta no terminó a tiempo.")
+				return self._guardadas.get(paquete) or VersionDisponible(error=_("La consulta no terminó a tiempo."))
 		try:
 			try:
 				resultado = VersionDisponible(version=self._consultar(paquete), consultada=self._reloj())
@@ -292,7 +292,7 @@ class ComprobadorVersiones:
 				resultado = VersionDisponible(error=str(error), consultada=self._reloj())
 			except Exception as error:  # noqa: BLE001 - una consulta rota no debe tumbar la lista de agentes
 				log.warning("No se pudo consultar la versión de %s", paquete, exc_info=True)
-				resultado = VersionDisponible(error=f"Error inesperado: {error}", consultada=self._reloj())
+				resultado = VersionDisponible(error=_("Error inesperado: {error}").format(error=error), consultada=self._reloj())
 			with self._candado:
 				self._guardadas[paquete] = resultado
 			return resultado

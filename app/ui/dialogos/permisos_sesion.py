@@ -40,19 +40,19 @@ _RE_REGLA = re.compile(r"^([A-Za-z][A-Za-z0-9_.:-]*)(?:\((.*)\))?$", re.DOTALL)
 
 #: Nombre en español de las herramientas de Claude Code más habituales.
 _HERRAMIENTAS = {
-	"Bash": "Ejecutar órdenes",
-	"PowerShell": "Ejecutar órdenes de PowerShell",
-	"Read": "Leer archivos",
-	"Write": "Escribir archivos",
-	"Edit": "Editar archivos",
-	"MultiEdit": "Editar archivos",
-	"NotebookEdit": "Editar cuadernos",
-	"Glob": "Buscar archivos",
-	"Grep": "Buscar texto",
-	"WebFetch": "Leer páginas web",
-	"WebSearch": "Buscar en internet",
-	"Task": "Lanzar subagentes",
-	"Agent": "Lanzar subagentes",
+	"Bash": N_("Ejecutar órdenes"),
+	"PowerShell": N_("Ejecutar órdenes de PowerShell"),
+	"Read": N_("Leer archivos"),
+	"Write": N_("Escribir archivos"),
+	"Edit": N_("Editar archivos"),
+	"MultiEdit": N_("Editar archivos"),
+	"NotebookEdit": N_("Editar cuadernos"),
+	"Glob": N_("Buscar archivos"),
+	"Grep": N_("Buscar texto"),
+	"WebFetch": N_("Leer páginas web"),
+	"WebSearch": N_("Buscar en internet"),
+	"Task": N_("Lanzar subagentes"),
+	"Agent": N_("Lanzar subagentes"),
 }
 
 

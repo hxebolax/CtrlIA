@@ -31,7 +31,14 @@ import wx
 
 from app.services import catalogo_skills as servicio
 from app.services.almacen import Almacen, SkillCatalogo
-from app.services.catalogo_skills import CATEGORIA_EJEMPLOS, CatalogoSkills, ErrorCatalogo, FichaSkill, ResultadoBusqueda
+from app.services.catalogo_skills import (
+	CATEGORIA_EJEMPLOS,
+	CatalogoSkills,
+	ErrorCatalogo,
+	FichaSkill,
+	ResultadoBusqueda,
+	nombre_categoria,
+)
 from app.ui import avisos, visor_ayuda
 from app.ui.accesibilidad import voz
 from app.ui.accesibilidad.casillas import CheckListBoxAccesible
@@ -490,11 +497,15 @@ class DialogoGestorSkills(wx.Dialog):
 			return None
 		if indice == 1:
 			return ""
-		return self.campo_categoria.GetString(indice)
+		from app.services.catalogo_skills import categoria_de_nombre
+
+		return categoria_de_nombre(self.campo_categoria.GetString(indice))
 
 	def _rellenar_categorias(self) -> None:
 		anterior = self.categoria_filtro()
-		opciones = [_("Todas"), _("Sin categoría"), *self.catalogo.categorias()]
+		from app.services.catalogo_skills import nombre_categoria
+
+		opciones = [_("Todas"), _("Sin categoría"), *(nombre_categoria(c) for c in self.catalogo.categorias())]
 		if list(self.campo_categoria.GetItems()) != opciones:
 			self.campo_categoria.SetItems(opciones)
 		if anterior is None:
@@ -502,7 +513,7 @@ class DialogoGestorSkills(wx.Dialog):
 		elif anterior == "":
 			self.campo_categoria.SetSelection(1)
 		else:
-			posicion = next((i for i, o in enumerate(opciones) if i > 1 and o.casefold() == anterior.casefold()), 0)
+			posicion = next((i for i, o in enumerate(opciones) if i > 1 and o.casefold() == nombre_categoria(anterior).casefold()), 0)
 			self.campo_categoria.SetSelection(posicion)
 
 	def recargar(self, seleccionar_id: int | None = None) -> None:
@@ -512,7 +523,7 @@ class DialogoGestorSkills(wx.Dialog):
 		self._rellenar_categorias()
 		self.skills = self.catalogo.listar(self.categoria_filtro(), self.campo_buscar.GetValue())
 		filas = [
-			[s.nombre, s.categoria, s.descripcion, s.carpeta, texto_estado(s)]
+			[s.nombre, nombre_categoria(s.categoria), s.descripcion, s.carpeta, texto_estado(s)]
 			for s in self.skills
 		]
 		self.lista.reemplazar_filas(filas, conservar_foco=False)
@@ -881,7 +892,7 @@ class DialogoGestorSkills(wx.Dialog):
 		self.recargar()
 		if anadidas:
 			avisos.anunciar(_("Se han vuelto a añadir {n} skills de ejemplo, en la categoría «{c}».").format(
-				n=anadidas, c=CATEGORIA_EJEMPLOS), interrumpir=True)
+				n=anadidas, c=nombre_categoria(CATEGORIA_EJEMPLOS)), interrumpir=True)
 		else:
 			avisos.anunciar(_("Ya tienes todas las skills de ejemplo en el catálogo."), interrumpir=True)
 		return anadidas

@@ -51,6 +51,11 @@ def _(texto: str) -> str:
 	return traducir(texto) if callable(traducir) and traducir is not _ else texto
 
 
+def N_(texto: str) -> str:  # noqa: N802 - convención de gettext
+	"""Marca un texto para traducir sin traducirlo aún: las tablas de abajo se traducen al mostrarlas con ``_``."""
+	return texto
+
+
 NOMBRE_ARCHIVO = "teclas.json"
 VERSION_ARCHIVO = 1
 #: Cuántas acciones usadas recientemente se recuerdan para «Buscar una acción».
@@ -87,44 +92,45 @@ _NOMBRES_TECLA = {
 	"grave": "`", "backquote": "`", "acentograve": "`", "leftbracket": "[", "rightbracket": "]",
 }
 PUNTUACION = ",./;-=\\'`[]"
-#: Cómo se dice cada tecla con nombre (como en la lista de teclas).
+#: Cómo se dice cada tecla con nombre (como en la lista de teclas). Se traduce en ``para_leer``.
+# Traductores: nombres de teclas como se dicen y se ven en la lista de teclas («Mayús» es Shift, «Intro» es Enter).
 _PARA_LEER = {
-	"Shift": "Mayús", "Enter": "Intro", "Delete": "Supr", "Insert": "Insert", "Home": "Inicio", "End": "Fin",
-	"PageUp": "RePág", "PageDown": "AvPág", "Up": "Arriba", "Down": "Abajo", "Left": "Izquierda",
-	"Right": "Derecha", "Space": "Espacio", "Backspace": "Retroceso", "CapsLock": "Bloq Mayús",
-	"Apps": "Aplicaciones",
+	"Shift": N_("Mayús"), "Enter": N_("Intro"), "Delete": N_("Supr"), "Insert": N_("Insert"), "Home": N_("Inicio"), "End": N_("Fin"),
+	"PageUp": N_("RePág"), "PageDown": N_("AvPág"), "Up": N_("Arriba"), "Down": N_("Abajo"), "Left": N_("Izquierda"),
+	"Right": N_("Derecha"), "Space": N_("Espacio"), "Backspace": N_("Retroceso"), "CapsLock": N_("Bloq Mayús"),
+	"Apps": N_("Aplicaciones"),
 }
 _MOVIMIENTO = {"Up", "Down", "Left", "Right", "Home", "End", "PageUp", "PageDown"}
 
 #: Teclas que el programa se reserva: significan algo en una parte de la ventana o en
-#: todas, y no se pueden dar a ninguna orden. Se dice «X no se puede usar: <motivo>».
+#: todas, y no se pueden dar a ninguna orden. Se dice «X no se puede usar: <motivo>» (motivo traducido con ``_``).
 FIJAS: dict[str, str] = {
-	"Enter": _("abre la sesión o el mensaje elegido y pulsa el botón predeterminado de los cuadros"),
-	"Shift+Enter": _("abre el mensaje como texto plano y empieza una línea nueva"),
-	"Ctrl+Enter": _("envía el mensaje desde el cuadro de respuesta"),
-	"Ctrl+Shift+Enter": _("envía ahora, interrumpiendo al agente"),
-	"Ctrl+Alt+Enter": _("añade el mensaje al turno en marcha"),
-	"Delete": _("oculta la sesión elegida y borra texto"),
-	"Shift+Delete": _("borra para siempre la sesión elegida"),
-	"Ctrl+C": _("copia"),
-	"Ctrl+H": _("dice para qué sirve el control enfocado"),
-	"F6": _("pasa a la zona siguiente de la ventana"),
-	"Shift+F6": _("pasa a la zona anterior de la ventana"),
-	"F10": _("lleva a la barra de menús"),
-	"Shift+F10": _("abre el menú contextual"),
-	"Alt+F4": _("cierra la ventana"),
-	"Escape": _("cierra los cuadros y vuelve a la lista de sesiones"),
-	"Tab": _("pasa de un control a otro"),
-	"Shift+Tab": _("pasa de un control a otro"),
-	**{f"Ctrl+{numero}": _("lee una columna en las listas") for numero in "0123456789"},
+	"Enter": N_("abre la sesión o el mensaje elegido y pulsa el botón predeterminado de los cuadros"),
+	"Shift+Enter": N_("abre el mensaje como texto plano y empieza una línea nueva"),
+	"Ctrl+Enter": N_("envía el mensaje desde el cuadro de respuesta"),
+	"Ctrl+Shift+Enter": N_("envía ahora, interrumpiendo al agente"),
+	"Ctrl+Alt+Enter": N_("añade el mensaje al turno en marcha"),
+	"Delete": N_("oculta la sesión elegida y borra texto"),
+	"Shift+Delete": N_("borra para siempre la sesión elegida"),
+	"Ctrl+C": N_("copia"),
+	"Ctrl+H": N_("dice para qué sirve el control enfocado"),
+	"F6": N_("pasa a la zona siguiente de la ventana"),
+	"Shift+F6": N_("pasa a la zona anterior de la ventana"),
+	"F10": N_("lleva a la barra de menús"),
+	"Shift+F10": N_("abre el menú contextual"),
+	"Alt+F4": N_("cierra la ventana"),
+	"Escape": N_("cierra los cuadros y vuelve a la lista de sesiones"),
+	"Tab": N_("pasa de un control a otro"),
+	"Shift+Tab": N_("pasa de un control a otro"),
+	**{f"Ctrl+{numero}": N_("lee una columna en las listas") for numero in "0123456789"},
 }
 #: Teclas que nunca pueden ser atajo, con cualquier modificador.
 _SIEMPRE_RESERVADAS = {
-	"Space": _("escribe un espacio y marca elementos en las listas"),
-	"Backspace": _("borra texto"),
-	"Delete": _("borra texto"),
-	"Tab": _("pasa de un control a otro"),
-	"Escape": _("cierra los cuadros y vuelve a la lista de sesiones"),
+	"Space": N_("escribe un espacio y marca elementos en las listas"),
+	"Backspace": N_("borra texto"),
+	"Delete": N_("borra texto"),
+	"Tab": N_("pasa de un control a otro"),
+	"Escape": N_("cierra los cuadros y vuelve a la lista de sesiones"),
 }
 
 
@@ -188,7 +194,7 @@ def para_leer(tecla: str) -> str:
 	"""``tecla`` (normalizada) como se dice y se ve: «Ctrl+Mayús+Q», «Alt+Intro». ``""`` si no hay."""
 	if not tecla:
 		return ""
-	return "+".join(_PARA_LEER.get(trozo, trozo) for trozo in tecla.split("+"))
+	return "+".join(_(_PARA_LEER[trozo]) if trozo in _PARA_LEER else trozo for trozo in tecla.split("+"))
 
 
 def tecla_de_etiqueta(etiqueta: str) -> str:
@@ -316,7 +322,7 @@ def motivo_rechazo(
 	"""
 	leer = para_leer(tecla)
 	if tecla in FIJAS:
-		return _("{tecla} no se puede usar: {motivo}.").format(tecla=leer, motivo=FIJAS[tecla])
+		return _("{tecla} no se puede usar: {motivo}.").format(tecla=leer, motivo=_(FIJAS[tecla]))
 	modificadores, nombre = partes(tecla)
 	funcion = es_tecla_de_funcion(nombre)
 	if nombre == "Insert":
@@ -328,7 +334,7 @@ def motivo_rechazo(
 	if nombre in _MOVIMIENTO:
 		return _("{tecla} mueve por la ventana y por el texto: no puede ser un atajo.").format(tecla=para_leer(nombre))
 	if nombre in _SIEMPRE_RESERVADAS:
-		return _("{tecla} {motivo}: no puede ser un atajo.").format(tecla=para_leer(nombre), motivo=_SIEMPRE_RESERVADAS[nombre])
+		return _("{tecla} {motivo}: no puede ser un atajo.").format(tecla=para_leer(nombre), motivo=_(_SIEMPRE_RESERVADAS[nombre]))
 	if nombre == "F4" and "Alt" in modificadores:
 		return _("{tecla} cierra la ventana: no puede ser un atajo.").format(tecla=leer)
 	if not modificadores and not funcion:
@@ -725,7 +731,9 @@ def _textos_de_tecla(tecla: str) -> str:
 	if not tecla:
 		return ""
 	leida = para_leer(tecla)
-	return " ".join({tecla, leida, leida.replace("Ctrl", "Control"), leida.replace("Mayús", "Mayúsculas")})
+	# También en español (sin traducir): «ctrl+mayús+n» encuentra la orden con la interfaz en otro idioma.
+	espanol = "+".join(_PARA_LEER.get(trozo, trozo) for trozo in tecla.split("+"))
+	return " ".join({tecla, leida, espanol, leida.replace("Ctrl", "Control"), espanol.replace("Mayús", "Mayúsculas")})
 
 
 def buscar_acciones(acciones: Sequence[Accion], texto: str, recientes: Sequence[str] = ()) -> list[Accion]:

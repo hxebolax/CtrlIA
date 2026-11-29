@@ -180,7 +180,9 @@ class DialogoAgentes(wx.Dialog):
 	def nombre(self, identificador: str) -> str:
 		"""Nombre visible del agente."""
 		proveedor = self.proveedor(identificador)
-		return getattr(proveedor, "nombre", "") or nombre_agente(identificador)
+		# Traductores: el nombre y la descripción de algunos agentes van marcados con N_ en su proveedor.
+		nombre = getattr(proveedor, "nombre", "") or ""
+		return (_(nombre) if nombre else "") or nombre_agente(identificador)
 
 	def _valores(self, identificador: str) -> list[str]:
 		comprobando = identificador in self.pendientes
@@ -362,7 +364,7 @@ class DialogoAgentes(wx.Dialog):
 		partes = [self.nombre(identificador)]
 		descripcion = getattr(proveedor, "descripcion", "") or ""
 		if descripcion:
-			partes.append(descripcion)
+			partes.append(_(descripcion))
 		estado = self.estados.get(identificador)
 		if estado is not None and estado.ruta:
 			partes.append(_("Programa: {ruta}").format(ruta=estado.ruta))

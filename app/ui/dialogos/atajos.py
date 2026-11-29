@@ -46,7 +46,7 @@ _MODIFICADORES = {
 	wx.WXK_SHIFT, wx.WXK_CONTROL, wx.WXK_ALT, wx.WXK_RAW_CONTROL, wx.WXK_WINDOWS_LEFT, wx.WXK_WINDOWS_RIGHT,
 	wx.WXK_MENU, wx.WXK_NUMLOCK, wx.WXK_SCROLL,
 }
-COLUMNAS = [(_("Acción"), 320), (_("Tecla"), 170), (_("Estado"), 110), (_("Menú"), 130)]
+COLUMNAS = [(N_("Acción"), 320), (N_("Tecla"), 170), (N_("Estado"), 110), (N_("Menú"), 130)]
 
 
 def tecla_del_evento(evento: wx.KeyEvent) -> str:
@@ -251,7 +251,7 @@ class DialogoAtajos(wx.Dialog):
 		sizer.Add(self.filtro, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
 		self.etiqueta = wx.StaticText(panel, label=_("&Acciones:"))
 		sizer.Add(self.etiqueta, 0, wx.LEFT | wx.RIGHT | wx.TOP, 6)
-		self.lista = ListaAccesible(panel, _("Acciones"), COLUMNAS)
+		self.lista = ListaAccesible(panel, _("Acciones"), [(_(cabecera), ancho) for cabecera, ancho in COLUMNAS])
 		self.lista.SetHelpText(_(
 			"Todas las acciones de los menús cuya tecla puedes cambiar, con su tecla, si la has cambiado y su menú. "
 			"Intro cambia la tecla; Suprimir se la quita; en el menú contextual también puedes volver a la de fábrica. "

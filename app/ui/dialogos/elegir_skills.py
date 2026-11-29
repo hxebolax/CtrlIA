@@ -69,7 +69,9 @@ def texto_casilla(skill: SkillCatalogo) -> str:
 	"""Texto de una skill en la lista de casillas: «nombre (categoría) — descripción»."""
 	texto = skill.nombre
 	if skill.categoria:
-		texto += f" ({skill.categoria})"
+		from app.services.catalogo_skills import nombre_categoria
+
+		texto += " ({categoria})".format(categoria=nombre_categoria(skill.categoria))
 	if not servicio.disponible(skill):
 		texto += " " + _("(no encontrada)")
 	if skill.descripcion:
@@ -141,13 +143,17 @@ class PanelSkills(wx.Panel):
 			return None
 		if indice == 1:
 			return ""
-		return self.campo_categoria.GetString(indice)
+		from app.services.catalogo_skills import categoria_de_nombre
+
+		return categoria_de_nombre(self.campo_categoria.GetString(indice))
 
 	def _rellenar_categorias(self) -> None:
 		if self.campo_categoria is None or self.catalogo is None:
 			return
 		anterior = self.categoria_filtro()
-		opciones = [_("Todas"), _("Sin categoría"), *self.catalogo.categorias()]
+		from app.services.catalogo_skills import nombre_categoria
+
+		opciones = [_("Todas"), _("Sin categoría"), *(nombre_categoria(c) for c in self.catalogo.categorias())]
 		if list(self.campo_categoria.GetItems()) != opciones:
 			self.campo_categoria.SetItems(opciones)
 		if anterior is None:
@@ -155,7 +161,7 @@ class PanelSkills(wx.Panel):
 		elif anterior == "":
 			posicion = 1
 		else:
-			posicion = next((i for i, o in enumerate(opciones) if i > 1 and o.casefold() == anterior.casefold()), 0)
+			posicion = next((i for i, o in enumerate(opciones) if i > 1 and o.casefold() == nombre_categoria(anterior).casefold()), 0)
 		self.campo_categoria.SetSelection(posicion)
 
 	def _sincronizar(self) -> None:

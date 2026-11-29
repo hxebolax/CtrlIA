@@ -106,9 +106,10 @@ def test_avisa_de_cadenas_no_extraibles(tmp_path):
 	_entradas, problemas = extraer_cadenas.extraer(raiz)
 	errores = [str(p) for p in problemas if p.grave]
 	avisos = [str(p) for p in problemas if not p.grave]
-	assert len(errores) == 5
+	# _(variable) no es un error: traduce al mostrarlo un texto marcado con N_ donde se define.
+	assert len(errores) == 4
 	assert any("f-string" in e and "ventana.py:26" in e for e in errores)
-	assert any("variable «variable»" in e for e in errores)
+	assert not any("variable «variable»" in e for e in errores)
 	assert any("formatea con %" in e for e in errores)
 	assert any(".format()" in e for e in errores)
 	assert any("cabecera del catálogo" in e for e in errores)

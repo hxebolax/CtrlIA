@@ -20,6 +20,13 @@ from pathlib import Path
 
 from app.core.base_datos import Migracion
 
+
+def N_(texto: str) -> str:  # noqa: N802 - convención de gettext
+	"""Marca un texto para traducir sin traducirlo aún: la descripción va en español al registro y traducida
+	en el mensaje de error de una migración fallida."""
+	return texto
+
+
 log = logging.getLogger(__name__)
 
 
@@ -133,7 +140,7 @@ def _migrar_catalogo_a_skills(conexion: sqlite3.Connection) -> None:
 
 MIGRACIONES: tuple[Migracion, ...] = (
 	Migracion(
-		"Sesiones propias, mensajes, metadatos, grupos, plantillas y carpetas recientes",
+		N_("Sesiones propias, mensajes, metadatos, grupos, plantillas y carpetas recientes"),
 		sql="""
 			-- Sesiones creadas o continuadas desde Ctrl+IA.
 			CREATE TABLE sesiones (
@@ -207,7 +214,7 @@ MIGRACIONES: tuple[Migracion, ...] = (
 		""",
 	),
 	Migracion(
-		"Grupos con descripción, carpeta y agente predeterminados, y orden propio de sus sesiones",
+		N_("Grupos con descripción, carpeta y agente predeterminados, y orden propio de sus sesiones"),
 		sql="""
 			-- Lo que la persona apunta sobre el grupo (por ejemplo, de qué trata una investigación)
 			-- y con qué se crean las sesiones nuevas dentro de él.
@@ -224,7 +231,7 @@ MIGRACIONES: tuple[Migracion, ...] = (
 		""",
 	),
 	Migracion(
-		"Sesiones dadas por terminadas",
+		N_("Sesiones dadas por terminadas"),
 		sql="""
 			-- Cuándo se dio la sesión por terminada (0 = no lo está). Si después hay
 			-- actividad nueva, vuelve a contar como activa sin que nadie la desmarque.
@@ -232,7 +239,7 @@ MIGRACIONES: tuple[Migracion, ...] = (
 		""",
 	),
 	Migracion(
-		"Mensajes favoritos y catálogo de agentes (habilidades)",
+		N_("Mensajes favoritos y catálogo de agentes (habilidades)"),
 		sql="""
 			-- Mensajes favoritos de cualquier sesión (propia, de otro programa o importada).
 			-- «mensaje» es el identificador estable del mensaje dentro de su sesión (el id del
@@ -269,7 +276,7 @@ MIGRACIONES: tuple[Migracion, ...] = (
 		""",
 	),
 	Migracion(
-		"Catálogo de skills (en la 1.5.0 y anteriores, «agentes»)",
+		N_("Catálogo de skills (en la 1.5.0 y anteriores, «agentes»)"),
 		sql="""
 			-- Los «agentes» del catálogo de la 1.5.0 y anteriores son skills (carpetas con su SKILL.md).
 			ALTER TABLE agentes RENAME TO skills;
@@ -279,7 +286,7 @@ MIGRACIONES: tuple[Migracion, ...] = (
 		funcion=_migrar_catalogo_a_skills,
 	),
 	Migracion(
-		"Vista combinada de las conversaciones automáticas entre sesiones",
+		N_("Vista combinada de las conversaciones automáticas entre sesiones"),
 		sql="""
 			-- La conversación intercalada, para que no se pierda al cerrar. Cada mensaje sigue
 			-- además en su sesión; por eso, si se borra una de las dos, se borra con ella.

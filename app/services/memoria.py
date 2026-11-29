@@ -53,9 +53,11 @@ from app.services.historial.claude import codificar_carpeta, raiz_claude
 
 log = logging.getLogger(__name__)
 
-#: Ámbitos (texto visible de la columna «Ámbito»).
-GLOBAL = "Global"
-PROYECTO = "Proyecto"
+#: Ámbitos (texto visible de la columna «Ámbito»). Se comparan: se traducen al mostrarlos, con ``_(archivo.ambito)``.
+# Traductores: ámbito de un archivo de instrucciones (vale para todos los proyectos).
+GLOBAL = N_("Global")
+# Traductores: ámbito de un archivo de instrucciones (solo el proyecto de la sesión).
+PROYECTO = N_("Proyecto")
 
 #: Grupos de agentes, en el orden por defecto.
 CLAUDE = "claude"
@@ -63,11 +65,11 @@ CODEX = "codex"
 ANTIGRAVITY = "antigravity"
 GRUPOS = (CLAUDE, CODEX, ANTIGRAVITY)
 
-#: Nombre visible de cada grupo.
+#: Nombre visible de cada grupo (se traduce al mostrarlo).
 NOMBRES_GRUPO = {
 	CLAUDE: "Claude",
 	CODEX: "Codex",
-	ANTIGRAVITY: "Antigravity y Gemini",
+	ANTIGRAVITY: N_("Antigravity y Gemini"),
 }
 
 #: Clases de archivo.
@@ -201,46 +203,47 @@ def _extensiones_claude(base: Path, ambito: str) -> list[ArchivoMemoria]:
 	"""Agentes personalizados, habilidades y comandos de una carpeta de Claude Code."""
 	archivos = []
 	for ruta in _listar(base / "agents", "*.md"):
-		archivos.append(_encontrado(f"Agente personalizado: {ruta.stem}", ruta, ambito, CLAUDE, AGENTE))
+		archivos.append(_encontrado(_("Agente personalizado: {nombre}").format(nombre=ruta.stem), ruta, ambito, CLAUDE, AGENTE))
 	for ruta in _listar(base / "skills", "*/SKILL.md"):
-		archivos.append(_encontrado(f"Habilidad: {ruta.parent.name}", ruta, ambito, CLAUDE, HABILIDAD))
+		archivos.append(_encontrado(_("Habilidad: {nombre}").format(nombre=ruta.parent.name), ruta, ambito, CLAUDE, HABILIDAD))
 	for ruta in _listar(base / "commands", "*.md", recursivo=True):
-		archivos.append(_encontrado(f"Comando: /{ruta.stem}", ruta, ambito, CLAUDE, COMANDO))
+		archivos.append(_encontrado(_("Comando: /{nombre}").format(nombre=ruta.stem), ruta, ambito, CLAUDE, COMANDO))
 	return archivos
 
 
 def _archivos_claude(carpeta: Path | None) -> list[ArchivoMemoria]:
 	raiz = raiz_claude()
 	archivos = [
-		_fijo("Tus instrucciones generales para Claude", raiz / "CLAUDE.md", GLOBAL, CLAUDE, INSTRUCCIONES),
-		_fijo("Ajustes de Claude Code", raiz / "settings.json", GLOBAL, CLAUDE, AJUSTES),
+		_fijo(_("Tus instrucciones generales para Claude"), raiz / "CLAUDE.md", GLOBAL, CLAUDE, INSTRUCCIONES),
+		_fijo(_("Ajustes de Claude Code"), raiz / "settings.json", GLOBAL, CLAUDE, AJUSTES),
 	]
 	archivos += _extensiones_claude(raiz, GLOBAL)
 	if carpeta is None:
 		return archivos
 	archivos += [
-		_fijo("Instrucciones de este proyecto", carpeta / "CLAUDE.md", PROYECTO, CLAUDE, INSTRUCCIONES),
-		_fijo("Tus instrucciones privadas de este proyecto", carpeta / "CLAUDE.local.md", PROYECTO, CLAUDE, INSTRUCCIONES),
+		_fijo(_("Instrucciones de este proyecto"), carpeta / "CLAUDE.md", PROYECTO, CLAUDE, INSTRUCCIONES),
+		_fijo(_("Tus instrucciones privadas de este proyecto"), carpeta / "CLAUDE.local.md", PROYECTO, CLAUDE, INSTRUCCIONES),
 		_fijo(
-			"Instrucciones de este proyecto (carpeta .claude)", carpeta / ".claude" / "CLAUDE.md", PROYECTO, CLAUDE,
+			_("Instrucciones de este proyecto (carpeta .claude)"), carpeta / ".claude" / "CLAUDE.md", PROYECTO, CLAUDE,
 			INSTRUCCIONES,
 		),
-		_fijo("Ajustes de Claude Code de este proyecto", carpeta / ".claude" / "settings.json", PROYECTO, CLAUDE, AJUSTES),
+		_fijo(_("Ajustes de Claude Code de este proyecto"), carpeta / ".claude" / "settings.json", PROYECTO, CLAUDE, AJUSTES),
 	]
 	privados = carpeta / ".claude" / "settings.local.json"
 	if _es_archivo(privados):
-		archivos.append(_encontrado("Tus ajustes privados de Claude Code en este proyecto", privados, PROYECTO, CLAUDE, AJUSTES))
+		archivos.append(_encontrado(_("Tus ajustes privados de Claude Code en este proyecto"), privados, PROYECTO, CLAUDE, AJUSTES))
 	archivos += _extensiones_claude(carpeta / ".claude", PROYECTO)
 	memoria = carpeta_memoria_claude(carpeta)
 	notas = _listar(memoria, "*.md")
 	if not notas:
-		archivos.append(_fijo("Memoria automática del proyecto", memoria / "MEMORY.md", PROYECTO, CLAUDE, MEMORIA))
+		archivos.append(_fijo(_("Memoria automática del proyecto"), memoria / "MEMORY.md", PROYECTO, CLAUDE, MEMORIA))
 	else:
 		notas.sort(key=lambda r: (r.name.upper() != "MEMORY.MD", r.name.lower()))
 		for ruta in notas:
-			nombre = "Memoria automática del proyecto"
 			if ruta.name.upper() != "MEMORY.MD":
-				nombre += f": {ruta.stem}"
+				nombre = _("Memoria automática del proyecto: {nota}").format(nota=ruta.stem)
+			else:
+				nombre = _("Memoria automática del proyecto")
 			archivos.append(_encontrado(nombre, ruta, PROYECTO, CLAUDE, MEMORIA))
 	return archivos
 
@@ -253,7 +256,7 @@ def _si_existe(nombre: str, ruta: Path, ambito: str, agente: str, tipo: str) -> 
 def _habilidades(carpeta: Path, ambito: str, agente: str) -> list[ArchivoMemoria]:
 	"""Habilidades de una carpeta ``skills``: cada una es ``<nombre>/SKILL.md``."""
 	return [
-		_encontrado(f"Habilidad: {ruta.parent.name}", ruta, ambito, agente, HABILIDAD)
+		_encontrado(_("Habilidad: {nombre}").format(nombre=ruta.parent.name), ruta, ambito, agente, HABILIDAD)
 		for ruta in _listar(carpeta, "*/SKILL.md")
 	]
 
@@ -273,9 +276,10 @@ def _memorias_codex(raiz: Path) -> list[ArchivoMemoria]:
 		key=lambda par: (par[0].as_posix().upper() != "MEMORY.MD", par[0].as_posix().lower()))
 	archivos = []
 	for relativa, ruta in relativas:
-		nombre = "Memoria de Codex"
 		if relativa.as_posix().upper() != "MEMORY.MD":
-			nombre += f": {relativa.with_suffix('').as_posix()}"
+			nombre = _("Memoria de Codex: {nota}").format(nota=relativa.with_suffix("").as_posix())
+		else:
+			nombre = _("Memoria de Codex")
 		archivos.append(_encontrado(nombre, ruta, GLOBAL, CODEX, MEMORIA))
 	return archivos
 
@@ -283,22 +287,22 @@ def _memorias_codex(raiz: Path) -> list[ArchivoMemoria]:
 def _archivos_codex(carpeta: Path | None) -> list[ArchivoMemoria]:
 	raiz = raiz_codex()
 	archivos = [
-		_fijo("Tus instrucciones generales para Codex", raiz / "AGENTS.md", GLOBAL, CODEX, INSTRUCCIONES),
+		_fijo(_("Tus instrucciones generales para Codex"), raiz / "AGENTS.md", GLOBAL, CODEX, INSTRUCCIONES),
 		*_si_existe(
-			"Tus instrucciones generales para Codex que sustituyen a AGENTS.md (AGENTS.override.md)",
+			_("Tus instrucciones generales para Codex que sustituyen a AGENTS.md (AGENTS.override.md)"),
 			raiz / "AGENTS.override.md", GLOBAL, CODEX, INSTRUCCIONES,
 		),
-		_fijo("Ajustes de Codex", raiz / "config.toml", GLOBAL, CODEX, AJUSTES),
+		_fijo(_("Ajustes de Codex"), raiz / "config.toml", GLOBAL, CODEX, AJUSTES),
 	]
 	archivos += _habilidades(raiz / "skills", GLOBAL, CODEX)
 	archivos += _habilidades(Path.home() / ".agents" / "skills", GLOBAL, CODEX)
 	for ruta in _listar(raiz / "prompts", "*.md"):
-		archivos.append(_encontrado(f"Comando: /prompts:{ruta.stem}", ruta, GLOBAL, CODEX, COMANDO))
+		archivos.append(_encontrado(_("Comando: /prompts:{nombre}").format(nombre=ruta.stem), ruta, GLOBAL, CODEX, COMANDO))
 	archivos += _memorias_codex(raiz)
 	if carpeta is not None:
 		archivos.append(_agents_md_proyecto(carpeta, CODEX))
 		archivos += _si_existe(
-			"Instrucciones de este proyecto para Codex que sustituyen a AGENTS.md (AGENTS.override.md)",
+			_("Instrucciones de este proyecto para Codex que sustituyen a AGENTS.md (AGENTS.override.md)"),
 			carpeta / "AGENTS.override.md", PROYECTO, CODEX, INSTRUCCIONES,
 		)
 		archivos += _habilidades(carpeta / ".agents" / "skills", PROYECTO, CODEX)
@@ -307,7 +311,7 @@ def _archivos_codex(carpeta: Path | None) -> list[ArchivoMemoria]:
 
 def _agents_md_proyecto(carpeta: Path, agente: str) -> ArchivoMemoria:
 	return _fijo(
-		"Instrucciones de este proyecto para varios agentes (AGENTS.md)", carpeta / "AGENTS.md", PROYECTO, agente,
+		_("Instrucciones de este proyecto para varios agentes (AGENTS.md)"), carpeta / "AGENTS.md", PROYECTO, agente,
 		INSTRUCCIONES,
 	)
 
@@ -315,20 +319,20 @@ def _agents_md_proyecto(carpeta: Path, agente: str) -> ArchivoMemoria:
 def _archivos_antigravity(carpeta: Path | None) -> list[ArchivoMemoria]:
 	raiz = raiz_gemini()
 	archivos = [
-		_fijo("Tus instrucciones generales para Gemini y Antigravity", raiz / "GEMINI.md", GLOBAL, ANTIGRAVITY, INSTRUCCIONES),
+		_fijo(_("Tus instrucciones generales para Gemini y Antigravity"), raiz / "GEMINI.md", GLOBAL, ANTIGRAVITY, INSTRUCCIONES),
 		_fijo(
-			"Ajustes y reglas de permisos de Antigravity CLI", raiz / "antigravity-cli" / "settings.json", GLOBAL,
+			_("Ajustes y reglas de permisos de Antigravity CLI"), raiz / "antigravity-cli" / "settings.json", GLOBAL,
 			ANTIGRAVITY, AJUSTES,
 		),
 	]
 	if carpeta is None:
 		return archivos
 	archivos += [
-		_fijo("Instrucciones de este proyecto para Gemini y Antigravity", carpeta / "GEMINI.md", PROYECTO, ANTIGRAVITY, INSTRUCCIONES),
+		_fijo(_("Instrucciones de este proyecto para Gemini y Antigravity"), carpeta / "GEMINI.md", PROYECTO, ANTIGRAVITY, INSTRUCCIONES),
 		_agents_md_proyecto(carpeta, ANTIGRAVITY),
 	]
 	for ruta in _listar(carpeta / ".agents" / "skills", "*/SKILL.md"):
-		archivos.append(_encontrado(f"Habilidad: {ruta.parent.name}", ruta, PROYECTO, ANTIGRAVITY, HABILIDAD))
+		archivos.append(_encontrado(_("Habilidad: {nombre}").format(nombre=ruta.parent.name), ruta, PROYECTO, ANTIGRAVITY, HABILIDAD))
 	return archivos
 
 
@@ -434,32 +438,33 @@ def plantilla_para(archivo: ArchivoMemoria) -> str:
 	"""Texto inicial, breve y en español, de un archivo de instrucciones nuevo."""
 	nombre = archivo.ruta.name
 	if archivo.agente == CODEX or nombre.upper() == "AGENTS.MD":
-		quien = "Codex y otros agentes que leen AGENTS.md" if archivo.ambito == PROYECTO else "Codex"
+		quien = _("Codex y otros agentes que leen AGENTS.md") if archivo.ambito == PROYECTO else "Codex"
 	elif archivo.agente == ANTIGRAVITY:
-		quien = "Gemini y Antigravity"
+		quien = _("Gemini y Antigravity")
 	else:
 		quien = "Claude"
 	if nombre.lower() == "claude.local.md":
-		titulo = "Mis instrucciones privadas para este proyecto"
-		cuando = (
-			f"{quien} lee este archivo cada vez que trabaja en este proyecto. Es solo para ti: "
+		titulo = _("Mis instrucciones privadas para este proyecto")
+		cuando = _(
+			"{quien} lee este archivo cada vez que trabaja en este proyecto. Es solo para ti: "
 			"no lo compartas con el resto del equipo (añádelo a .gitignore si usas git)."
-		)
+		).format(quien=quien)
 	elif archivo.ambito == PROYECTO:
-		titulo = "Instrucciones de este proyecto"
-		cuando = (
-			f"{quien} lee este archivo cada vez que trabaja en este proyecto. Explica de qué trata el proyecto, "
+		titulo = _("Instrucciones de este proyecto")
+		cuando = _(
+			"{quien} lee este archivo cada vez que trabaja en este proyecto. Explica de qué trata el proyecto, "
 			"cómo se prueba y qué normas debe seguir."
-		)
+		).format(quien=quien)
 	else:
-		titulo = f"Mis instrucciones para {quien}"
-		cuando = f"{quien} lee este archivo al empezar cada sesión, en todos tus proyectos."
+		titulo = _("Mis instrucciones para {quien}").format(quien=quien)
+		cuando = _("{quien} lee este archivo al empezar cada sesión, en todos tus proyectos.").format(quien=quien)
 	return (
 		f"# {titulo}\n\n"
-		f"{cuando} Escribe debajo, en frases sencillas, cómo quieres que trabaje: una instrucción por línea. "
-		"Puedes borrar o cambiar todo lo que hay aquí.\n\n"
-		"## Instrucciones\n\n"
-		"- Respóndeme en español de España.\n"
+		+ _("{cuando} Escribe debajo, en frases sencillas, cómo quieres que trabaje: una instrucción por línea. "
+			"Puedes borrar o cambiar todo lo que hay aquí.").format(cuando=cuando)
+		+ "\n\n## " + _("Instrucciones") + "\n\n"
+		# Traductores: primera instrucción de ejemplo del archivo nuevo; póngala en el idioma de la traducción.
+		+ "- " + _("Respóndeme en español de España.") + "\n"
 	)
 
 
@@ -470,7 +475,7 @@ def crear_desde_plantilla(archivo: ArchivoMemoria) -> Path:
 	de instrucciones ``.md`` y ``OSError`` si no se puede escribir.
 	"""
 	if archivo.tipo != INSTRUCCIONES or archivo.ruta.suffix.lower() != ".md":
-		raise ValueError("Solo se pueden crear archivos de instrucciones .md")
+		raise ValueError(_("Solo se pueden crear archivos de instrucciones .md"))
 	ruta = Path(archivo.ruta)
 	ruta.parent.mkdir(parents=True, exist_ok=True)
 	# «x»: falla si el archivo apareció entre tanto; nunca se pisa nada.
@@ -528,7 +533,7 @@ def cargar_para_editar(ruta: Path) -> TextoEditable:
 	"""
 	ruta = Path(ruta)
 	if demasiado_grande(ruta):
-		raise ErrorMemoria("El archivo ocupa más de 1 MB: ábrelo con el editor.")
+		raise ErrorMemoria(_("El archivo ocupa más de 1 MB: ábrelo con el editor."))
 	firma = _firma(ruta)
 	datos = ruta.read_bytes()
 	bom = datos.startswith(b"\xef\xbb\xbf")
@@ -536,7 +541,7 @@ def cargar_para_editar(ruta: Path) -> TextoEditable:
 		texto = datos.decode("utf-8-sig")
 	except UnicodeDecodeError as error:
 		# Con bytes que no son UTF-8, guardar lo editado los cambiaría: no se edita aquí.
-		raise ErrorMemoria("El archivo no está en UTF-8: ábrelo con el editor para no estropearlo.") from error
+		raise ErrorMemoria(_("El archivo no está en UTF-8: ábrelo con el editor para no estropearlo.")) from error
 	fin = "\r\n" if texto.count("\r\n") > texto.count("\n") - texto.count("\r\n") else "\n"
 	return TextoEditable(texto.replace("\r\n", "\n"), firma, fin, bom)
 
@@ -564,7 +569,7 @@ def copia_de_seguridad(ruta: Path, carpeta: Path) -> Path | None:
 			vieja.unlink(missing_ok=True)
 		return destino
 	except OSError as error:
-		raise ErrorMemoria(f"No se pudo hacer la copia de seguridad: {error.strerror or error}") from error
+		raise ErrorMemoria(_("No se pudo hacer la copia de seguridad: {error}").format(error=error.strerror or error)) from error
 
 
 def _comprobar_formato(ruta: Path, texto: str) -> None:
@@ -578,7 +583,9 @@ def _comprobar_formato(ruta: Path, texto: str) -> None:
 
 			tomllib.loads(texto)
 	except ValueError as error:
-		raise ErrorMemoria(f"El texto no es {sufijo[1:].upper()} válido y no se ha guardado: {error}") from error
+		# Traductores: {formato} es JSON o TOML.
+		raise ErrorMemoria(_("El texto no es {formato} válido y no se ha guardado: {error}").format(
+			formato=sufijo[1:].upper(), error=error)) from error
 
 
 def escribir_atomico(ruta: Path, contenido: bytes) -> None:
@@ -610,7 +617,7 @@ def guardar_texto(ruta: Path, texto: str, carpeta_copias: Path, cargado: TextoEd
 	"""
 	ruta = Path(ruta)
 	if cargado is not None and not forzar and _firma(ruta) != cargado.firma:
-		raise ArchivoCambiado("El archivo ha cambiado desde que lo abriste (quizá lo ha escrito el agente).")
+		raise ArchivoCambiado(_("El archivo ha cambiado desde que lo abriste (quizá lo ha escrito el agente)."))
 	_comprobar_formato(ruta, texto)
 	copia = copia_de_seguridad(ruta, carpeta_copias)
 	fin = cargado.fin_linea if cargado is not None else "\n"
@@ -619,7 +626,7 @@ def guardar_texto(ruta: Path, texto: str, carpeta_copias: Path, cargado: TextoEd
 	try:
 		escribir_atomico(ruta, contenido)
 	except OSError as error:
-		raise ErrorMemoria(f"No se pudo guardar {ruta}: {error.strerror or error}") from error
+		raise ErrorMemoria(_("No se pudo guardar {ruta}: {error}").format(ruta=ruta, error=error.strerror or error)) from error
 	log.info("Archivo de los agentes guardado: %s (copia: %s)", ruta, copia)
 	return copia
 
@@ -628,12 +635,12 @@ def guardar_texto(ruta: Path, texto: str, carpeta_copias: Path, cargado: TextoEd
 # Memoria automática de Claude Code: añadir y borrar
 # --------------------------------------------------------------------------
 
-#: Tipos de memoria de Claude Code (``metadata.type``) con su nombre en español.
+#: Tipos de memoria de Claude Code (``metadata.type``) con su nombre en español (se traduce al mostrarlo).
 TIPOS_MEMORIA = {
-	"user": "Sobre ti",
-	"feedback": "Cómo quieres que trabaje",
-	"project": "Sobre el proyecto",
-	"reference": "Dónde encontrar información",
+	"user": N_("Sobre ti"),
+	"feedback": N_("Cómo quieres que trabaje"),
+	"project": N_("Sobre el proyecto"),
+	"reference": N_("Dónde encontrar información"),
 }
 
 #: Nombres de Windows que no pueden ser un archivo.
@@ -673,13 +680,13 @@ def anadir_memoria_claude(carpeta_proyecto: Path, titulo: str, descripcion: str,
 	descripcion = _una_linea(descripcion)
 	texto = (texto or "").strip()
 	if not nombre:
-		raise ValueError("Escribe un nombre para la memoria (con alguna letra o número).")
+		raise ValueError(_("Escribe un nombre para la memoria (con alguna letra o número)."))
 	if not descripcion or not texto:
-		raise ValueError("La memoria necesita una descripción y un texto.")
+		raise ValueError(_("La memoria necesita una descripción y un texto."))
 	if tipo not in TIPOS_MEMORIA:
-		raise ValueError("Tipo de memoria desconocido.")
+		raise ValueError(_("Tipo de memoria desconocido."))
 	if nombre == "memory":
-		raise ValueError("Ese nombre lo usa el índice de la memoria: elige otro.")
+		raise ValueError(_("Ese nombre lo usa el índice de la memoria: elige otro."))
 	carpeta = carpeta_memoria_claude(Path(carpeta_proyecto))
 	carpeta.mkdir(parents=True, exist_ok=True)
 	ruta = carpeta / f"{nombre}.md"
@@ -698,7 +705,7 @@ def anadir_memoria_claude(carpeta_proyecto: Path, titulo: str, descripcion: str,
 		escribir_atomico(indice, nuevo.encode("utf-8"))
 	except (OSError, UnicodeDecodeError):
 		log.warning("No se pudo apuntar la memoria %s en MEMORY.md", nombre, exc_info=True)
-		raise ErrorMemoria("La memoria se ha creado, pero no se pudo apuntar en MEMORY.md.") from None
+		raise ErrorMemoria(_("La memoria se ha creado, pero no se pudo apuntar en MEMORY.md.")) from None
 	log.info("Memoria de Claude Code añadida: %s", ruta)
 	return ruta
 
@@ -711,7 +718,7 @@ def borrar_memoria_claude(ruta: Path, carpeta_copias: Path) -> Path | None:
 	"""
 	ruta = Path(ruta)
 	if not es_memoria_claude(ruta) or ruta.name.upper() == "MEMORY.MD":
-		raise ValueError("Solo se pueden borrar desde aquí las notas de la memoria automática de Claude Code.")
+		raise ValueError(_("Solo se pueden borrar desde aquí las notas de la memoria automática de Claude Code."))
 	copia = copia_de_seguridad(ruta, carpeta_copias)
 	indice = ruta.parent / "MEMORY.md"
 	try:
@@ -719,7 +726,7 @@ def borrar_memoria_claude(ruta: Path, carpeta_copias: Path) -> Path | None:
 	except FileNotFoundError:
 		log.debug("La memoria %s ya no estaba", ruta)
 	except OSError as error:
-		raise ErrorMemoria(f"No se pudo borrar {ruta.name}: {error.strerror or error}") from error
+		raise ErrorMemoria(_("No se pudo borrar {nombre}: {error}").format(nombre=ruta.name, error=error.strerror or error)) from error
 	if indice.is_file():
 		try:
 			texto = indice.read_bytes().decode("utf-8-sig")
@@ -733,7 +740,8 @@ def borrar_memoria_claude(ruta: Path, carpeta_copias: Path) -> Path | None:
 			try:
 				escribir_atomico(indice, "".join(quedan).encode("utf-8"))
 			except OSError as error:
-				raise ErrorMemoria(f"La nota se ha borrado, pero no se pudo quitar de MEMORY.md: {error.strerror or error}") from error
+				raise ErrorMemoria(_("La nota se ha borrado, pero no se pudo quitar de MEMORY.md: {error}").format(
+					error=error.strerror or error)) from error
 	log.info("Memoria de Claude Code borrada: %s", ruta)
 	return copia
 
@@ -749,8 +757,8 @@ def comprobar_nombre_subagente(nombre: str) -> str:
 	"""El nombre si vale (minúsculas, dígitos y guiones, sin nombres reservados de Windows); si no, ``ValueError``."""
 	nombre = (nombre or "").strip()
 	if not _RE_NOMBRE_AGENTE.match(nombre) or nombre in _RESERVADOS_WINDOWS:
-		raise ValueError("El nombre solo puede tener letras minúsculas sin tildes, números y guiones, y empezar por "
-			"una letra o un número (por ejemplo, revisor-de-codigo).")
+		raise ValueError(_("El nombre solo puede tener letras minúsculas sin tildes, números y guiones, y empezar por "
+			"una letra o un número (por ejemplo, revisor-de-codigo)."))
 	return nombre
 
 
@@ -760,7 +768,7 @@ def ruta_subagente(agente: str, nombre: str) -> Path:
 		return raiz_claude() / "agents" / f"{nombre}.md"
 	if agente == CODEX:
 		return raiz_codex() / "agents" / f"{nombre}.toml"
-	raise ValueError("Solo se pueden crear subagentes de Claude Code y de Codex.")
+	raise ValueError(_("Solo se pueden crear subagentes de Claude Code y de Codex."))
 
 
 def crear_subagente(agente: str, nombre: str, descripcion: str, instrucciones: str, herramientas: str = "") -> Path:
@@ -775,12 +783,12 @@ def crear_subagente(agente: str, nombre: str, descripcion: str, instrucciones: s
 	descripcion = _una_linea(descripcion)
 	instrucciones = (instrucciones or "").strip()
 	if not descripcion or not instrucciones:
-		raise ValueError("El subagente necesita una descripción y unas instrucciones.")
+		raise ValueError(_("El subagente necesita una descripción y unas instrucciones."))
 	ruta = ruta_subagente(agente, nombre)
 	if agente == CLAUDE:
 		lista = ", ".join(h for h in (parte.strip() for parte in (herramientas or "").replace("\n", ",").split(",")) if h)
 		if any(caracter in lista for caracter in "\"'#:{}[]"):
-			raise ValueError("Las herramientas se escriben separadas por comas, como Read, Grep, Bash.")
+			raise ValueError(_("Las herramientas se escriben separadas por comas, como Read, Grep, Bash."))
 		cabecera = f"---\nname: {nombre}\ndescription: {json.dumps(descripcion, ensure_ascii=False)}\n"
 		if lista:
 			cabecera += f"tools: {lista}\n"

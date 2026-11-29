@@ -24,12 +24,27 @@ MAX_SALIDA = 16000
 MAX_TERMINADAS = 50
 
 ESTADOS = {
-	"en_marcha": "en marcha",
-	"completada": "terminada",
-	"fallida": "fallida",
-	"detenida": "detenida",
+	"en_marcha": N_("en marcha"),
+	"completada": N_("terminada"),
+	"fallida": N_("fallida"),
+	"detenida": N_("detenida"),
 }
-CLASES = {"subagente": "Subagente", "orden": "Orden", "otra": "Tarea"}
+CLASES = {"subagente": N_("Subagente"), "orden": N_("Orden"), "otra": N_("Tarea")}
+
+
+def _estado(estado: str) -> str:
+	"""Nombre visible de un estado (traducido); un estado desconocido se muestra tal cual."""
+	texto = ESTADOS.get(estado)
+	return _(texto) if texto else estado
+
+
+def _usos_y_tokens(tarea: Tarea) -> list[str]:
+	cifras = []
+	if tarea.usos_herramientas:
+		cifras.append(ngettext("{n} uso de herramientas", "{n} usos de herramientas", tarea.usos_herramientas).format(n=tarea.usos_herramientas))
+	if tarea.tokens:
+		cifras.append(ngettext("{n} token", "{n} tokens", tarea.tokens).format(n=tarea.tokens))
+	return cifras
 
 
 @dataclass
@@ -65,19 +80,19 @@ class Tarea:
 	def nombre(self) -> str:
 		"""«Subagente 'contar archivos' (general-purpose)», «Orden: npm test»..."""
 		if self.clase == "orden":
-			return "Orden: " + (self.orden or self.titulo or self.id)
-		base = CLASES.get(self.clase, "Tarea")
+			return _("Orden: {orden}").format(orden=self.orden or self.titulo or self.id)
+		base = _(CLASES.get(self.clase, CLASES["otra"]))
 		titulo = self.titulo or self.id
-		tipo = f" ({self.tipo_agente})" if self.tipo_agente and self.tipo_agente not in titulo else ""
-		return f"{base} «{titulo}»{tipo}"
+		if self.tipo_agente and self.tipo_agente not in titulo:
+			# Traductores: {clase} es «Subagente», «Orden» o «Tarea»; {tipo}, el tipo de subagente.
+			return _("{clase} «{titulo}» ({tipo})").format(clase=base, titulo=titulo, tipo=self.tipo_agente)
+		# Traductores: {clase} es «Subagente», «Orden» o «Tarea».
+		return _("{clase} «{titulo}»").format(clase=base, titulo=titulo)
 
 	def fila(self) -> str:
 		"""Lo que dice su fila en la lista: nombre, estado, cifras y lo que hace ahora."""
-		partes = [self.nombre(), ESTADOS.get(self.estado, self.estado)]
-		if self.usos_herramientas:
-			partes.append(f"{self.usos_herramientas} usos de herramientas")
-		if self.tokens:
-			partes.append(f"{self.tokens} tokens")
+		partes = [self.nombre(), _estado(self.estado)]
+		partes += _usos_y_tokens(self)
 		segundos = self.segundos()
 		if segundos >= 1:
 			partes.append(_duracion(segundos))
@@ -94,44 +109,48 @@ class Tarea:
 
 	def detalle(self) -> str:
 		"""Todo lo que se sabe de ella, en texto para leer línea a línea."""
-		lineas = [self.nombre(), f"Estado: {ESTADOS.get(self.estado, self.estado)}."]
+		lineas = [self.nombre(), _("Estado: {estado}.").format(estado=_estado(self.estado))]
 		if self.tipo_agente:
-			lineas.append(f"Tipo de subagente: {self.tipo_agente}.")
+			lineas.append(_("Tipo de subagente: {tipo}.").format(tipo=self.tipo_agente))
 		if self.orden:
-			lineas.append(f"Orden: {self.orden}")
+			lineas.append(_("Orden: {orden}").format(orden=self.orden))
 		if self.segundo_plano:
-			lineas.append("Corre en segundo plano: la conversación sigue sin esperarla.")
-		cifras = []
-		if self.usos_herramientas:
-			cifras.append(f"{self.usos_herramientas} usos de herramientas")
-		if self.tokens:
-			cifras.append(f"{self.tokens} tokens")
+			lineas.append(_("Corre en segundo plano: la conversación sigue sin esperarla."))
+		cifras = _usos_y_tokens(self)
 		cifras.append(_duracion(self.segundos()))
-		lineas.append("Lleva " + ", ".join(cifras) + "." if self.en_marcha else "Ha usado " + ", ".join(cifras) + ".")
+		if self.en_marcha:
+			# Traductores: {cifras} es una lista como «3 usos de herramientas, 1200 tokens, 5 s».
+			lineas.append(_("Lleva {cifras}.").format(cifras=", ".join(cifras)))
+		else:
+			# Traductores: {cifras} es una lista como «3 usos de herramientas, 1200 tokens, 5 s».
+			lineas.append(_("Ha usado {cifras}.").format(cifras=", ".join(cifras)))
 		if self.encargo:
-			lineas += ["", "Encargo:", self.encargo]
+			lineas += ["", _("Encargo:"), self.encargo]
 		if self.paso and self.en_marcha:
-			lineas += ["", "Ahora: " + self.paso]
+			lineas += ["", _("Ahora: {paso}").format(paso=self.paso)]
 		if self.pasos:
-			lineas += ["", "Pasos:"] + [f"- {paso}" for paso in self.pasos]
+			lineas += ["", _("Pasos:")] + [f"- {paso}" for paso in self.pasos]
 		if self.resumen:
-			lineas += ["", "Resumen:", self.resumen]
+			lineas += ["", _("Resumen:"), self.resumen]
 		if self.salida:
-			lineas += ["", "Salida (el final):", self.salida]
+			lineas += ["", _("Salida (el final):"), self.salida]
 		if self.archivo_salida:
-			lineas += ["", f"Su salida completa está en: {self.archivo_salida}"]
+			lineas += ["", _("Su salida completa está en: {ruta}").format(ruta=self.archivo_salida)]
 		return "\n".join(lineas)
 
 
 def _duracion(segundos: float) -> str:
 	segundos = int(segundos)
 	if segundos < 60:
-		return f"{segundos} s"
+		# Traductores: duración abreviada en segundos.
+		return _("{s} s").format(s=segundos)
 	minutos, segundos = divmod(segundos, 60)
 	if minutos < 60:
-		return f"{minutos} min {segundos} s"
+		# Traductores: duración abreviada en minutos y segundos.
+		return _("{min} min {s} s").format(min=minutos, s=segundos)
 	horas, minutos = divmod(minutos, 60)
-	return f"{horas} h {minutos} min"
+	# Traductores: duración abreviada en horas y minutos.
+	return _("{h} h {min} min").format(h=horas, min=minutos)
 
 
 @dataclass(frozen=True)
@@ -239,11 +258,15 @@ class RegistroActividad:
 		otras = [t for t in vivas if t.clase not in ("subagente", "orden")]
 		partes = []
 		if subagentes:
-			partes.append(f"{len(subagentes)} subagente" + ("s" if len(subagentes) != 1 else ""))
+			partes.append(ngettext("{n} subagente", "{n} subagentes", len(subagentes)).format(n=len(subagentes)))
 		if ordenes:
-			partes.append(f"{len(ordenes)} orden" + ("es" if len(ordenes) != 1 else ""))
+			partes.append(ngettext("{n} orden", "{n} órdenes", len(ordenes)).format(n=len(ordenes)))
 		if otras:
-			partes.append(f"{len(otras)} tarea" + ("s" if len(otras) != 1 else ""))
-		cuantas = " y ".join([", ".join(partes[:-1]), partes[-1]] if len(partes) > 1 else partes)
-		nombres = "; ".join(t.nombre() + (f": {t.paso}" if t.paso else "") for t in vivas[:3])
-		return f"En marcha {cuantas}: {nombres}."
+			partes.append(ngettext("{n} tarea", "{n} tareas", len(otras)).format(n=len(otras)))
+		if len(partes) > 1:
+			# Traductores: une el último elemento de una enumeración («2 subagentes, 1 orden y 1 tarea»).
+			cuantas = _("{lista} y {ultimo}").format(lista=", ".join(partes[:-1]), ultimo=partes[-1])
+		else:
+			cuantas = partes[0]
+		nombres = "; ".join(f"{t.nombre()}: {t.paso}" if t.paso else t.nombre() for t in vivas[:3])
+		return _("En marcha {cuantas}: {nombres}.").format(cuantas=cuantas, nombres=nombres)

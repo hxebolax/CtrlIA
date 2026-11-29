@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 
 #: Lo que se dice en lugar de un bloque de código con «avisar».
-AVISO_CODIGO = "Bloque de código."
+AVISO_CODIGO = N_("Bloque de código.")
 
 _VALLA = re.compile(r"^[ \t]*(```|~~~)", re.MULTILINE)
 _BLOQUE = re.compile(r"(?ms)^[ \t]*(```|~~~)[^\n]*\n.*?(?:^[ \t]*\1[ \t]*$|\Z)")
@@ -48,7 +48,8 @@ def para_voz(texto: str, avisar_codigo: bool = False) -> str:
 	if not texto:
 		return ""
 	if avisar_codigo:
-		texto = _BLOQUE.sub(lambda _m: AVISO_CODIGO + "\n", texto)
+		aviso = _(AVISO_CODIGO) + "\n"
+		texto = _BLOQUE.sub(lambda _m: aviso, texto)
 	else:
 		# Solo las vallas (con su lenguaje): el código se lee.
 		texto = re.sub(r"(?m)^[ \t]*(```|~~~)[\w+.#-]*[ \t]*$\n?", "", texto)
@@ -59,7 +60,7 @@ def para_voz(texto: str, avisar_codigo: bool = False) -> str:
 	texto = _VINETA.sub(r"\1", texto)
 	texto = _ENLACE.sub(lambda m: m.group(1) or m.group(2), texto)
 	texto = _CODIGO_EN_LINEA.sub(r"\1", texto)
-	for _ in range(2):  # «***negrita y cursiva***»
+	for _vuelta in range(2):  # «***negrita y cursiva***»
 		texto = _ENFASIS.sub(r"\2", texto)
 	# Las tablas: cada «|» separa celdas; se leen como una lista con comas.
 	lineas = []

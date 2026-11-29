@@ -54,6 +54,11 @@ def _(texto: str) -> str:
 	return traducir(texto) if callable(traducir) else texto
 
 
+def N_(texto: str) -> str:  # noqa: N802 - convención de gettext
+	"""Marca un texto para traducir sin traducirlo aún (se traduce al mostrarlo con ``_``)."""
+	return texto
+
+
 # Métodos que se pueden repetir sin efectos duplicados. PUT y DELETE también son
 # idempotentes según RFC 9110, pero muchas API no lo cumplen: añádelos solo si la
 # del proyecto lo garantiza. POST y PATCH NUNCA se reintentan solos.
@@ -432,19 +437,19 @@ class ErrorClasificado:
 
 
 _MENSAJES_HTTP = {
-	400: ("cliente", False, "El servidor no ha entendido la petición (error 400)."),
-	401: ("cliente", False, "Hace falta iniciar sesión o la sesión ha caducado (error 401)."),
-	403: ("cliente", False, "El servidor ha denegado el acceso (error 403)."),
-	404: ("cliente", False, "No se ha encontrado lo que se buscaba en el servidor (error 404)."),
-	408: ("red", True, "El servidor tardó demasiado en recibir la petición (error 408)."),
-	410: ("cliente", False, "El recurso ya no existe en el servidor (error 410)."),
-	413: ("cliente", False, "El envío es demasiado grande para el servidor (error 413)."),
-	416: ("cliente", False, "El servidor no admite continuar desde ese punto (error 416)."),
-	429: ("servidor", True, "El servidor está recibiendo demasiadas peticiones; se volverá a intentar más tarde (error 429)."),
-	500: ("servidor", True, "El servidor ha tenido un error interno (error 500)."),
-	502: ("servidor", True, "El servidor no está disponible en este momento (error 502)."),
-	503: ("servidor", True, "El servidor está saturado o en mantenimiento (error 503)."),
-	504: ("servidor", True, "El servidor tardó demasiado en responder (error 504)."),
+	400: ("cliente", False, N_("El servidor no ha entendido la petición (error 400).")),
+	401: ("cliente", False, N_("Hace falta iniciar sesión o la sesión ha caducado (error 401).")),
+	403: ("cliente", False, N_("El servidor ha denegado el acceso (error 403).")),
+	404: ("cliente", False, N_("No se ha encontrado lo que se buscaba en el servidor (error 404).")),
+	408: ("red", True, N_("El servidor tardó demasiado en recibir la petición (error 408).")),
+	410: ("cliente", False, N_("El recurso ya no existe en el servidor (error 410).")),
+	413: ("cliente", False, N_("El envío es demasiado grande para el servidor (error 413).")),
+	416: ("cliente", False, N_("El servidor no admite continuar desde ese punto (error 416).")),
+	429: ("servidor", True, N_("El servidor está recibiendo demasiadas peticiones; se volverá a intentar más tarde (error 429).")),
+	500: ("servidor", True, N_("El servidor ha tenido un error interno (error 500).")),
+	502: ("servidor", True, N_("El servidor no está disponible en este momento (error 502).")),
+	503: ("servidor", True, N_("El servidor está saturado o en mantenimiento (error 503).")),
+	504: ("servidor", True, N_("El servidor tardó demasiado en responder (error 504).")),
 }
 
 
@@ -454,11 +459,11 @@ def _mensaje_http(codigo: int, respuesta: requests.Response | None) -> ErrorClas
 	if codigo in _MENSAJES_HTTP:
 		categoria, reintentar, texto = _MENSAJES_HTTP[codigo]
 	elif 400 <= codigo < 500:
-		categoria, reintentar, texto = "cliente", False, "El servidor ha rechazado la petición (error {codigo})."
+		categoria, reintentar, texto = "cliente", False, N_("El servidor ha rechazado la petición (error {codigo}).")
 	elif codigo >= 500:
-		categoria, reintentar, texto = "servidor", False, "El servidor ha fallado (error {codigo})."
+		categoria, reintentar, texto = "servidor", False, N_("El servidor ha fallado (error {codigo}).")
 	else:
-		categoria, reintentar, texto = "desconocido", False, "Respuesta inesperada del servidor (código {codigo})."
+		categoria, reintentar, texto = "desconocido", False, N_("Respuesta inesperada del servidor (código {codigo}).")
 	return ErrorClasificado(
 		categoria, _(texto).format(codigo=codigo), reintentar, codigo, espera, f"HTTP {codigo} en {url}".strip()
 	)

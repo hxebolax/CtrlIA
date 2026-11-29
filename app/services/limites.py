@@ -78,18 +78,18 @@ def nombre_ventana(ventana: VentanaLimite) -> str:
 		return ventana.nombre
 	minutos = ventana.minutos
 	if minutos == MINUTOS_5_HORAS:
-		return "Límite de 5 horas"
+		return _("Límite de 5 horas")
 	if minutos == MINUTOS_SEMANA:
-		return "Límite semanal"
+		return _("Límite semanal")
 	if not minutos:
-		return "Límite"
+		return _("Límite")
 	if minutos % 1440 == 0:
 		dias = minutos // 1440
-		return "Límite de 1 día" if dias == 1 else f"Límite de {dias} días"
+		return ngettext("Límite de {n} día", "Límite de {n} días", dias).format(n=dias)
 	if minutos % 60 == 0:
 		horas = minutos // 60
-		return "Límite de 1 hora" if horas == 1 else f"Límite de {horas} horas"
-	return f"Límite de {minutos} minutos"
+		return ngettext("Límite de {n} hora", "Límite de {n} horas", horas).format(n=horas)
+	return ngettext("Límite de {n} minuto", "Límite de {n} minutos", minutos).format(n=minutos)
 
 
 def texto_reinicio(reinicio: float | None, ahora: float | None = None) -> str:
@@ -99,16 +99,23 @@ def texto_reinicio(reinicio: float | None, ahora: float | None = None) -> str:
 	ahora = ahora if ahora is not None else time.time()
 	falta = int(reinicio - ahora)
 	if falta <= 0:
-		return "ya se ha reiniciado"
+		return _("ya se ha reiniciado")
 	cuando = _dt.datetime.fromtimestamp(reinicio)
 	hoy = _dt.datetime.fromtimestamp(ahora).date()
 	horas, resto = divmod(falta // 60, 60)
+	hora = f"{cuando:%H:%M}"
 	if horas < 24:
-		duracion = f"{horas} h {resto} min" if horas else f"{max(resto, 1)} min"
-		dia = "" if cuando.date() == hoy else " de mañana"
-		return f"se reinicia en {duracion} (a las {cuando:%H:%M}{dia})"
-	dias = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
-	return f"se reinicia el {dias[cuando.weekday()]} {cuando:%d/%m} a las {cuando:%H:%M}"
+		if horas:
+			duracion = _("{horas} h {minutos} min").format(horas=horas, minutos=resto)
+		else:
+			duracion = _("{minutos} min").format(minutos=max(resto, 1))
+		if cuando.date() == hoy:
+			return _("se reinicia en {duracion} (a las {hora})").format(duracion=duracion, hora=hora)
+		return _("se reinicia en {duracion} (a las {hora} de mañana)").format(duracion=duracion, hora=hora)
+	dias = (_("lunes"), _("martes"), _("miércoles"), _("jueves"), _("viernes"), _("sábado"), _("domingo"))
+	# Traductores: {dia} es el día de la semana y {fecha}, día/mes («lunes 20/10»).
+	return _("se reinicia el {dia} {fecha} a las {hora}").format(dia=dias[cuando.weekday()], fecha=f"{cuando:%d/%m}",
+		hora=hora)
 
 
 def texto_ventana(ventana: VentanaLimite, ahora: float | None = None) -> str:
@@ -120,10 +127,13 @@ def texto_ventana(ventana: VentanaLimite, ahora: float | None = None) -> str:
 	if ventana.grupo:
 		nombre = f"{ventana.grupo}, {nombre[:1].lower()}{nombre[1:]}" if not ventana.nombre else f"{ventana.grupo}, {nombre}"
 	if ventana.caducada(ahora):
-		return f"{nombre}: 0 % usado (ya se ha reiniciado)."
+		return _("{nombre}: 0 % usado (ya se ha reiniciado).").format(nombre=nombre)
 	porcentaje = round(ventana.porcentaje)
 	reinicio = texto_reinicio(ventana.reinicio, ahora)
-	return f"{nombre}: {porcentaje} % usado" + (f", {reinicio}" if reinicio else "") + "."
+	if reinicio:
+		# Traductores: {reinicio} es «se reinicia en 2 h 15 min (a las 18:40)» o parecido.
+		return _("{nombre}: {porcentaje} % usado, {reinicio}.").format(nombre=nombre, porcentaje=porcentaje, reinicio=reinicio)
+	return _("{nombre}: {porcentaje} % usado.").format(nombre=nombre, porcentaje=porcentaje)
 
 
 def lineas(limites: LimitesCuenta, ahora: float | None = None) -> list[str]:
@@ -136,12 +146,13 @@ def lineas(limites: LimitesCuenta, ahora: float | None = None) -> list[str]:
 	resultado = [texto_ventana(v, ahora) for v in ventanas]
 	minutos = {v.minutos for v in limites.ventanas}
 	if limites.ventanas and MINUTOS_5_HORAS not in minutos:
-		resultado.append("El servicio no informa de un límite de 5 horas para tu cuenta.")
+		resultado.append(_("El servicio no informa de un límite de 5 horas para tu cuenta."))
 	if limites.plan:
-		resultado.append(f"Plan: {limites.plan}.")
+		resultado.append(_("Plan: {plan}.").format(plan=limites.plan))
 	if not limites.en_vivo:
 		cuando = _dt.datetime.fromtimestamp(limites.fecha)
-		resultado.append(f"Es el último dato guardado, del {cuando:%d/%m/%Y a las %H:%M}: no se ha podido preguntar ahora.")
+		resultado.append(_("Es el último dato guardado, del {fecha} a las {hora}: no se ha podido preguntar ahora.").format(
+			fecha=f"{cuando:%d/%m/%Y}", hora=f"{cuando:%H:%M}"))
 	if limites.nota:
 		resultado.append(limites.nota)
 	return resultado
@@ -169,35 +180,35 @@ def cercanos(resultados: Iterable[ResultadoAgente], umbral: int, ahora: float | 
 		for ventana in resultado.limites.ventanas if ventana.porcentaje >= umbral and not ventana.caducada(ahora)]
 
 
-#: Agentes que no permiten preguntar sus límites, con el motivo (se explica en el documento).
+#: Agentes que no permiten preguntar sus límites, con el motivo (se explica en el documento; se traduce al mostrarlo).
 SIN_CONSULTA = (
-	("Gemini CLI", "su cuota es diaria (peticiones por día de tu licencia de Gemini Code Assist) y solo se puede ver "
-		"dentro de Gemini, con /stats en una consola."),
-	("Ollama", "los modelos de tu equipo no tienen límites. Los modelos en la nube de Ollama se consultan en tu cuenta "
-		"de ollama.com."),
+	("Gemini CLI", N_("su cuota es diaria (peticiones por día de tu licencia de Gemini Code Assist) y solo se puede ver "
+		"dentro de Gemini, con /stats en una consola.")),
+	("Ollama", N_("los modelos de tu equipo no tienen límites. Los modelos en la nube de Ollama se consultan en tu cuenta "
+		"de ollama.com.")),
 )
 
 
 def documento(resultados: Iterable[ResultadoAgente], ahora: float | None = None) -> str:
 	"""El documento «Límites de uso de tus cuentas», con un encabezado por agente."""
-	partes = ["# Límites de uso de tus cuentas", ""]
+	partes = ["# " + _("Límites de uso de tus cuentas"), ""]
 	for resultado in resultados:
 		partes += [f"## {resultado.nombre}", ""]
 		if resultado.limites is not None:
 			partes += [f"- {linea}" for linea in lineas(resultado.limites, ahora)]
 			if resultado.limites.detalle:
-				partes += ["", f"### Qué está gastando tu límite de {resultado.nombre}", ""]
+				partes += ["", "### " + _("Qué está gastando tu límite de {nombre}").format(nombre=resultado.nombre), ""]
 				partes += [f"  - {linea.strip()}" if linea.startswith("  ") else f"- {linea}" for linea in resultado.limites.detalle]
 		else:
 			if resultado.error:
 				partes.append(f"- {resultado.error}")
 			if resultado.durante_sesion:
-				partes.append("- Lo último que dijo durante una sesión de hoy:")
+				partes.append("- " + _("Lo último que dijo durante una sesión de hoy:"))
 				partes += [f"  - {linea}" for linea in resultado.durante_sesion]
 		partes.append("")
-	partes += ["## Agentes sin consulta de límites", ""]
-	partes += [f"- {nombre}: {motivo}" for nombre, motivo in SIN_CONSULTA]
-	partes += ["", "Preguntar los límites no envía ningún mensaje ni gasta cuota."]
+	partes += ["## " + _("Agentes sin consulta de límites"), ""]
+	partes += [f"- {nombre}: {_(motivo)}" for nombre, motivo in SIN_CONSULTA]
+	partes += ["", _("Preguntar los límites no envía ningún mensaje ni gasta cuota.")]
 	return "\n".join(partes)
 
 
@@ -239,11 +250,43 @@ def _nota_creditos(cubo: dict[str, Any]) -> str:
 	if not isinstance(creditos, dict):
 		return ""
 	if creditos.get("unlimited"):
-		return "Tu cuenta tiene créditos ilimitados."
+		return _("Tu cuenta tiene créditos ilimitados.")
 	if creditos.get("hasCredits", creditos.get("has_credits")):
 		saldo = creditos.get("balance")
-		return f"Tienes créditos para cuando llegues al límite (saldo: {saldo})." if saldo else "Tienes créditos para cuando llegues al límite."
+		if saldo:
+			return _("Tienes créditos para cuando llegues al límite (saldo: {saldo}).").format(saldo=saldo)
+		return _("Tienes créditos para cuando llegues al límite.")
 	return ""
+
+
+def _nota_reinicios_guardados(respuesta: dict[str, Any], principal: dict[str, Any], ahora: float) -> str:
+	"""«Tienes 2 reinicios guardados del límite de Codex; el primero caduca el 05/12/2026.»
+
+	Algunas cuentas de ChatGPT tienen reinicios del límite de un solo uso
+	(``rateLimitResetCredits``: ``availableCount`` y ``credits[]`` con ``expiresAt`` en
+	segundos). Solo la cuenta es fiable. Aquí solo se dicen: se gastan en chatgpt.com.
+	"""
+	datos = respuesta.get("rateLimitResetCredits")
+	if not isinstance(datos, dict):
+		datos = principal.get("rateLimitResetCredits")
+	if not isinstance(datos, dict):
+		return ""
+	cuantos = _numero(datos.get("availableCount"))
+	if cuantos is None or cuantos < 1:
+		return ""
+	cuantos = int(cuantos)
+	texto = ngettext("Tienes {n} reinicio guardado del límite de Codex",
+		"Tienes {n} reinicios guardados del límite de Codex", cuantos).format(n=cuantos)
+	caducidades = sorted(
+		fin for fin in (_numero(c.get("expiresAt")) for c in datos.get("credits") or [] if isinstance(c, dict))
+		if fin is not None and fin > ahora
+	)
+	if caducidades:
+		fecha = f"{_dt.datetime.fromtimestamp(caducidades[0]):%d/%m/%Y}"
+		# Traductores: va detrás de «Tienes N reinicios guardados del límite de Codex».
+		caduca = ngettext("{texto}, que caduca el {fecha}", "{texto}; el primero caduca el {fecha}", cuantos)
+		texto = caduca.format(texto=texto, fecha=fecha)
+	return _("{texto}. Se usan desde chatgpt.com.").format(texto=texto)
 
 
 def desde_codex(respuesta: Any, en_vivo: bool = True, fecha: float | None = None) -> LimitesCuenta | None:
@@ -265,8 +308,9 @@ def desde_codex(respuesta: Any, en_vivo: bool = True, fecha: float | None = None
 			nombre = str(cubo.get("limitName") or cubo.get("normalModelSlug") or identificador)
 			ventanas += _cubo_codex(cubo, nombre)
 	plan = str(principal.get("planType", principal.get("plan_type")) or "")
-	return LimitesCuenta(ventanas, plan=plan, en_vivo=en_vivo, fecha=fecha if fecha is not None else time.time(),
-		nota=_nota_creditos(principal))
+	fecha = fecha if fecha is not None else time.time()
+	notas = (_nota_creditos(principal), _nota_reinicios_guardados(respuesta, principal, fecha))
+	return LimitesCuenta(ventanas, plan=plan, en_vivo=en_vivo, fecha=fecha, nota=" ".join(n for n in notas if n))
 
 
 def _rollouts(raiz: Path) -> Iterable[Path]:
@@ -362,12 +406,12 @@ def desde_claude(informe: Any) -> LimitesCuenta | None:
 		ventana = VentanaLimite(max(0.0, min(porcentaje, 100.0)), minutos, _fecha_iso(fila.get("resets_at")))
 		if tipo == "weekly_scoped":
 			modelo = buscar_clave(fila.get("scope"), "display_name")
-			ventana.grupo = f"Solo {modelo}" if modelo else "Solo un modelo"
+			ventana.grupo = _("Solo {modelo}").format(modelo=modelo) if modelo else _("Solo un modelo")
 		ventanas.append(ventana)
 	nota = ""
 	extra = limites_claude.get("extra_usage") if isinstance(limites_claude, dict) else None
 	if isinstance(extra, dict) and extra.get("is_enabled"):
-		nota = "Tienes activado el uso adicional de pago cuando llegues al límite."
+		nota = _("Tienes activado el uso adicional de pago cuando llegues al límite.")
 	return LimitesCuenta(ventanas, nota=nota) if ventanas else None
 
 
@@ -382,20 +426,23 @@ _RE_REINICIO_CLAUDE = re.compile(
 	r"^(?:(?P<mes>[a-z]{3})[a-z]*\.?\s+(?P<dia>\d{1,2}),?\s*)?(?:at\s+)?"
 	r"(?:(?P<hora>\d{1,2})(?::(?P<minuto>\d{2}))?\s*(?P<ampm>am|pm)?)?\s*(?:\((?P<zona>[^)]+)\))?$", re.IGNORECASE)
 _RE_PERIODO_CLAUDE = re.compile(r"^last (\d+)\s*(h|d)\b(.*)$", re.IGNORECASE)
-_TOPS_CLAUDE = {"subagents": "Subagentes", "mcp servers": "Servidores MCP", "skills": "Habilidades", "tools": "Herramientas",
-	"models": "Modelos", "plugins": "Complementos", "commands": "Comandos", "projects": "Proyectos"}
+# Los textos en español se marcan con N_ y se traducen al usarlos (las claves son el inglés de Claude Code).
+_TOPS_CLAUDE = {"subagents": N_("Subagentes"), "mcp servers": N_("Servidores MCP"), "skills": N_("Habilidades"),
+	"tools": N_("Herramientas"), "models": N_("Modelos"), "plugins": N_("Complementos"), "commands": N_("Comandos"),
+	"projects": N_("Proyectos")}
+# Traductores: en estas frases, {0} es un porcentaje y {1}, un número o un texto que da Claude Code.
 _FRASES_CLAUDE = (
 	(re.compile(r"^(\d+)% of your usage came from subagent-heavy sessions$", re.I),
-		"El {0} % de tu uso vino de sesiones con muchos subagentes."),
+		N_("El {0} % de tu uso vino de sesiones con muchos subagentes.")),
 	(re.compile(r"^(\d+)% of your usage was at >\s*(\d+)k context$", re.I),
-		"El {0} % de tu uso fue con más de {1} 000 unidades de texto de contexto."),
+		N_("El {0} % de tu uso fue con más de {1} 000 unidades de texto de contexto.")),
 	(re.compile(r"^(\d+)% of your usage came from sessions active for (\d+)\+ hours$", re.I),
-		"El {0} % de tu uso vino de sesiones abiertas durante {1} horas o más."),
-	(re.compile(r"^(\d+)% of your usage came from (.+)$", re.I), "El {0} % de tu uso vino de: {1}."),
+		N_("El {0} % de tu uso vino de sesiones abiertas durante {1} horas o más.")),
+	(re.compile(r"^(\d+)% of your usage came from (.+)$", re.I), N_("El {0} % de tu uso vino de: {1}.")),
 	(re.compile(r"^approximate, based on local sessions on this machine.*$", re.I),
-		"Es aproximado: solo cuenta las sesiones de este equipo, no las de otros dispositivos ni las de claude.ai. "
-		"Cada dato es independiente; no es un reparto del total."),
-	(re.compile(r"^you are currently using your subscription.*$", re.I), "Claude Code está usando tu suscripción."),
+		N_("Es aproximado: solo cuenta las sesiones de este equipo, no las de otros dispositivos ni las de claude.ai. "
+		"Cada dato es independiente; no es un reparto del total.")),
+	(re.compile(r"^you are currently using your subscription.*$", re.I), N_("Claude Code está usando tu suscripción.")),
 )
 
 
@@ -449,27 +496,35 @@ def _traducir_linea_claude(linea: str) -> str | None:
 	if periodo:
 		cantidad, unidad, resto = int(periodo[1]), periodo[2].lower(), periodo[3]
 		if unidad == "h":
-			cuando = f"Últimas {cantidad} horas"
+			cuando = _("Últimas {n} horas").format(n=cantidad)
 		else:
-			cuando = "Último día" if cantidad == 1 else f"Últimos {cantidad} días"
+			cuando = ngettext("Último día", "Últimos {n} días", cantidad).format(n=cantidad)
 		peticiones = re.search(r"([\d.,]+)\s+requests?", resto, re.I)
 		sesiones = re.search(r"([\d.,]+)\s+sessions?", resto, re.I)
-		datos = []
+		texto_peticiones = texto_sesiones = ""
 		if peticiones:
-			datos.append(f"{peticiones[1].replace(',', '.')} peticiones")
+			texto_peticiones = _("{n} peticiones").format(n=peticiones[1].replace(",", "."))
 		if sesiones:
 			numero = sesiones[1].replace(",", ".")
-			datos.append(f"{numero} sesión" if numero == "1" else f"{numero} sesiones")
-		return f"{cuando}: " + " en ".join(datos) + "." if datos else f"{cuando}:"
+			# Traductores: {n} es un número tal como lo escribe Claude Code («1», «1.234»).
+			texto_sesiones = ngettext("{n} sesión", "{n} sesiones", 1 if numero == "1" else 2).format(n=numero)
+		if texto_peticiones and texto_sesiones:
+			# Traductores: «Últimas 24 horas: 120 peticiones en 3 sesiones.»
+			return _("{cuando}: {peticiones} en {sesiones}.").format(cuando=cuando, peticiones=texto_peticiones,
+				sesiones=texto_sesiones)
+		if texto_peticiones or texto_sesiones:
+			return _("{cuando}: {datos}.").format(cuando=cuando, datos=texto_peticiones or texto_sesiones)
+		return f"{cuando}:"
 	tops = re.match(r"^top (.+?):\s*(.+)$", linea, re.I)
 	if tops:
 		nombre = _TOPS_CLAUDE.get(tops[1].strip().lower())
 		if nombre:
-			return f"{nombre} que más gastan: {_porcentajes(tops[2].strip())}."
+			# Traductores: {nombre} es «Subagentes», «Habilidades»...; {lista}, los nombres con su porcentaje.
+			return _("{nombre} que más gastan: {lista}.").format(nombre=_(nombre), lista=_porcentajes(tops[2].strip()))
 	for patron, plantilla in _FRASES_CLAUDE:
 		coincidencia = patron.match(linea)
 		if coincidencia:
-			return plantilla.format(*coincidencia.groups())
+			return _(plantilla).format(*coincidencia.groups())
 	return None
 
 
@@ -496,7 +551,7 @@ def desde_texto_claude(texto: str, ahora: float | None = None) -> LimitesCuenta 
 				MINUTOS_5_HORAS if limite.group(1).lower() == "session" else MINUTOS_SEMANA,
 				_reinicio_claude(limite["reinicio"], ahora) if limite["reinicio"] else None)
 			if ambito and ambito.lower() not in ("all models", "all"):
-				ventana.grupo = f"Solo {ambito}"
+				ventana.grupo = _("Solo {modelo}").format(modelo=ambito)
 			ventanas.append(ventana)
 			continue
 		if linea.lower().startswith("what's contributing") or linea.lower().startswith("what is contributing"):
@@ -507,7 +562,7 @@ def desde_texto_claude(texto: str, ahora: float | None = None) -> LimitesCuenta 
 		if traducida is not None:
 			destino.append(("  " + traducida) if en_bloque and bruta.startswith("  ") else traducida)
 		else:
-			destino.append(("  " if en_bloque and bruta.startswith("  ") else "") + f"(En inglés) {linea}")
+			destino.append(("  " if en_bloque and bruta.startswith("  ") else "") + _("(En inglés) {linea}").format(linea=linea))
 	if not ventanas:
 		return None
 	return LimitesCuenta(ventanas, nota=" ".join(notas), detalle=detalle, fecha=ahora)
@@ -515,8 +570,8 @@ def desde_texto_claude(texto: str, ahora: float | None = None) -> LimitesCuenta 
 
 # ── Antigravity ──────────────────────────────────────────────────────────────
 
-#: Nombres de grupo que da Antigravity, en español.
-_GRUPOS_ANTIGRAVITY = {"gemini models": "Modelos Gemini", "claude and gpt models": "Modelos Claude y GPT"}
+#: Nombres de grupo que da Antigravity, en español (se traducen al usarlos).
+_GRUPOS_ANTIGRAVITY = {"gemini models": N_("Modelos Gemini"), "claude and gpt models": N_("Modelos Claude y GPT")}
 _VENTANAS_ANTIGRAVITY = {"5h": MINUTOS_5_HORAS, "weekly": MINUTOS_SEMANA, "daily": 1440}
 
 
@@ -539,7 +594,8 @@ def desde_antigravity(salida: Any) -> LimitesCuenta | None:
 		if not isinstance(grupo, dict):
 			continue
 		nombre_grupo = str(grupo.get("name") or "")
-		nombre_grupo = _GRUPOS_ANTIGRAVITY.get(nombre_grupo.casefold(), nombre_grupo)
+		conocido = _GRUPOS_ANTIGRAVITY.get(nombre_grupo.casefold())
+		nombre_grupo = _(conocido) if conocido else nombre_grupo
 		for cubo in grupo.get("buckets") or []:
 			if not isinstance(cubo, dict):
 				continue
@@ -550,7 +606,7 @@ def desde_antigravity(salida: Any) -> LimitesCuenta | None:
 			ventana = VentanaLimite(round(max(0.0, min(1.0 - queda, 1.0)) * 100, 1), minutos,
 				_fecha_iso(cubo.get("reset_time")), grupo=nombre_grupo)
 			if minutos is None:
-				ventana.nombre = str(cubo.get("name") or "Límite")
+				ventana.nombre = str(cubo.get("name") or _("Límite"))
 			ventanas.append(ventana)
 	return LimitesCuenta(ventanas) if ventanas else None
 

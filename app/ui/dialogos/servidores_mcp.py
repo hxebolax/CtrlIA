@@ -31,7 +31,7 @@ from app.ui.comun import _
 log = logging.getLogger(__name__)
 
 #: Columnas de la lista: (cabecera, ancho).
-COLUMNAS = [(_("Servidor"), 220), (_("Estado"), 190), (_("Herramientas"), 90), (_("Origen"), 200), (_("Motivo"), 340)]
+COLUMNAS = [(N_("Servidor"), 220), (N_("Estado"), 190), (N_("Herramientas"), 90), (N_("Origen"), 200), (N_("Motivo"), 340)]
 
 
 def valores_de(servidor: ServidorMcp) -> list[str]:
@@ -73,7 +73,7 @@ class DialogoServidoresMcp(wx.Dialog):
 		sizer.Add(self.situacion, 0, wx.LEFT | wx.RIGHT | wx.TOP, 6)
 		self.etiqueta = wx.StaticText(panel, label=_("&Servidores:"))
 		sizer.Add(self.etiqueta, 0, wx.LEFT | wx.RIGHT | wx.TOP, 6)
-		self.lista = ListaAccesible(panel, _("Servidores"), COLUMNAS)
+		self.lista = ListaAccesible(panel, _("Servidores"), [(_(cabecera), ancho) for cabecera, ancho in COLUMNAS])
 		self.lista.SetHelpText(_(
 			"Los servidores MCP y conectores de esta sesión, con su estado. Intro hace lo que el servidor necesita: "
 			"reconectarlo o, si pide iniciar sesión, abrir la página o la consola para ello. Control+R lo reconecta; "

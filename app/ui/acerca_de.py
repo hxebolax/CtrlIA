@@ -26,9 +26,13 @@ def _(texto: str) -> str:
 
 def texto_acerca_de() -> str:
 	"""Compone el texto del diálogo (sin wx en la lógica, para poder probarlo)."""
-	lineas = [
-		f"{NOMBRE_APLICACION} {APP_VERSION}",
-		_("Autor: {autor}").format(autor=AUTOR),
+	from app.core.compilacion import linea_compilacion
+
+	lineas = [f"{NOMBRE_APLICACION} {APP_VERSION}", _("Autor: {autor}").format(autor=AUTOR)]
+	compilacion = linea_compilacion()
+	if compilacion:
+		lineas.append(compilacion)
+	lineas += [
 		"",
 		_("Versión de Python: {version} ({bits})").format(version=platform.python_version(), bits=platform.architecture()[0]),
 		_("Versión de wxPython: {version}").format(version=wx.version()),

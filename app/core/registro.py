@@ -644,16 +644,22 @@ def _redirigir_flujos_sin_consola() -> None:
 
 
 def _activar_faulthandler(carpeta: Path) -> None:
-	"""Vuelca la pila de todos los hilos si el proceso muere por un fallo nativo.
+	"""Vuelca la pila si el proceso muere por un fallo nativo.
 
 	El archivo debe quedar ABIERTO toda la vida del proceso: faulthandler
 	escribe en su descriptor en el momento del fallo, sin pasar por Python.
+
+	En Windows solo se vuelca el hilo que falla (``all_threads=False``):
+	faulthandler salta también con excepciones que el sistema gestiona solo
+	(la 0x8001010D del ayudante COM del lector de pantalla) y, al recorrer las
+	pilas de los demás hilos, si uno está importando un módulo lee memoria ya
+	liberada y el proceso muere de verdad (pasó al arrancar tras actualizar).
 	"""
 	try:
 		archivo = open(carpeta / "fallo_nativo.log", "a", encoding="utf-8")  # noqa: SIM115 - debe seguir abierto
 		archivo.write(f"\n=== Sesión {_estado['sesion']} (pid {os.getpid()}) ===\n")
 		archivo.flush()
-		faulthandler.enable(file=archivo, all_threads=True)
+		faulthandler.enable(file=archivo, all_threads=sys.platform != "win32")
 		_estado["archivo_fallo_nativo"] = archivo
 		_estado["ruta_fallo_nativo"] = carpeta / "fallo_nativo.log"
 		_estado["inicio_fallo_nativo"] = archivo.tell()

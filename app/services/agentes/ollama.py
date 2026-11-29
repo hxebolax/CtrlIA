@@ -86,25 +86,65 @@ _ID_VALIDO = re.compile(r"[0-9a-f]{32}")
 
 #: Niveles de razonamiento (``think``) que se ofrecen en «Esfuerzo».
 _ESFUERZOS = (
-	OpcionLista("", "Predeterminado del modelo"),
-	OpcionLista("no", "Sin razonar", "Pide al modelo que responda directamente, sin fase de razonamiento."),
-	OpcionLista("si", "Razonar", "Pide al modelo que razone antes de responder (solo modelos que lo admiten)."),
-	OpcionLista("low", "Razonamiento bajo", "Solo para modelos con niveles de razonamiento, como gpt-oss."),
-	OpcionLista("medium", "Razonamiento medio", "Solo para modelos con niveles de razonamiento, como gpt-oss."),
-	OpcionLista("high", "Razonamiento alto", "Solo para modelos con niveles de razonamiento, como gpt-oss."),
+	OpcionLista("", N_("Predeterminado del modelo")),
+	OpcionLista("no", N_("Sin razonar"), N_("Pide al modelo que responda directamente, sin fase de razonamiento.")),
+	OpcionLista("si", N_("Razonar"), N_("Pide al modelo que razone antes de responder (solo modelos que lo admiten).")),
+	OpcionLista("low", N_("Razonamiento bajo"), N_("Solo para modelos con niveles de razonamiento, como gpt-oss.")),
+	OpcionLista("medium", N_("Razonamiento medio"), N_("Solo para modelos con niveles de razonamiento, como gpt-oss.")),
+	OpcionLista("high", N_("Razonamiento alto"), N_("Solo para modelos con niveles de razonamiento, como gpt-oss.")),
 )
 
 MODO_CHAT = "chat"
 _MODOS = (
 	OpcionLista(
 		MODO_CHAT,
-		"Solo conversación (sin herramientas)",
-		"El modelo solo responde con texto: no puede leer ni cambiar archivos ni ejecutar órdenes. "
-		"Si adjuntas un archivo de texto, su contenido se copia en tu mensaje.",
+		N_("Solo conversación (sin herramientas)"),
+		N_("El modelo solo responde con texto: no puede leer ni cambiar archivos ni ejecutar órdenes. "
+		"Si adjuntas un archivo de texto, su contenido se copia en tu mensaje."),
 	),
 )
 
-INSTRUCCIONES = (
+
+#: Más de esta parte de caracteres de control y un adjunto se trata como binario.
+MAX_PROPORCION_CONTROL = 0.10
+#: Octetos que NO son de control (todo menos 0x00-0x1F y 0x7F, salvo tabulador y saltos de línea
+#: y de página): al quitarlos con ``translate`` quedan solo los de control, sin recorrer en Python.
+_NO_CONTROL = bytes(o for o in range(256) if not ((o < 0x20 and o not in b"\t\n\f\r") or o == 0x7F))
+
+
+def texto_de_adjunto(datos: bytes) -> str | None:
+	"""El texto de un adjunto en cualquier codificación habitual; ``None`` si es binario.
+
+	- Con marca (BOM) de UTF-32, UTF-16 o UTF-8, esa codificación.
+	- Un NUL sin marca es binario (un UTF-16 de Windows siempre lleva la suya).
+	- Más de un 10 % de caracteres de control (menos tabulador, saltos de línea y de
+	  página; 0x7F cuenta) es binario.
+	- Si no, UTF-8 estricto y, si no lo es, la codificación de Windows (cp1252).
+	"""
+	if datos.startswith((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")):
+		return datos.decode("utf-32", errors="replace")
+	if datos.startswith((b"\xff\xfe", b"\xfe\xff")):
+		return datos.decode("utf-16", errors="replace")
+	if datos.startswith(b"\xef\xbb\xbf"):
+		return datos.decode("utf-8-sig", errors="replace")
+	if b"\x00" in datos:
+		return None
+	if datos:
+		control = len(datos.translate(None, _NO_CONTROL))
+		if control / len(datos) > MAX_PROPORCION_CONTROL:
+			return None
+	try:
+		return datos.decode("utf-8")
+	except UnicodeDecodeError:
+		return datos.decode("cp1252", errors="replace")
+
+
+def _traducir_opcion(opcion: OpcionLista) -> OpcionLista:
+	"""La opción con su etiqueta y su ayuda en el idioma de la interfaz (``_("")`` daría la cabecera del catálogo)."""
+	return OpcionLista(opcion.id, _(opcion.etiqueta) if opcion.etiqueta else "", _(opcion.ayuda) if opcion.ayuda else "")
+
+
+INSTRUCCIONES = N_(
 	"Para usar Ollama: 1) descárgalo de ollama.com e instálalo (o, en una consola, escribe: "
 	"winget install --id Ollama.Ollama -e); 2) ábrelo: queda en marcha junto al reloj; "
 	"3) descarga al menos un modelo escribiendo en una consola, por ejemplo: ollama pull llama3.2. "
@@ -193,11 +233,12 @@ def _sesion_http(direccion: str, tiempo_lectura: float, reintentos: int = 0):  #
 
 def _mensaje_conexion(direccion: str) -> str:
 	if es_local(direccion):
-		return (
-			"No se puede conectar con Ollama en %s. Comprueba que Ollama está abierto (su icono aparece junto al reloj) "
-			"o escribe «ollama serve» en una consola." % direccion
-		)
-	return "No se puede conectar con el servidor de Ollama en %s. Comprueba la dirección en Preferencias, Agentes." % direccion
+		return _(
+			"No se puede conectar con Ollama en {direccion}. Comprueba que Ollama está abierto (su icono aparece junto al reloj) "
+			"o escribe «ollama serve» en una consola."
+		).format(direccion=direccion)
+	return _("No se puede conectar con el servidor de Ollama en {direccion}. Comprueba la dirección en Preferencias, "
+		"Agentes.").format(direccion=direccion)
 
 
 def _error_de_respuesta(respuesta: Any, modelo: str = "") -> str:
@@ -212,20 +253,20 @@ def _error_de_respuesta(respuesta: Any, modelo: str = "") -> str:
 	codigo = respuesta.status_code
 	if codigo == 404 and ("not found" in detalle.lower() or not detalle):
 		if modelo:
-			return (
-				"El modelo «%s» no está instalado en Ollama. Descárgalo escribiendo en una consola: ollama pull %s"
-				% (modelo, modelo)
-			)
-		return "Este servidor no parece ser Ollama (error 404). Comprueba la dirección en Preferencias, Agentes."
+			return _(
+				"El modelo «{modelo}» no está instalado en Ollama. Descárgalo escribiendo en una consola: ollama pull {modelo}"
+			).format(modelo=modelo)
+		return _("Este servidor no parece ser Ollama (error 404). Comprueba la dirección en Preferencias, Agentes.")
 	if codigo in (401, 403):
-		return (
-			"Ollama ha pedido iniciar sesión (error %d). Los modelos «en la nube» de Ollama necesitan una cuenta: "
-			"escribe «ollama signin» en una consola o elige un modelo local." % codigo
-		)
+		return _(
+			"Ollama ha pedido iniciar sesión (error {codigo}). Los modelos «en la nube» de Ollama necesitan una cuenta: "
+			"escribe «ollama signin» en una consola o elige un modelo local."
+		).format(codigo=codigo)
 	from app.core.red import clasificar_error
 
 	base = clasificar_error(respuesta=respuesta).mensaje
-	return ("%s Ollama dice: %s" % (base, detalle)).strip() if detalle else base
+	# Traductores: {base} es la explicación del error de red; {detalle}, el texto de Ollama (en inglés).
+	return _("{base} Ollama dice: {detalle}").format(base=base, detalle=detalle).strip() if detalle else base
 
 
 def _formato_tamano(octetos: Any) -> str:
@@ -255,16 +296,16 @@ def opcion_de_modelo(modelo: dict[str, Any]) -> OpcionLista | None:
 	tamano = _formato_tamano(modelo.get("size"))
 	nube = bool(modelo.get("remote_host") or modelo.get("remote_model")) or nombre.endswith("-cloud") or ":cloud" in nombre
 	if nube:
-		partes.append("en la nube de Ollama: tus mensajes salen del equipo")
+		partes.append(_("en la nube de Ollama: tus mensajes salen del equipo"))
 	elif tamano:
 		partes.append(tamano)
 	ayuda = []
 	if detalles.get("family"):
-		ayuda.append("Familia: %s." % detalles["family"])
+		ayuda.append(_("Familia: {familia}.").format(familia=detalles["family"]))
 	if detalles.get("quantization_level"):
-		ayuda.append("Cuantización: %s." % detalles["quantization_level"])
+		ayuda.append(_("Cuantización: {nivel}.").format(nivel=detalles["quantization_level"]))
 	if nube:
-		ayuda.append("Se ejecuta en los servidores de Ollama, no en tu equipo, y necesita una cuenta de Ollama.")
+		ayuda.append(_("Se ejecuta en los servidores de Ollama, no en tu equipo, y necesita una cuenta de Ollama."))
 	return OpcionLista(nombre, ", ".join(partes), " ".join(ayuda))
 
 
@@ -412,7 +453,11 @@ class ConversacionOllama(Conversacion):
 		if ocupada:
 			self._emitir(
 				TipoEvento.AVISO,
-				"Mensaje en cola: se enviará cuando el modelo termine (%d pendiente%s)." % (en_cola, "" if en_cola == 1 else "s"),
+				ngettext(
+					"Mensaje en cola: se enviará cuando el modelo termine ({n} pendiente).",
+					"Mensaje en cola: se enviará cuando el modelo termine ({n} pendientes).",
+					en_cola,
+				).format(n=en_cola),
 				en_cola=en_cola,
 			)
 			return
@@ -487,9 +532,9 @@ class ConversacionOllama(Conversacion):
 			except Exception:  # noqa: BLE001 - un fallo inesperado no debe dejar la sesión «trabajando»
 				log.exception("Fallo inesperado en un turno de Ollama")
 				fallo = True
-				self._emitir(TipoEvento.ERROR, "Ha fallado la conversación con Ollama. Los detalles están en el registro.")
-				self._emitir(TipoEvento.FIN_TURNO, "El turno ha fallado.", correcto=False, interrumpido=False,
-					resumen="El turno ha fallado.")
+				self._emitir(TipoEvento.ERROR, _("Ha fallado la conversación con Ollama. Los detalles están en el registro."))
+				self._emitir(TipoEvento.FIN_TURNO, _("El turno ha fallado."), correcto=False, interrumpido=False,
+					resumen=_("El turno ha fallado."))
 			finally:
 				with self._candado:
 					if self._parar is parar:
@@ -526,11 +571,11 @@ class ConversacionOllama(Conversacion):
 		if parar.is_set():
 			with self._candado:
 				self._devueltos.append(texto)
-			self._emitir(TipoEvento.FIN_TURNO, "Turno detenido.", correcto=False, interrumpido=True, resumen="Turno detenido.")
+			self._emitir(TipoEvento.FIN_TURNO, _("Turno detenido."), correcto=False, interrumpido=True, resumen=_("Turno detenido."))
 			return True
 		if not modelo:
 			return self._fallar(texto, ErrorOllama(
-				"No hay ningún modelo instalado en Ollama. Descarga uno escribiendo en una consola, por ejemplo: ollama pull llama3.2"
+				_("No hay ningún modelo instalado en Ollama. Descarga uno escribiendo en una consola, por ejemplo: ollama pull llama3.2")
 			))
 		try:
 			cargado = self.proveedor.cargado(modelo)
@@ -542,7 +587,8 @@ class ConversacionOllama(Conversacion):
 		for aviso in avisos:
 			self._emitir(TipoEvento.AVISO, aviso)
 		if not cargado:
-			self._emitir(TipoEvento.AVISO, "Ollama está cargando el modelo %s en memoria; la primera respuesta puede tardar un poco." % modelo)
+			self._emitir(TipoEvento.AVISO, _("Ollama está cargando el modelo {modelo} en memoria; la primera respuesta puede "
+				"tardar un poco.").format(modelo=modelo))
 		mensajes = [*historial, mensaje_usuario]
 		id_mensaje = "ollama-%d" % next(self._contador)
 		try:
@@ -565,9 +611,9 @@ class ConversacionOllama(Conversacion):
 			usado = (entrada or 0) + (salida or 0) if (entrada is not None or salida is not None) else None
 			self._emitir(TipoEvento.USO, "", entrada=entrada, salida=salida, contexto_usado=usado, contexto_total=None, coste=None)
 		if interrumpido:
-			self._emitir(TipoEvento.FIN_TURNO, "Turno detenido.", correcto=False, interrumpido=True, resumen="Turno detenido.")
+			self._emitir(TipoEvento.FIN_TURNO, _("Turno detenido."), correcto=False, interrumpido=True, resumen=_("Turno detenido."))
 		else:
-			resumen = "Respuesta de %s terminada." % modelo
+			resumen = _("Respuesta de {modelo} terminada.").format(modelo=modelo)
 			self._emitir(TipoEvento.FIN_TURNO, resumen, correcto=True, interrumpido=False, resumen=resumen)
 		return True
 
@@ -577,8 +623,12 @@ class ConversacionOllama(Conversacion):
 				self.ajustes.id_externo = uuid.uuid4().hex
 			self._iniciada = True
 			identificador = self.ajustes.id_externo
-		texto = "Conversación %s con el modelo %s de Ollama (solo chat: no puede leer ni cambiar archivos)." % (
-			"retomada" if retomada else "iniciada", modelo)
+		if retomada:
+			texto = _("Conversación retomada con el modelo {modelo} de Ollama (solo chat: no puede leer ni cambiar "
+				"archivos).").format(modelo=modelo)
+		else:
+			texto = _("Conversación iniciada con el modelo {modelo} de Ollama (solo chat: no puede leer ni cambiar "
+				"archivos).").format(modelo=modelo)
 		self._emitir(TipoEvento.INICIADO, texto, id_externo=identificador, modelo=modelo, modo=MODO_CHAT, retomada=retomada)
 
 	def _fallar(self, texto: str, exc: ErrorOllama, devolver: bool = True) -> bool:
@@ -587,8 +637,8 @@ class ConversacionOllama(Conversacion):
 			with self._candado:
 				self._devueltos.append(texto)
 		self._emitir(TipoEvento.ERROR, exc.mensaje)
-		self._emitir(TipoEvento.FIN_TURNO, "Ollama no ha podido responder.", correcto=False, interrumpido=False,
-			resumen="Ollama no ha podido responder.")
+		self._emitir(TipoEvento.FIN_TURNO, _("Ollama no ha podido responder."), correcto=False, interrumpido=False,
+			resumen=_("Ollama no ha podido responder."))
 		return False
 
 	def _anadir_al_historial(self, mensaje_usuario: dict[str, Any], respuesta: str, modelo: str) -> None:
@@ -613,23 +663,25 @@ class ConversacionOllama(Conversacion):
 			try:
 				if tipo.startswith("image/"):
 					if ruta.stat().st_size > MAX_IMAGEN:
-						avisos.append("La imagen %s es demasiado grande y no se ha enviado." % ruta.name)
+						avisos.append(_("La imagen {nombre} es demasiado grande y no se ha enviado.").format(nombre=ruta.name))
 						continue
 					imagenes.append(base64.b64encode(ruta.read_bytes()).decode("ascii"))
-					partes.append("[Imagen adjunta: %s]" % ruta.name)
+					partes.append(_("[Imagen adjunta: {nombre}]").format(nombre=ruta.name))
 					continue
 				crudo = ruta.read_bytes()
 			except OSError as exc:
-				avisos.append("No se ha podido leer %s: %s" % (ruta.name, exc.strerror or exc))
+				avisos.append(_("No se ha podido leer {nombre}: {error}").format(nombre=ruta.name, error=exc.strerror or exc))
 				continue
-			if b"\x00" in crudo[:8192]:
-				avisos.append("%s no es un archivo de texto: Ollama solo puede recibir texto e imágenes." % ruta.name)
+			contenido = texto_de_adjunto(crudo)
+			if contenido is None:
+				avisos.append(_("{nombre} no es un archivo de texto: Ollama solo puede recibir texto e "
+					"imágenes.").format(nombre=ruta.name))
 				continue
-			contenido = crudo.decode("utf-8", errors="replace")
 			if len(contenido) > MAX_TEXTO_ADJUNTO:
 				contenido = contenido[:MAX_TEXTO_ADJUNTO]
-				avisos.append("%s es muy largo: solo se envía el principio." % ruta.name)
-			partes.append("Contenido del archivo %s:\n```\n%s\n```" % (ruta.name, contenido))
+				avisos.append(_("{nombre} es muy largo: solo se envía el principio.").format(nombre=ruta.name))
+			# Traductores: se envía al modelo; conserva las tres comillas invertidas (bloque de código Markdown).
+			partes.append(_("Contenido del archivo {nombre}:\n```\n{contenido}\n```").format(nombre=ruta.name, contenido=contenido))
 		mensaje: dict[str, Any] = {"role": "user", "content": "\n\n".join(parte for parte in partes if parte)}
 		if imagenes:
 			mensaje["images"] = imagenes
@@ -673,7 +725,8 @@ class ConversacionOllama(Conversacion):
 					# Rechazada sin hacer nada: es seguro volver a pedirla sin el ajuste.
 					respuesta.close()
 					con_razonamiento = False
-					self._emitir(TipoEvento.AVISO, "El modelo %s no admite el ajuste de razonamiento; se envía sin él." % modelo)
+					self._emitir(TipoEvento.AVISO, _("El modelo {modelo} no admite el ajuste de razonamiento; se envía sin "
+						"él.").format(modelo=modelo))
 					continue
 				if respuesta.status_code != 200:
 					mensaje = _error_de_respuesta(respuesta, modelo)
@@ -742,7 +795,8 @@ class ConversacionOllama(Conversacion):
 				if not isinstance(datos, dict):
 					continue
 				if datos.get("error"):
-					raise ErrorOllama("Ollama ha informado de un error: %s" % datos["error"], enviado=True, parcial="".join(texto))
+					raise ErrorOllama(_("Ollama ha informado de un error: {error}").format(error=datos["error"]), enviado=True,
+						parcial="".join(texto))
 				mensaje = datos.get("message") if isinstance(datos.get("message"), dict) else {}
 				if mensaje.get("thinking"):
 					razonamiento.append(str(mensaje["thinking"]))
@@ -758,13 +812,13 @@ class ConversacionOllama(Conversacion):
 		except Exception as exc:  # noqa: BLE001 - la conexión puede romperse de muchas formas
 			if not parar.is_set():
 				log.info("Se cortó la respuesta de Ollama: %s", exc)
-				raise ErrorOllama("Se ha cortado la conexión con Ollama antes de terminar la respuesta.", enviado=True,
+				raise ErrorOllama(_("Se ha cortado la conexión con Ollama antes de terminar la respuesta."), enviado=True,
 					parcial="".join(texto)) from exc
 		finally:
 			respuesta.close()
 		interrumpido = parar.is_set() and not final
 		if not final and not interrumpido:
-			raise ErrorOllama("Ollama ha terminado la respuesta sin avisar de que había acabado.", enviado=True,
+			raise ErrorOllama(_("Ollama ha terminado la respuesta sin avisar de que había acabado."), enviado=True,
 				parcial="".join(texto))
 		return "".join(texto), "".join(razonamiento), final, interrumpido
 
@@ -783,8 +837,8 @@ class ProveedorOllama(Proveedor):
 	"""
 
 	id = "ollama"
-	nombre = "Ollama (modelos locales, solo chat)"
-	descripcion = (
+	nombre = N_("Ollama (modelos locales, solo chat)")
+	descripcion = N_(
 		"Conversa con los modelos de IA que tienes descargados en Ollama, dentro de tu equipo y sin coste. "
 		"Es solo chat: el modelo no puede leer ni cambiar archivos ni ejecutar órdenes."
 	)
@@ -836,7 +890,7 @@ class ProveedorOllama(Proveedor):
 
 			raise ErrorOllama(clasificar_error(exc).mensaje) from exc
 		except ValueError as exc:
-			raise ErrorOllama("El servidor de %s no responde como Ollama." % direccion) from exc
+			raise ErrorOllama(_("El servidor de {direccion} no responde como Ollama.").format(direccion=direccion)) from exc
 		finally:
 			sesion.close()
 
@@ -890,20 +944,21 @@ class ProveedorOllama(Proveedor):
 			if programa is not None:
 				return EstadoProveedor(
 					True, ruta=str(programa),
-					mensaje="Ollama está instalado pero no responde en %s. Ábrelo desde el menú Inicio (queda junto al reloj) "
-						"o escribe «ollama serve» en una consola." % direccion,
+					mensaje=_("Ollama está instalado pero no responde en {direccion}. Ábrelo desde el menú Inicio (queda junto "
+						"al reloj) o escribe «ollama serve» en una consola.").format(direccion=direccion),
 				)
-			return EstadoProveedor(False, mensaje="%s %s" % (exc.mensaje, INSTRUCCIONES))
+			return EstadoProveedor(False, mensaje="%s %s" % (exc.mensaje, _(INSTRUCCIONES)))
 		numero = str(version.get("version") or "") if isinstance(version, dict) else ""
 		nombres = [str(m.get("model") or m.get("name") or "") for m in modelos]
 		nombres = [n for n in nombres if n]
 		if nombres:
-			mensaje = "Preparado en %s. Modelos instalados: %s. Es solo chat: no usa herramientas." % (direccion, ", ".join(nombres))
+			mensaje = _("Preparado en {direccion}. Modelos instalados: {modelos}. Es solo chat: no usa herramientas.").format(
+				direccion=direccion, modelos=", ".join(nombres))
 		else:
-			mensaje = (
-				"Ollama está en marcha en %s pero no tiene ningún modelo. Descarga uno escribiendo en una consola, "
-				"por ejemplo: ollama pull llama3.2" % direccion
-			)
+			mensaje = _(
+				"Ollama está en marcha en {direccion} pero no tiene ningún modelo. Descarga uno escribiendo en una consola, "
+				"por ejemplo: ollama pull llama3.2"
+			).format(direccion=direccion)
 		return EstadoProveedor(True, ruta=direccion, version=numero, mensaje=mensaje)
 
 	def crear_conversacion(self, ajustes: AjustesSesion, al_evento: ReceptorEventos) -> ConversacionOllama:
@@ -922,7 +977,7 @@ class ProveedorOllama(Proveedor):
 	def modelos(self) -> list[OpcionLista]:
 		with self._candado:
 			conocidos = list(self._modelos)
-		opciones = [OpcionLista("", "Predeterminado: el último modelo descargado")]
+		opciones = [OpcionLista("", _("Predeterminado: el último modelo descargado"))]
 		for modelo in conocidos:
 			opcion = opcion_de_modelo(modelo)
 			if opcion is not None:
@@ -930,13 +985,13 @@ class ProveedorOllama(Proveedor):
 		return opciones
 
 	def esfuerzos(self) -> list[OpcionLista]:
-		return list(_ESFUERZOS)
+		return [_traducir_opcion(opcion) for opcion in _ESFUERZOS]
 
 	def modos_permiso(self) -> list[OpcionLista]:
-		return list(_MODOS)
+		return [_traducir_opcion(opcion) for opcion in _MODOS]
 
 	def instrucciones_instalacion(self) -> str:
-		return INSTRUCCIONES
+		return _(INSTRUCCIONES)
 
 	def orden_instalacion(self) -> list[str] | None:
 		return ["cmd.exe", "/k", "winget install --id Ollama.Ollama -e"]

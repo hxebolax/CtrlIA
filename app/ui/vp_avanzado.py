@@ -29,12 +29,12 @@ log = logging.getLogger(__name__)
 
 #: Vistas de la lista de mensajes: identificador → (nombre, roles que muestra; ``None`` = todos).
 VISTAS: dict[str, tuple[str, frozenset[str] | None]] = {
-	"todo": (_("Todo"), None),
-	"conversacion": (_("La conversación (tú y el agente)"), frozenset({"usuario", "asistente"})),
-	"respuestas": (_("Solo las respuestas del agente"), frozenset({"asistente"})),
-	"tuyos": (_("Solo tus mensajes"), frozenset({"usuario"})),
-	"acciones": (_("Acciones y archivos cambiados"), frozenset({"herramienta", "cambio", "plan"})),
-	"errores": (_("Errores y avisos"), frozenset({"error", "sistema"})),
+	"todo": (N_("Todo"), None),
+	"conversacion": (N_("La conversación (tú y el agente)"), frozenset({"usuario", "asistente"})),
+	"respuestas": (N_("Solo las respuestas del agente"), frozenset({"asistente"})),
+	"tuyos": (N_("Solo tus mensajes"), frozenset({"usuario"})),
+	"acciones": (N_("Acciones y archivos cambiados"), frozenset({"herramienta", "cambio", "plan"})),
+	"errores": (N_("Errores y avisos"), frozenset({"error", "sistema"})),
 }
 ORDEN_VISTAS = list(VISTAS)
 
@@ -247,7 +247,7 @@ class MixinAvanzado:
 			if modo == "reintentar":
 				self.respuesta.SetValue(texto)
 				self.respuesta.SetInsertionPointEnd()
-				wx.CallLater(600, self.ir_a_respuesta)
+				self.mas_tarde(600, self.ir_a_respuesta)
 				avisos.anunciar(_("Sesión nueva lista. Tu mensaje está en el cuadro de respuesta para cambiarlo."),
 					interrumpir=True)
 			else:
@@ -268,7 +268,7 @@ class MixinAvanzado:
 		menu = wx.Menu()
 		self._elementos_vista: dict[str, wx.MenuItem] = {}
 		for identificador, (nombre, _roles) in VISTAS.items():
-			item = menu.AppendRadioItem(wx.ID_ANY, nombre)
+			item = menu.AppendRadioItem(wx.ID_ANY, _(nombre))
 			self._elementos_vista[identificador] = item
 			self.Bind(wx.EVT_MENU, lambda _evento, v=identificador: self._ejecutar_accion_con(self.poner_vista_mensajes, v), item)
 		menu.AppendSeparator()
@@ -316,7 +316,7 @@ class MixinAvanzado:
 				self._mostrar_mensaje_completo(visibles.index(destino), anunciar=False, enfocar_lista=False)
 			else:
 				self.lista_mensajes.enfocar_fila(indice, anunciar=False)
-		nombre = VISTAS[vista][0]
+		nombre = _(VISTAS[vista][0])
 		self.etiqueta_mensajes.SetLabel(_("&Mensajes:") if vista == "todo" else _("&Mensajes ({v}):").format(v=nombre))
 		avisos.anunciar(_("Vista: {v}. {n} mensajes.").format(v=nombre, n=len(visibles)), interrumpir=True)
 

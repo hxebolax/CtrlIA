@@ -282,7 +282,7 @@ class DialogoNuevaSesion(wx.Dialog):
 		for identificador in self._ids:
 			proveedor = gestor.proveedores[identificador]
 			estado = gestor.estado_proveedor(identificador)
-			nombre = proveedor.nombre
+			nombre = _(proveedor.nombre)
 			if estado is not None and not estado.disponible:
 				nombre = _("{n} (no instalado)").format(n=nombre)
 			nombres.append(nombre)
@@ -730,7 +730,7 @@ class DialogoNuevaSesion(wx.Dialog):
 		if estado is not None and not estado.disponible:
 			mostrar_error(self, _(
 				"{n} no está instalado en este equipo. Instálalo desde Herramientas, Agentes instalados, o elige otro agente."
-			).format(n=self._proveedor().nombre), _("Nueva sesión"))
+			).format(n=_(self._proveedor().nombre)), _("Nueva sesión"))
 			enfocar(self.agente)
 			return
 		ruta = self._carpeta_de_trabajo()
@@ -800,7 +800,7 @@ class DialogoNuevaSesion(wx.Dialog):
 		proveedor = self._proveedor()
 		if not remoto.admite_agente(proveedor):
 			mostrar_error(self, _("{n} no se puede usar en otro equipo por SSH. Por SSH funcionan Claude Code, Codex, "
-				"Gemini CLI, Antigravity CLI y los agentes ACP personalizados.").format(n=proveedor.nombre), _("Nueva sesión"))
+				"Gemini CLI, Antigravity CLI y los agentes ACP personalizados.").format(n=_(proveedor.nombre)), _("Nueva sesión"))
 			enfocar(self.agente)
 			return
 		try:
@@ -812,7 +812,7 @@ class DialogoNuevaSesion(wx.Dialog):
 		if remoto.es_experimental(proveedor.id):
 			pregunta = _("{n} en otro equipo por SSH es experimental: puede fallar al arrancar, al iniciar sesión o al "
 				"pedir permisos. Si falla, usa Claude Code o Codex, que funcionan de forma estable. "
-				"¿Crear la sesión igualmente?").format(n=proveedor.nombre)
+				"¿Crear la sesión igualmente?").format(n=_(proveedor.nombre))
 			if confirmar(self, pregunta, _("Función experimental")) != wx.ID_YES:
 				return
 		extra = {"remoto": {"equipo": equipo.id, "nombre": equipo.nombre, "carpeta": carpeta}}
