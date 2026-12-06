@@ -1,6 +1,7 @@
 """Pruebas de los agentes en otro equipo por SSH, con un ``ssh`` falso (sin red ni equipo real)."""
 
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -410,3 +411,26 @@ def test_archivos_en_windows_remoto(tmp_path, monkeypatch):
 	assert remoto.leer_archivo(equipo, ruta) is None
 	remoto.escribir_archivo(equipo, ruta, '{"a": "ñ"}')
 	assert remoto.leer_archivo(equipo, ruta) == '{"a": "ñ"}'
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="necesita cmd.exe y PowerShell")
+def test_windows_remoto_nunca_arranca_un_lanzador_cmd(tmp_path):
+	"""De un lanzador .cmd de npm se arranca el .exe al que llama; uno que no lo dice se rechaza, sin pasar por cmd.exe."""
+	import _winapi
+
+	carpeta = tmp_path / "npm"
+	(carpeta / "node_modules" / "paq").mkdir(parents=True)
+	_winapi.CreateJunction(str(Path(sys.base_prefix)), str(carpeta / "node_modules" / "paq" / "bin"))
+	try:
+		(carpeta / "agente.cmd").write_text('@ECHO off\r\n"%dp0%\\node_modules\\paq\\bin\\python.exe"   %*\r\n',
+			encoding="ascii")
+		(carpeta / "malo.cmd").write_text("@echo %*\r\n", encoding="ascii")
+		equipo = _equipo(sistema="windows")
+		argumentos = ["-I", "-c", "import sys; print(repr(sys.argv[1:]))", "a&b", "%PATH%"]
+		resultado = _cmd(remoto.orden_remota(equipo, "claude", argumentos, programa=str(carpeta / "agente.cmd")))
+		assert resultado.returncode == 0, resultado.stderr
+		assert resultado.stdout.decode().strip() == repr(["a&b", "%PATH%"])
+		resultado = _cmd(remoto.orden_remota(equipo, "claude", ["a&b"], programa=str(carpeta / "malo.cmd")))
+		assert resultado.returncode == 126 and b"lanzador .cmd" in resultado.stderr
+	finally:
+		os.rmdir(carpeta / "node_modules" / "paq" / "bin")  # la unión, nunca lo que hay dentro

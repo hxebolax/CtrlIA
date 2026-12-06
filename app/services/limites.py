@@ -408,11 +408,49 @@ def desde_claude(informe: Any) -> LimitesCuenta | None:
 			modelo = buscar_clave(fila.get("scope"), "display_name")
 			ventana.grupo = _("Solo {modelo}").format(modelo=modelo) if modelo else _("Solo un modelo")
 		ventanas.append(ventana)
-	nota = ""
-	extra = limites_claude.get("extra_usage") if isinstance(limites_claude, dict) else None
-	if isinstance(extra, dict) and extra.get("is_enabled"):
-		nota = _("Tienes activado el uso adicional de pago cuando llegues al límite.")
+	nota = nota_creditos_claude(limites_claude)
 	return LimitesCuenta(ventanas, nota=nota) if ventanas else None
+
+
+def _dinero(cantidad: float, decimales: float | None, moneda: Any) -> str:
+	"""«12,34 USD» a partir de una cantidad en la unidad más pequeña (céntimos) y sus decimales."""
+	posiciones = 2 if decimales is None else max(0, min(int(decimales), 6))
+	valor = cantidad / (10 ** posiciones)
+	texto = f"{valor:.{min(posiciones, 2)}f}".replace(".", ",")
+	return f"{texto} {moneda}".strip() if isinstance(moneda, str) else texto
+
+
+def nota_creditos_claude(limites_claude: Any) -> str:
+	"""Los créditos de uso de la cuenta de Claude (``rate_limits`` de ``get_usage``): saldo, gastado y tope del mes.
+
+	Con ``spend.balance`` (``amount_minor``, ``exponent``, ``currency``) dice lo que queda; con ``extra_usage``,
+	si están activados, lo gastado este mes y el tope, o que se han acabado (``disabled_reason`` «out_of_credits»).
+	"""
+	if not isinstance(limites_claude, dict):
+		return ""
+	partes = []
+	gasto = limites_claude.get("spend")
+	saldo = gasto.get("balance") if isinstance(gasto, dict) else None
+	if isinstance(saldo, dict) and _numero(saldo.get("amount_minor")) is not None:
+		partes.append(_("te quedan {d}").format(d=_dinero(_numero(saldo["amount_minor"]) or 0.0,
+			_numero(saldo.get("exponent")), saldo.get("currency"))))
+	extra = limites_claude.get("extra_usage")
+	if isinstance(extra, dict):
+		decimales = _numero(extra.get("decimal_places"))
+		usado = _numero(extra.get("used_credits"))
+		tope = _numero(extra.get("monthly_limit"))
+		if extra.get("disabled_reason") == "out_of_credits" and not partes:
+			partes.append(_("se te han acabado"))
+		if extra.get("is_enabled") and usado is not None:
+			texto = _("llevas {d} este mes").format(d=_dinero(usado, decimales, extra.get("currency")))
+			if tope is not None:
+				texto += " " + _("de un tope de {d}").format(d=_dinero(tope, decimales, extra.get("currency")))
+			partes.append(texto)
+		elif extra.get("is_enabled") and not partes:
+			return _("Tienes activado el uso adicional de pago cuando llegues al límite.")
+	if not partes:
+		return ""
+	return _("Créditos de uso: {partes}.").format(partes=", ".join(partes))
 
 
 # El texto de «/usage» de Claude Code (en inglés) cuando no llega el ``usage_report``.

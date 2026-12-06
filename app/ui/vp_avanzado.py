@@ -194,7 +194,8 @@ class MixinAvanzado:
 			mostrar_mensaje(self, _("El control remoto es de Claude Code."), _("Control remoto"))
 			return
 		conversacion = self.gestor.conversacion(fila.clave)
-		activo = bool(conversacion is not None and conversacion.ajustes.extra.get("control_remoto"))
+		guardado = conversacion.ajustes.extra.get("control_remoto") if conversacion is not None else None
+		activo = isinstance(guardado, dict) and bool(guardado.get("activo"))
 		if not activo and confirmar(self, _(
 				"Con el control remoto, esta sesión de Claude Code se puede seguir y continuar también desde claude.ai o la "
 				"app del móvil, con tu cuenta. La conversación pasa a estar también en claude.ai. ¿Activarlo?"),
@@ -398,12 +399,35 @@ class MixinAvanzado:
 		return next((m for m in reversed(self.mensajes_completos()) if m.rol == "asistente"), None)
 
 	def accion_leer_ultima_respuesta(self) -> None:
-		"""Ctrl+Alt+U: lee la última respuesta del agente sin moverte de donde estés."""
+		"""Ctrl+Alt+U: lee la última respuesta del agente sin moverte de donde estés.
+
+		En la lista de sesiones, la de la sesión elegida, aunque no esté abierta (se lee en un hilo).
+		"""
+		if wx.Window.FindFocus() is self.lista_sesiones:
+			fila = self.fila_seleccionada()
+			if fila is not None and fila.clave != self.sesion_actual:
+				self._leer_ultima_de(fila.clave, fila.titulo)
+				return
 		mensaje = self._ultima_respuesta()
 		if mensaje is None:
 			avisos.anunciar(_("Esta sesión todavía no tiene respuestas del agente."), interrumpir=True)
 			return
 		avisos.anunciar(self._para_voz(mensaje.texto)[:8000], interrumpir=True, siempre=True)
+
+	def _leer_ultima_de(self, clave: str, titulo: str) -> None:
+		def ultima() -> str:
+			return next((m.texto for m in reversed(self.gestor.mensajes(clave)) if m.rol == "asistente"), "")
+
+		def decir(texto: Any) -> None:
+			if not texto:
+				avisos.anunciar(_("«{t}» todavía no tiene respuestas del agente.").format(t=titulo), interrumpir=True)
+				return
+			avisos.anunciar(titulo + ": " + self._para_voz(str(texto))[:8000], interrumpir=True, siempre=True)
+
+		def fallo(error: BaseException) -> None:
+			avisos.anunciar(_("No se ha podido leer la sesión: {e}").format(e=error), interrumpir=True)
+
+		self.en_segundo_plano(ultima, al_terminar=decir, al_fallar=fallo)
 
 	def accion_copiar_ultima_respuesta(self) -> None:
 		"""Ctrl+Alt+C: copia la última respuesta del agente."""

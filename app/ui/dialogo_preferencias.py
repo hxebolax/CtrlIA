@@ -201,6 +201,14 @@ PAGINAS: tuple[Pagina, ...] = (
 			N_("Si un límite de uso de tu cuenta corta la respuesta, Ctrl+IA guarda ese mensaje y lo vuelve a enviar solo "
 				"cuando el límite se reinicia (si el agente dice a qué hora). Lo cancelan Control+punto, escribir y enviar "
 				"otra cosa en esa sesión, cerrarla o archivarla y salir de Ctrl+IA. Viene activada.")),
+		Opcion("agentes.control_remoto_claude", N_("Control remoto de Claude Code al empezar cada sesión:"), OPCION,
+			N_("El control remoto deja seguir y continuar una sesión de Claude Code también desde claude.ai o la app de "
+				"Claude del móvil, con tu cuenta. «Como diga Claude Code» lo activa solo si así lo tienes en Claude Code (la "
+				"opción «Enable Remote Control for all sessions» de su /config) o lo decide tu organización. «Siempre» lo "
+				"activa en todas las sesiones de Claude Code de Ctrl+IA, y «Nunca», en ninguna. En cada sesión puedes "
+				"activarlo o quitarlo con Sesión, «Seguir en claude.ai (control remoto)»; si lo quitas, esa sesión no lo "
+				"vuelve a activar sola. Vale desde la próxima vez que arranque Claude Code en cada sesión."),
+			opciones=(("claude", N_("Como diga Claude Code")), ("siempre", N_("Siempre")), ("nunca", N_("Nunca")))),
 		Opcion("agentes.claude_minutos_abierto", N_("&Mantener Claude Code abierto entre mensajes:"), OPCION,
 			N_("Claude Code sigue en marcha tras responder, esperando tu siguiente mensaje: así no vuelve a arrancar ni a "
 				"conectar sus herramientas MCP cada vez y responde antes. Se cierra solo tras ese tiempo sin mensajes, y "

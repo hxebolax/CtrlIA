@@ -114,8 +114,10 @@ class DialogoSolicitud(wx.Dialog):
 					ayuda=_("Elige una respuesta con las flechas."), sizer=raiz)
 				control.SetSelection(0)
 			else:
-				_e, control = crear_campo(panel, etiqueta, wx.TextCtrl, style=wx.TE_PASSWORD if pregunta.secreta else 0,
-					ayuda=_("Escribe tu respuesta."), sizer=raiz)
+				_e, control = crear_campo(panel, etiqueta, wx.TextCtrl,
+					style=(wx.TE_PASSWORD if pregunta.secreta else 0) | wx.TE_PROCESS_ENTER,
+					ayuda=_("Escribe tu respuesta. Intro la envía."), sizer=raiz)
+				control.Bind(wx.EVT_TEXT_ENTER, self._intro_en_respuesta)
 			if opciones:
 				control.SetMinSize(self.FromDIP(wx.Size(560, -1)))
 				if any(d for _t, d in pregunta.opciones) or any(p.strip() for p in pregunta.vistas_previas):
@@ -127,10 +129,24 @@ class DialogoSolicitud(wx.Dialog):
 			otra = None
 			if opciones and pregunta.admite_otra:
 				_e, otra = crear_campo(panel, _("Tu otra respuesta a «{t}»:").format(t=titulo), wx.TextCtrl,
+					style=wx.TE_PROCESS_ENTER,
 					ayuda=_("Escribe aquí tu respuesta si ninguna opción te vale: al escribir se elige «Otra respuesta» "
-						"en la lista."), sizer=raiz)
+						"en la lista. Intro la envía."), sizer=raiz)
+				otra.Bind(wx.EVT_TEXT_ENTER, self._intro_en_respuesta)
 				otra.Bind(wx.EVT_TEXT, lambda evento, c=control: self._elegir_otra(evento, c))
 			self._preguntas.append((pregunta, control, otra))
+
+	def _intro_en_respuesta(self, evento: wx.CommandEvent) -> None:
+		"""Intro en un cuadro de respuesta escrita: con texto, responde; vacío, no hace nada.
+
+		Antes pulsaba el botón predeterminado (la opción inofensiva, «No responder») y se perdía lo escrito.
+		"""
+		control = evento.GetEventObject()
+		if not (isinstance(control, wx.TextCtrl) and control.GetValue().strip()):
+			return
+		responder = next((o for o in self.solicitud.opciones if o.clase is ClaseOpcion.PERMITIR), None)
+		if responder is not None:
+			self._elegir(responder.id)
 
 	@staticmethod
 	def _elegir_otra(evento: wx.CommandEvent, control: wx.Window) -> None:

@@ -111,6 +111,11 @@ class DialogoServidoresMcp(wx.Dialog):
 
 	def _texto_situacion(self) -> str:
 		if self._conversacion.mcp_en_vivo():
+			if not self._servidores:
+				return _("Esta sesión no tiene servidores MCP. Para añadir uno, escribe en una consola «claude mcp add» con "
+					"su nombre y su orden (por ejemplo, claude mcp add archivos -- npx -y paquete), o pon un archivo .mcp.json "
+					"en la carpeta del proyecto. Vale desde tu próximo mensaje en una sesión nueva o al volver a arrancar "
+					"Claude Code.")
 			return _("Estado de ahora mismo.")
 		if self._servidores:
 			return _("Claude Code está cerrado: esto es lo que dijo la última vez. Vuelve a conectarlo todo con tu próximo mensaje.")

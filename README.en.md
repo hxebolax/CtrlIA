@@ -28,7 +28,7 @@ What you do is billed as if you used the agent directly, usually within your sub
 | Other ACP agents: GitHub Copilot CLI, OpenCode, Goose, Qwen Code, Kilo Code, Cline and any you add | Various | Each agent's own account |
 | Ollama (models on your computer, chat only) | Ollama | None; free |
 
-The other ACP agents are hidden at first and can be shown in Preferences, Agents. Claude Code, Codex and other agents can also work on a Mac or a Linux computer you connect to over SSH.
+The other ACP agents are hidden at first and can be shown in Preferences, Agents. Claude Code, Codex and other agents can also work on a Mac, a Linux computer or another Windows computer you connect to over SSH.
 
 ### What you can do
 
@@ -84,7 +84,7 @@ The other ACP agents are hidden at first and can be shown in Preferences, Agents
 
 #### Agents on another computer over SSH
 
-- Control the agents and projects on a Mac or a Linux computer from Windows, with your screen reader. Claude Code and Codex are stable; Gemini CLI, Antigravity CLI, custom ACP agents and Ollama through a tunnel are experimental.
+- Control the agents and projects on a Mac, a Linux computer or another Windows computer (with its OpenSSH server) from Windows, with your screen reader. Claude Code and Codex are stable; Gemini CLI, Antigravity CLI, custom ACP agents and Ollama through a tunnel are experimental.
 - Ctrl+IA connects only with your SSH key, never with passwords, and checks the computer step by step, with the fix for each problem.
 
 #### Usage, limits and notices

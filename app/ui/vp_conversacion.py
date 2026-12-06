@@ -639,7 +639,8 @@ class MixinConversacion:
 		if not pendientes:
 			pendientes = self.gestor.solicitudes()
 		if not pendientes:
-			avisos.anunciar(_("Ningún agente está esperando una respuesta."), interrumpir=True)
+			avisos.anunciar(_("Ningún agente está esperando una respuesta. Si te ha preguntado algo en su respuesta, "
+				"contéstale en el cuadro de respuesta."), interrumpir=True)
 			return
 		clave, solicitud = pendientes[0]
 		self._responder(clave, solicitud)

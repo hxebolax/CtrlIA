@@ -2,22 +2,31 @@
 
 Cada versión tiene su apartado, de la más reciente a la más antigua. Los cambios se cuentan con palabras de quien usa el programa: qué puedes hacer y dónde.
 
-## Cambios sin publicar
-
-Aún no forman parte de ninguna versión: se pasarán a la próxima al publicarla.
+## Versión 1.8.1 - 2026-12-06
 
 ### Novedades
 
-- Agentes en un Windows por SSH: en Herramientas, «Equipos por SSH», el «Sistema del otro equipo» puede ser Windows, además de macOS y Linux. El otro Windows necesita el «Servidor OpenSSH» de Características opcionales. Las carpetas se escriben como C:\Users\ana\proyectos\web o ~\web. Funcionan como en un Mac: las sesiones nuevas, «Comprobar», las sesiones que ya tiene ese equipo en la lista y la consola.
+- Agentes en un Windows por SSH: en Herramientas, «Equipos por SSH», el «Sistema del otro equipo» puede ser Windows, además de macOS y Linux. El otro Windows necesita el «Servidor OpenSSH» de Características opcionales. Las carpetas se escriben como C:\Users\ana\proyectos\web o ~\web. Funcionan como en un Mac: las sesiones nuevas, «Comprobar», las sesiones que ya tiene ese equipo en la lista y la consola. Como en este equipo, Ctrl+IA nunca arranca allí un lanzador .cmd de npm: usa el programa .exe al que llama, o node con su script.
+- Control remoto automático de Claude Code: si en Claude Code tienes activada «Enable Remote Control for all sessions» (en su /config), o lo decide tu organización, cada sesión de Claude Code de Ctrl+IA lo activa sola y te lo dice; la sigues desde claude.ai o la app del móvil. En Preferencias, Agentes, «Control remoto de Claude Code al empezar cada sesión» eliges «Como diga Claude Code», «Siempre» o «Nunca». Si lo quitas en una sesión, esa sesión no lo vuelve a activar sola.
 - Más avisos de Claude Code: sus advertencias (un hook que bloquea tu mensaje, una configuración que no se aplica...), que vienen en inglés; cuándo el modelo se niega a responder y Claude sigue con otro, o no hay con cuál; «El modo automático está comprobando si la acción es segura…» y por qué se paró si no pudo; si el modo rápido está activo, que se cobra siempre en créditos de uso; y cuándo Claude consulta a su asesor, avisando si es Fable.
 - Las skills y los comandos que llegan con la sesión ya empezada, por ejemplo de un servidor MCP, aparecen en Ctrl+/ sin reiniciar.
-- Mensajes de otras sesiones de Claude y de canales: Ctrl+IA dice quién te escribe y qué. Si Claude Code lo retiene, te pregunta si entregarlo a Claude o descartarlo. Lo que pasa la conversación entre sesiones le llega a Claude marcado como no escrito por ti.
+- Mensajes de otras sesiones de Claude y de canales: Ctrl+IA dice quién te escribe y qué. Si Claude Code lo retiene, te pregunta si entregarlo a Claude, entregar también los siguientes de tus sesiones (o de cualquiera) o descartarlo, con el mensaje a la vista. Lo que pasa la conversación entre sesiones le llega a Claude marcado como no escrito por ti.
 - Sesión, «Pasar a segundo plano lo que está en marcha» (Ctrl+Alt+Mayús+A), con Claude Code: las órdenes y los subagentes que hacen esperar al turno siguen en segundo plano y Claude continúa sin ellos, como Ctrl+B en su terminal.
 - La lista de modelos de Claude Code ofrece también los demás que Claude Code da a tu cuenta: versiones concretas, «opusplan» y los de tu organización.
+- Ver, «Cuántas sesiones te necesitan o trabajan» (Ctrl+Alt+Mayús+T): dice, sin moverte de donde estás, qué sesiones te necesitan, cuáles trabajan y cuántas tienen mensajes sin leer.
+- En la lista de sesiones, Ctrl+Alt+U lee la última respuesta de la sesión elegida aunque no la tengas abierta.
+- «Límites de uso de tus cuentas» (Ctrl+Mayús+Y) dice, con Claude, cuántos créditos de uso te quedan, cuánto llevas gastado este mes y tu tope, o que se te han acabado.
+- La columna «Último mensaje» de la lista de sesiones ya no lee asteriscos, almohadillas ni código: un bloque de código se dice «Bloque de código».
 
 ### Arreglos
 
 - «Enviar ahora» con Claude Code ya no mata las órdenes ni los subagentes en marcha: siguen en segundo plano.
+- En una petición de permiso, Intro con el foco en el «Detalle» pulsa la opción inofensiva, como en el resto del diálogo; antes no hacía nada.
+- Al contestar escribiendo a una pregunta del agente, Intro envía tu respuesta; antes pulsaba «No responder» y se perdía lo escrito.
+- Ctrl+Mayús+A sin nada pendiente te recuerda que, si el agente te preguntó algo en su respuesta, le contestas en el cuadro de respuesta.
+- «Servidores MCP de la sesión» sin ninguno explica cómo añadirlos.
+- Con Codex, una herramienta de un servidor MCP que falla sin dar un error se marca como fallida.
+- Si un agente se cierra porque Windows se apaga o se reinicia, o por un fallo grave, el aviso lo dice con palabras además del código.
 
 ## Versión 1.8.0 - 2026-11-29
 

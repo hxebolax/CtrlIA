@@ -37,6 +37,7 @@ Up, Down, Left and Right are the arrow keys. Applications is the context menu ke
 | Ctrl+Alt+Shift+Down | A little more space for the messages |
 | Ctrl+Alt+A | Background activity: subagents and commands working alongside the conversation, live |
 | Ctrl+Alt+Shift+A | Move what's running to the background, like Ctrl+B in the terminal (Claude Code) |
+| Ctrl+Alt+Shift+T | How many sessions need you or are working, without moving you |
 | Ctrl+Alt+S | Ask aside: a question about the session that isn't added to it (Claude Code and Codex) |
 | Ctrl+Alt+K | Compact the conversation (Claude Code and Codex) |
 | Ctrl+Alt+L | Read the whole conversation as a page |
@@ -44,7 +45,7 @@ Up, Down, Left and Right are the arrow keys. Applications is the context menu ke
 | Shift+F11 | Previous view of the message list |
 | F12 | Go to the agent's next reply |
 | Shift+F12 | Go to the agent's previous reply |
-| Ctrl+Alt+U | Read the agent's last reply without moving |
+| Ctrl+Alt+U | Read the agent's last reply without moving (in the session list, the chosen session's) |
 | Ctrl+Alt+C | Copy the agent's last reply |
 | Control | Without a screen reader, silence the Ctrl+IA Windows voice |
 | Ctrl+Alt+H | Agent tools: the MCP servers, plugins and skills it has loaded |

@@ -395,8 +395,40 @@ def test_control_remoto_y_volver_a_unirse(tmp_path, registro, monkeypatch):
 	_turno(conversacion, recolector)
 	assert _esperar(lambda: any(c.get("reattach_session_id") == "cse_puente1" for c in _controles(registro)))
 	assert conversacion.control_remoto(False) == ""
-	assert "control_remoto" not in conversacion.ajustes.extra
+	# Se recuerda que se quitó: la sesión no lo vuelve a activar sola.
+	assert conversacion.ajustes.extra["control_remoto"] == {"activo": False, "quitado": True}
 	conversacion.cerrar()
+
+
+def test_control_remoto_automatico_como_diga_claude_code(tmp_path, registro, monkeypatch):
+	"""Con «Enable Remote Control for all sessions» en Claude Code, la sesión lo activa sola al empezar."""
+	monkeypatch.setenv("FAKE_CLAUDE_RC_AUTO", "1")
+	recolector = Recolector()
+	conversacion = _conversacion(tmp_path, recolector, titulo="Auto")
+	_turno(conversacion, recolector)
+	assert _esperar(lambda: any(c["subtype"] == "remote_control" for c in _controles(registro)))
+	assert _esperar(lambda: (conversacion.ajustes.extra.get("control_remoto") or {}).get("activo"))
+	assert _esperar(lambda: any("Control remoto de Claude activado" in (e.texto or "") for e in recolector.eventos))
+	# Quitado a mano: el proceso siguiente no lo vuelve a activar.
+	assert conversacion.control_remoto(False) == ""
+	pedidos = len([c for c in _controles(registro) if c["subtype"] == "remote_control"])
+	conversacion.cambiar_ajustes(modelo="opus")
+	_turno(conversacion, recolector)
+	time.sleep(0.5)
+	assert len([c for c in _controles(registro) if c["subtype"] == "remote_control"]) == pedidos
+	conversacion.cerrar()
+
+
+def test_control_remoto_automatico_segun_la_preferencia():
+	from app.services.agentes.claude import control_remoto_automatico
+
+	pide = {"remote_control_auto_enable": True, "remote_control_available": True}
+	assert control_remoto_automatico(pide, "claude")
+	assert not control_remoto_automatico({}, "claude")
+	assert control_remoto_automatico({}, "siempre")
+	assert not control_remoto_automatico(pide, "nunca")
+	# Si Claude Code dice que aquí no se puede, ni con «siempre».
+	assert not control_remoto_automatico({"remote_control_available": False}, "siempre")
 
 
 # -- 14: compactar ---------------------------------------------------------------------------

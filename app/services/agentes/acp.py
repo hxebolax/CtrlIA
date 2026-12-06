@@ -61,6 +61,7 @@ from app.services.agentes.base import (
 	SolicitudPermiso,
 	TipoEvento,
 	TipoSolicitud,
+	texto_codigo,
 )
 from app.services.agentes.procesos import (
 	ProcesoLineas,
@@ -1168,9 +1169,9 @@ class ConversacionAcp(Conversacion):
 			lineas = [linea[:300] for linea in proceso.errores_recientes(5)]
 		if lineas:
 			mensaje = _("{agente} se ha cerrado inesperadamente (código {codigo}). Últimos mensajes del agente: {mensajes}").format(
-				agente=self.proveedor.nombre, codigo=codigo, mensajes=" | ".join(lineas))
+				agente=self.proveedor.nombre, codigo=texto_codigo(codigo), mensajes=" | ".join(lineas))
 		else:
-			mensaje = _("{agente} se ha cerrado inesperadamente (código {codigo}).").format(agente=self.proveedor.nombre, codigo=codigo)
+			mensaje = _("{agente} se ha cerrado inesperadamente (código {codigo}).").format(agente=self.proveedor.nombre, codigo=texto_codigo(codigo))
 		self._sacar_permisos_y_avisar()
 		error = ErrorAcp(mensaje, codigo=codigo, muerto=True)
 		for peticion in pendientes:

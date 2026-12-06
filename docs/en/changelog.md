@@ -2,22 +2,31 @@
 
 Each version has its own section, from newest to oldest. Changes are described in the words of the people who use the program: what you can do and where.
 
-## Unreleased changes
-
-Not part of any version yet: they will move to the next one when it's published.
+## Version 1.8.1 - 2026-12-06
 
 ### New
 
-- Agents on a Windows computer over SSH: in Tools, “SSH computers”, the “System of the other computer” can be Windows, besides macOS and Linux. The other Windows computer needs the “OpenSSH Server” from Optional features. Folders are written like C:\Users\ana\projects\web or ~\web. They work as on a Mac: new sessions, “Check”, the sessions that computer already has in the list, and the console.
+- Agents on a Windows computer over SSH: in Tools, “SSH computers”, the “System of the other computer” can be Windows, besides macOS and Linux. The other Windows computer needs the “OpenSSH Server” from Optional features. Folders are written like C:\Users\ana\projects\web or ~\web. They work as on a Mac: new sessions, “Check”, the sessions that computer already has in the list, and the console. As on this computer, Ctrl+IA never starts an npm .cmd launcher there: it uses the .exe program it calls, or node with its script.
+- Automatic Claude Code remote control: if you have “Enable Remote Control for all sessions” turned on in Claude Code (in its /config), or your organization decides so, each Claude Code session in Ctrl+IA turns it on by itself and tells you; you can follow it from claude.ai or the mobile app. In Preferences, Agents, “Claude Code remote control when each session starts” lets you choose “As Claude Code says”, “Always” or “Never”. If you turn it off in a session, that session won't turn it back on by itself.
 - More Claude Code notices: its warnings (a hook that blocks your message, settings that aren't applied...), which come in English; when the model refuses to answer and Claude continues with another one, or there's none to use; “Auto mode is checking whether the action is safe…” and why the turn stopped if it couldn't; whether fast mode is on, which is always billed as usage credits; and when Claude consults its advisor, warning you if it's Fable.
 - Skills and commands that arrive once the session has started, for example from an MCP server, show up in Ctrl+/ without restarting.
-- Messages from other Claude sessions and from channels: Ctrl+IA tells you who is writing and what. If Claude Code holds one, you're asked whether to deliver it to Claude or discard it. What the conversation between sessions passes on reaches Claude marked as not written by you.
+- Messages from other Claude sessions and from channels: Ctrl+IA tells you who is writing and what. If Claude Code holds one, you're asked whether to deliver it to Claude, also deliver the next ones from your sessions (or from anyone), or discard it, with the message in view. What the conversation between sessions passes on reaches Claude marked as not written by you.
 - Session, “Move what's running to the background” (Ctrl+Alt+Shift+A), with Claude Code: the commands and subagents the turn is waiting on keep running in the background and Claude carries on without them, like Ctrl+B in its terminal.
 - The Claude Code model list also offers the other models Claude Code gives your account: specific versions, “opusplan” and your organization's.
+- View, “How many sessions need you or are working” (Ctrl+Alt+Shift+T): says, without moving you, which sessions need you, which are working and how many have unread messages.
+- In the session list, Ctrl+Alt+U reads the last reply of the chosen session even if you don't have it open.
+- “Account usage limits” (Ctrl+Shift+Y) tells you, with Claude, how many usage credits you have left, how much you've spent this month and your cap, or that you've run out.
+- The session list's “Last message” column no longer reads asterisks, hash signs or code: a code block is read as “Code block”.
 
 ### Fixes
 
 - “Send now” with Claude Code no longer kills running commands or subagents: they keep going in the background.
+- In a permission request, Enter with the focus on “Details” presses the harmless option, as in the rest of the dialog; before, it did nothing.
+- When you answer an agent's question by typing, Enter sends your answer; before, it pressed “Don't answer” and what you'd typed was lost.
+- Ctrl+Shift+A with nothing pending reminds you that, if the agent asked you something in its reply, you answer in the reply box.
+- “Session MCP servers” with none explains how to add them.
+- With Codex, an MCP server tool that fails without giving an error is marked as failed.
+- If an agent closes because Windows shuts down or restarts, or because of a serious crash, the notice says so in words besides the code.
 
 ## Version 1.8.0 - 2026-11-29
 

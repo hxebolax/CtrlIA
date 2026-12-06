@@ -111,3 +111,45 @@ def test_dialogo_con_opciones_escritas_se_eligen_con_las_flechas(app_wx):
 		assert dialogo._respuestas() == {"escrita-0": ["Cuatro"]}
 	finally:
 		dialogo.Destroy()
+
+
+def test_intro_en_la_respuesta_escrita_responde_y_no_la_pierde(app_wx):
+	"""Intro en el cuadro de respuesta enviaba la opción inofensiva y se perdía lo escrito; vacío no hace nada."""
+	from app.ui.dialogos.solicitud import DialogoSolicitud
+
+	dialogo = DialogoSolicitud(None, _solicitud(Pregunta("q", "¿Cómo se llama?", admite_otra=True)))
+	cerrado = []
+	dialogo.EndModal = cerrado.append
+	try:
+		((_pregunta, control, _otra),) = dialogo._preguntas
+		control.ProcessWindowEvent(wx.CommandEvent(wx.wxEVT_TEXT_ENTER, control.GetId()))
+		assert dialogo.respuesta is None and not cerrado
+		control.ChangeValue("Ctrl+IA")
+		evento = wx.CommandEvent(wx.wxEVT_TEXT_ENTER, control.GetId())
+		evento.SetEventObject(control)
+		control.ProcessWindowEvent(evento)
+		assert cerrado == [wx.ID_OK]
+		assert dialogo.respuesta.respuestas == {"q": ["Ctrl+IA"]}
+	finally:
+		dialogo.Destroy()
+
+
+def test_intro_en_un_cuadro_de_solo_lectura_pulsa_el_boton_predeterminado(app_wx, monkeypatch):
+	from app.ui.accesibilidad import dialogos
+
+	dialogo = wx.Dialog(None)
+	try:
+		detalle = wx.TextCtrl(dialogo, value="Detalle", style=wx.TE_MULTILINE | wx.TE_READONLY)
+		editable = wx.TextCtrl(dialogo, style=wx.TE_MULTILINE)
+		boton = wx.Button(dialogo, label="Denegar")
+		boton.SetDefault()
+		pulsado = []
+		boton.Bind(wx.EVT_BUTTON, lambda _e: pulsado.append(True))
+		monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: detalle))
+		assert dialogos.pulsar_predeterminado_desde_solo_lectura(dialogo)
+		wx.GetApp().ProcessPendingEvents()
+		assert pulsado == [True]
+		monkeypatch.setattr(wx.Window, "FindFocus", staticmethod(lambda: editable))
+		assert not dialogos.pulsar_predeterminado_desde_solo_lectura(dialogo)
+	finally:
+		dialogo.Destroy()

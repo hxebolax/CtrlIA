@@ -36,6 +36,25 @@ from typing import Any
 log = logging.getLogger(__name__)
 
 
+#: Códigos de salida de Windows que tienen explicación (se comparan sin signo).
+CODIGOS_WINDOWS = {
+	0x40010004: N_("Windows lo cerró al apagarse, reiniciarse o cerrar la sesión"),
+	0xC000013A: N_("se cerró con Control+C o al cerrar su ventana"),
+	0xC0000005: N_("falló por un error de memoria del propio programa"),
+	0xC00000FD: N_("falló por desbordamiento de pila del propio programa"),
+	0xC0000409: N_("falló de forma grave y Windows lo detuvo"),
+}
+
+
+def texto_codigo(codigo: object) -> str:
+	"""«1073807364: Windows lo cerró al apagarse…» si el código tiene explicación; si no, el número tal cual."""
+	if isinstance(codigo, int):
+		explicacion = CODIGOS_WINDOWS.get(codigo & 0xFFFFFFFF)
+		if explicacion:
+			return "{0}: {1}".format(codigo, _(explicacion))
+	return str(codigo)
+
+
 class TipoEvento(enum.StrEnum):
 	"""Clases de evento que una conversación puede emitir."""
 

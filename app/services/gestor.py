@@ -2375,5 +2375,13 @@ def _segundos(valor: Any) -> float:
 
 
 def _recortar(texto: str, maximo: int = 150) -> str:
-	texto = " ".join((texto or "").split())
+	"""El principio de un mensaje para la columna «Último mensaje»: sin marcas de Markdown ni saltos de línea.
+
+	Los asteriscos, almohadillas y vallas de código se leían tal cual; un bloque de código se dice «Bloque de código».
+	Solo se limpia el principio (la lista se rehace a menudo).
+	"""
+	from app.services import frases
+
+	texto = frases.para_voz((texto or "")[: maximo * 8], avisar_codigo=True)
+	texto = " ".join(texto.split())
 	return texto if len(texto) <= maximo else texto[: maximo - 1] + "…"

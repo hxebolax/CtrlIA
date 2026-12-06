@@ -22,7 +22,7 @@ from app.ui import avisos
 from app.ui.accesibilidad.dialogos import confirmar, elegir_opcion, mostrar_error, mostrar_mensaje, pedir_texto
 from app.ui.accesibilidad.lista import ListaAccesible
 from app.ui.accesibilidad.teclado import vincular_menu_contextual
-from app.ui.comun import _, fecha_relativa, nombre_agente, nombre_estado
+from app.ui.comun import _, fecha_relativa, ngettext, nombre_agente, nombre_estado
 
 if TYPE_CHECKING:
 	from app.services.agentes.base import Adjunto
@@ -352,6 +352,34 @@ class MixinSesiones:
 		if 0 <= indice < len(self._visibles):
 			return self._visibles[indice]
 		return None
+
+	def resumen_de_sesiones(self) -> str:
+		"""«2 te necesitan: A, B. 1 trabajando: C. 3 con mensajes sin leer.» (sin las ocultas, archivadas ni terminadas)."""
+		vigentes = [f for f in self._todas if not (f.terminada or f.oculta or f.archivada)]
+		necesitan = [f for f in vigentes if str(f.estado) == "esperando"]
+		trabajando = [f for f in vigentes if str(f.estado) in ("trabajando", "segundo_plano")]
+		sin_leer = [f for f in vigentes if f.no_leidas]
+
+		def nombres(filas: list[FilaSesion]) -> str:
+			texto = ", ".join(f.titulo for f in filas[:5])
+			return texto + (", " + _("y {n} más").format(n=len(filas) - 5) if len(filas) > 5 else "")
+
+		partes = []
+		if necesitan:
+			partes.append(ngettext("{n} te necesita: {s}", "{n} te necesitan: {s}", len(necesitan)).format(
+				n=len(necesitan), s=nombres(necesitan)))
+		if trabajando:
+			partes.append(ngettext("{n} trabajando: {s}", "{n} trabajando: {s}", len(trabajando)).format(
+				n=len(trabajando), s=nombres(trabajando)))
+		if sin_leer:
+			partes.append(ngettext("{n} con mensajes sin leer", "{n} con mensajes sin leer", len(sin_leer)).format(n=len(sin_leer)))
+		if not partes:
+			return _("Ninguna sesión te necesita ni está trabajando.")
+		return ". ".join(partes) + "."
+
+	def accion_resumen_sesiones(self) -> None:
+		"""Ver, «Cuántas sesiones te necesitan o trabajan» (Ctrl+Alt+Mayús+T), sin moverte de donde estás."""
+		avisos.anunciar(self.resumen_de_sesiones(), interrumpir=True)
 
 	def fila_de(self, clave: str) -> FilaSesion | None:
 		return next((f for f in self._todas if f.clave == clave), None)

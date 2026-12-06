@@ -71,6 +71,9 @@ import sys
 import threading
 import time
 
+# Como el Claude Code de verdad, siempre UTF-8 (sin esto, una consola en cp1252 no puede escribir U+2028).
+sys.stdout.reconfigure(encoding="utf-8")
+sys.stdin.reconfigure(encoding="utf-8")
 MODO = os.environ.get("FAKE_CLAUDE_MODO", "normal")
 #: uuid de los mensajes con «punto» de archivos (los recibidos y los de FAKE_CLAUDE_PUNTOS).
 PUNTOS = {u for u in os.environ.get("FAKE_CLAUDE_PUNTOS", "").split(",") if u}
@@ -140,8 +143,12 @@ def esperar_mensaje():
 				anotar({"inicio": datos["request"]})
 			if MODO == "mcp_tarda":
 				time.sleep(float(os.environ.get("FAKE_CLAUDE_TARDA", "0")))
+			inicio = {"commands": [{"name": "compact", "description": "Compacta", "argumentHint": ""}], "models": []}
+			# ``FAKE_CLAUDE_RC_AUTO=1``: como «Enable Remote Control for all sessions» en el /config de Claude Code.
+			if os.environ.get("FAKE_CLAUDE_RC_AUTO"):
+				inicio.update(remote_control_auto_enable=True, remote_control_available=True)
 			escribir({"type": "control_response", "response": {"subtype": "success", "request_id": datos["request_id"],
-				"response": {"commands": [{"name": "compact", "description": "Compacta", "argumentHint": ""}], "models": []}}})
+				"response": inicio}})
 			continue
 		if datos.get("type") == "control_request" and datos["request"]["subtype"] == "set_peer_delivery":
 			# Ctrl+IA lo manda tras cada initialize (mensajes retenidos de otras sesiones): se acepta sin anotarlo.

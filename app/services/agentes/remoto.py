@@ -396,9 +396,26 @@ def guion_remoto_windows(equipo: EquipoSSH, agente: str, argumentos: Iterable[st
 	lineas += [
 		f"$c=Get-Command -Name {ps_texto(nombre)} -CommandType Application -ErrorAction SilentlyContinue|Select-Object -First 1",
 		"if(-not $c){[Console]::Error.WriteLine(" + ps_texto(f"ctrlia: no se encuentra {nombre} en el otro equipo") + ");exit 127}",
+		# Como en este equipo (``procesos.buscar_ejecutable``), nunca un lanzador .cmd o .bat de npm: pasaría los
+		# argumentos por cmd.exe, que los reinterpreta. Se arranca el .exe al que llama o node.exe con su script.
+		"$f=$c.Path;$pre=''",
+		"if($c.Extension -in '.cmd','.bat'){",
+		"  $t=[IO.File]::ReadAllText($f);$b=Split-Path -Parent $f",
+		r"""  $m=[regex]::Match($t,'"%~?dp0%?\\([^"]*?\.exe)"','IgnoreCase')""",
+		"  $e=if($m.Success){Join-Path $b $m.Groups[1].Value}",
+		"  if($e -and (Test-Path -LiteralPath $e -PathType Leaf)){$f=$e}",
+		"  else{",
+		r"""    $m=[regex]::Match($t,'"%~?dp0%?\\([^"]*?\.[cm]?js)"','IgnoreCase')""",
+		"    $n=Get-Command -Name node -CommandType Application -ErrorAction SilentlyContinue|"
+		"Where-Object{$_.Extension -eq '.exe'}|Select-Object -First 1",
+		"    if(-not ($m.Success -and $n)){[Console]::Error.WriteLine("
+		+ ps_texto(f"ctrlia: {nombre} es un lanzador .cmd que Ctrl+IA no arranca; escribe la ruta de su .exe") + ");exit 126}",
+		"    $pre='\"'+(Join-Path $b $m.Groups[1].Value)+'\" ';$f=$n.Path",
+		"  }",
+		"}",
 		"$i=New-Object System.Diagnostics.ProcessStartInfo",
-		"$i.FileName=$c.Path",
-		"$i.Arguments=" + ps_texto(subprocess.list2cmdline([str(a) for a in argumentos])),
+		"$i.FileName=$f",
+		"$i.Arguments=$pre+" + ps_texto(subprocess.list2cmdline([str(a) for a in argumentos])),
 		"$i.UseShellExecute=$false",
 	]
 	if carpeta:
@@ -407,7 +424,11 @@ def guion_remoto_windows(equipo: EquipoSSH, agente: str, argumentos: Iterable[st
 			"if(-not (Test-Path -LiteralPath $d -PathType Container)){[Console]::Error.WriteLine('ctrlia: no existe la carpeta '+$d);exit 2}",
 			"$i.WorkingDirectory=$d",
 		]
-	lineas += ["$p=[System.Diagnostics.Process]::Start($i)", "$p.WaitForExit()", "exit $p.ExitCode"]
+	lineas += [
+		"try{$p=[System.Diagnostics.Process]::Start($i)}catch{[Console]::Error.WriteLine("
+		"'ctrlia: no se pudo arrancar '+$f+': '+$_.Exception.Message);exit 126}",
+		"$p.WaitForExit()", "exit $p.ExitCode",
+	]
 	return "\n".join(lineas)
 
 

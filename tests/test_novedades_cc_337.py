@@ -72,6 +72,16 @@ def test_informational_y_notification_se_dicen():
 	assert "Out of credits" in textos[1]
 
 
+def test_informational_de_nivel_info_y_progresos_repetidos():
+	conversacion, turno, _escrito, recolector = _preparar()
+	_sistema(conversacion, turno, subtype="informational", content="Solo para el transcript", level="info")
+	_sistema(conversacion, turno, subtype="informational", content="Esperando 1", level="notice", tool_use_id="t9")
+	_sistema(conversacion, turno, subtype="informational", content="Esperando 2", level="notice", tool_use_id="t9")
+	_sistema(conversacion, turno, subtype="informational", content="Usa /rewind", level="suggestion")
+	textos = recolector.textos()
+	assert textos == ["Claude Code dice: Esperando 1", "Claude Code dice: Usa /rewind"]
+
+
 def test_rechazos_del_modelo():
 	conversacion, turno, _escrito, recolector = _preparar()
 	_sistema(conversacion, turno, subtype="model_refusal_fallback", trigger="refusal", direction="retry", scope="session",
@@ -101,6 +111,7 @@ def test_comprobacion_del_modo_automatico():
 	conversacion, turno, _escrito, recolector = _preparar()
 	_sistema(conversacion, turno, subtype="permission_check_status", tool_use_id="t1", status="checking")
 	_sistema(conversacion, turno, subtype="permission_check_status", tool_use_id="t1", status="done")
+	_sistema(conversacion, turno, subtype="permission_check_status", tool_use_id="t1", status="checking")
 	assert len(recolector.textos()) == 1 and "comprobando" in recolector.textos()[0]
 
 
@@ -110,9 +121,11 @@ def test_comprobacion_del_modo_automatico():
 def test_mensaje_retenido_se_pregunta_y_se_decide():
 	conversacion, turno, escrito, recolector = _preparar()
 	_sistema(conversacion, turno, subtype="peer_message_hold", state="held", hold_id="h1", can_deliver=True,
-		always_scope="mine", session_class="prompting", from_name="Web", preview="Haz un commit")
+		always_scope="mine", session_class="prompting", from_name="Web",
+		preview={"text": "Haz un commit", "total_chars": 13, "other_blocks": 0, "is_whole": True})
 	solicitud = recolector.de_tipo(TipoEvento.PERMISO)[-1].datos["solicitud"]
-	assert "Web" in solicitud.titulo and "Haz un commit" in solicitud.detalle
+	assert "Web" in solicitud.titulo and "Haz un commit" in solicitud.detalle and "{" not in solicitud.detalle
+	assert "tus sesiones" in next(o for o in solicitud.opciones if o.id == OPCION_ENTREGAR_SIEMPRE).etiqueta
 	assert solicitud.opcion_segura().id == OPCION_DESCARTAR
 	conversacion.responder(solicitud.id, RespuestaPermiso(OPCION_ENTREGAR_SIEMPRE))
 	peticion = escrito[-1]["request"]
@@ -120,6 +133,17 @@ def test_mensaje_retenido_se_pregunta_y_se_decide():
 		"always": {"scope": "mine", "made_in": "prompting"}}
 	_sistema(conversacion, turno, subtype="peer_message_hold", state="released", hold_id="h1", from_name="Web")
 	assert "ha llegado" in recolector.textos()[-1]
+
+
+def test_mensaje_retenido_cortado_y_de_cualquiera_en_sesion_sin_permisos():
+	conversacion, turno, _escrito, recolector = _preparar()
+	_sistema(conversacion, turno, subtype="peer_message_hold", state="held", hold_id="h3", can_deliver=True,
+		always_scope="anyone", session_class="bypass", from_name="otra",
+		preview={"text": "Borra  todo", "total_chars": 900, "other_blocks": 1, "is_whole": False})
+	solicitud = recolector.de_tipo(TipoEvento.PERMISO)[-1].datos["solicitud"]
+	assert "Borra todo" in solicitud.detalle and "no está entero" in solicitud.detalle
+	siempre = next(o for o in solicitud.opciones if o.id == OPCION_ENTREGAR_SIEMPRE)
+	assert "cualquier sesión" in siempre.etiqueta and "sin pedir permiso" in siempre.ayuda
 
 
 def test_mensaje_retenido_que_caduca_retira_la_pregunta():

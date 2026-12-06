@@ -37,6 +37,7 @@ Arriba, Abajo, Izquierda y Derecha son las teclas de flecha. Aplicaciones es la 
 | Ctrl+Alt+Mayús+Abajo | Un poco más de espacio para los mensajes |
 | Ctrl+Alt+A | Actividad en segundo plano: subagentes y órdenes que trabajan junto a la conversación, en vivo |
 | Ctrl+Alt+Mayús+A | Pasar a segundo plano lo que está en marcha, como Ctrl+B en la terminal (Claude Code) |
+| Ctrl+Alt+Mayús+T | Cuántas sesiones te necesitan o trabajan, sin moverte de donde estás |
 | Ctrl+Alt+S | Preguntar aparte: una pregunta sobre la sesión que no se añade a ella (Claude Code y Codex) |
 | Ctrl+Alt+K | Compactar la conversación (Claude Code y Codex) |
 | Ctrl+Alt+L | Leer la conversación entera como una página |
@@ -44,7 +45,7 @@ Arriba, Abajo, Izquierda y Derecha son las teclas de flecha. Aplicaciones es la 
 | Mayús+F11 | Vista anterior de la lista de mensajes |
 | F12 | Ir a la respuesta siguiente del agente |
 | Mayús+F12 | Ir a la respuesta anterior del agente |
-| Ctrl+Alt+U | Leer la última respuesta del agente sin moverte |
+| Ctrl+Alt+U | Leer la última respuesta del agente sin moverte (en la lista de sesiones, la de la sesión elegida) |
 | Ctrl+Alt+C | Copiar la última respuesta del agente |
 | Control | Sin lector de pantalla, callar la voz de Windows de Ctrl+IA |
 | Ctrl+Alt+H | Herramientas del agente: servidores MCP, complementos y habilidades que tiene cargados |

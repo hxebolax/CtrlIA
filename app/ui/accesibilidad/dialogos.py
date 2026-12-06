@@ -84,6 +84,8 @@ def preparar_dialogo(
 		if modificadores == wx.MOD_CONTROL and tecla == ord("H"):
 			describir_control_enfocado(dialogo)
 			return
+		if tecla in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and modificadores == wx.MOD_NONE 				and pulsar_predeterminado_desde_solo_lectura(dialogo):
+			return
 		if tecla == wx.WXK_ESCAPE and modificadores == wx.MOD_NONE:
 			if desplegable_abierto(wx.Window.FindFocus()):
 				evento.Skip()  # Escape cierra primero la lista desplegable
@@ -104,6 +106,26 @@ def preparar_dialogo(
 
 	dialogo.Bind(wx.EVT_CHAR_HOOK, al_pulsar)
 	dialogo.Bind(wx.EVT_INIT_DIALOG, al_iniciar)
+
+
+def pulsar_predeterminado_desde_solo_lectura(dialogo: wx.TopLevelWindow) -> bool:
+	"""Intro en un cuadro de texto de solo lectura de varias líneas pulsa el botón predeterminado del diálogo.
+
+	Windows deja que ese cuadro se quede con el Intro (no hace nada en él) y el botón predeterminado nunca lo
+	recibe: en un permiso con el foco en «Detalle», Intro no pulsaba la opción inofensiva. ``True`` si lo pulsó.
+	"""
+	enfocado = wx.Window.FindFocus()
+	if not (isinstance(enfocado, wx.TextCtrl) and enfocado.IsMultiLine() and not enfocado.IsEditable()):
+		return False
+	if enfocado.GetTopLevelParent() is not dialogo:
+		return False
+	boton = dialogo.GetDefaultItem()
+	if not isinstance(boton, wx.Button) or not boton.IsEnabled() or not boton.IsShown():
+		return False
+	evento = wx.CommandEvent(wx.wxEVT_BUTTON, boton.GetId())
+	evento.SetEventObject(boton)
+	wx.PostEvent(boton, evento)
+	return True
 
 
 def enfocar(control: wx.Window) -> None:

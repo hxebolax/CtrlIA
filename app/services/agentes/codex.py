@@ -68,6 +68,7 @@ from app.services.agentes.base import (
 	SolicitudPermiso,
 	TipoEvento,
 	TipoSolicitud,
+	texto_codigo,
 )
 from app.services.agentes.procesos import (
 	ES_WINDOWS,
@@ -2002,7 +2003,7 @@ class ConversacionCodex(Conversacion):
 			return
 		if codigo is not None:
 			mensaje = _("Codex se ha cerrado de forma inesperada (código {codigo}). Tu último mensaje no se reenviará "
-				"automáticamente.").format(codigo=codigo)
+				"automáticamente.").format(codigo=texto_codigo(codigo))
 		else:
 			mensaje = _("Codex se ha cerrado de forma inesperada. Tu último mensaje no se reenviará automáticamente.")
 		if detalle:
@@ -2276,11 +2277,15 @@ class ConversacionCodex(Conversacion):
 		elif tipo == "mcpToolCall":
 			nombre = "%s.%s" % (item.get("server", ""), item.get("tool", ""))
 			fallo = item.get("error")
+			resultado = item.get("result")
 			if isinstance(fallo, dict):
 				salida = _recortar(str(fallo.get("message") or _("Error")))
 			else:
-				salida = _recortar(_texto_contenido_mcp(item.get("result")))
-			self._emitir(TipoEvento.HERRAMIENTA_FIN, salida, herramienta=nombre, salida=salida, error=fallo is not None, id=id_item)
+				salida = _recortar(_texto_contenido_mcp(resultado))
+			# Un fallo puede llegar sin objeto de error: con «status» «failed» o con «isError» en el resultado.
+			error = fallo is not None or item.get("status") == "failed" or (
+				isinstance(resultado, dict) and resultado.get("isError") is True)
+			self._emitir(TipoEvento.HERRAMIENTA_FIN, salida, herramienta=nombre, salida=salida, error=error, id=id_item)
 		elif tipo == "dynamicToolCall":
 			fallo = item.get("success") is False
 			self._emitir(TipoEvento.HERRAMIENTA_FIN, "", herramienta=str(item.get("tool") or ""), salida="", error=fallo, id=id_item)

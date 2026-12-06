@@ -148,6 +148,9 @@ VALORES_POR_DEFECTO: dict[str, dict[str, Any]] = {
 		# 1.8.0: detener el turno de Claude, con cualquier modelo, cuando empieza a gastar créditos de uso (con Fable se
 		# detiene siempre si el plan no se lo permite).
 		"detener_creditos_claude": False,
+		# 1.8.1: activar solo el control remoto de Claude Code al empezar cada sesión: «claude» hace lo que diga Claude
+		# Code (su opción «Enable Remote Control for all sessions» o la de la organización), «siempre» o «nunca».
+		"control_remoto_claude": "claude",
 	},
 	"skills": {
 		# Las skills de ejemplo de data/skills_ejemplo ya se cargaron en el catálogo (solo la primera vez:
@@ -347,6 +350,7 @@ REGLAS: dict[str, Regla] = {
 	"agentes.servidor_ollama": Regla(longitud_maxima=500),
 	"agentes.claude_minutos_abierto": Regla(opciones=(0, 5, 15, 30, 60)),
 	"agentes.segundos_mcp_claude": Regla(opciones=(10, 30, 60, 120, 300)),
+	"agentes.control_remoto_claude": Regla(opciones=("claude", "siempre", "nunca")),
 }
 
 
