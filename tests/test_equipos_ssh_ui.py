@@ -134,7 +134,7 @@ def test_nueva_sesion_en_otro_equipo(entorno_nueva, tmp_path, monkeypatch):
 		resultado = dialogo.resultado
 		assert resultado is not None and resultado.proveedor == "claude"
 		assert resultado.ajustes.extra == {"remoto": {"equipo": "mac-del-estudio", "nombre": "Mac del estudio",
-			"carpeta": "~/proyectos/web"}}
+			"carpeta": "~/proyectos/web", "sistema": "macos"}}
 		assert str(resultado.ajustes.carpeta) == "~/proyectos/web"
 		# Volver a «Este equipo» recupera la carpeta de Windows.
 		dialogo.equipo.SetSelection(0)

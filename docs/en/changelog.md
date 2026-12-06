@@ -2,6 +2,23 @@
 
 Each version has its own section, from newest to oldest. Changes are described in the words of the people who use the program: what you can do and where.
 
+## Unreleased changes
+
+Not part of any version yet: they will move to the next one when it's published.
+
+### New
+
+- Agents on a Windows computer over SSH: in Tools, “SSH computers”, the “System of the other computer” can be Windows, besides macOS and Linux. The other Windows computer needs the “OpenSSH Server” from Optional features. Folders are written like C:\Users\ana\projects\web or ~\web. They work as on a Mac: new sessions, “Check”, the sessions that computer already has in the list, and the console.
+- More Claude Code notices: its warnings (a hook that blocks your message, settings that aren't applied...), which come in English; when the model refuses to answer and Claude continues with another one, or there's none to use; “Auto mode is checking whether the action is safe…” and why the turn stopped if it couldn't; whether fast mode is on, which is always billed as usage credits; and when Claude consults its advisor, warning you if it's Fable.
+- Skills and commands that arrive once the session has started, for example from an MCP server, show up in Ctrl+/ without restarting.
+- Messages from other Claude sessions and from channels: Ctrl+IA tells you who is writing and what. If Claude Code holds one, you're asked whether to deliver it to Claude or discard it. What the conversation between sessions passes on reaches Claude marked as not written by you.
+- Session, “Move what's running to the background” (Ctrl+Alt+Shift+A), with Claude Code: the commands and subagents the turn is waiting on keep running in the background and Claude carries on without them, like Ctrl+B in its terminal.
+- The Claude Code model list also offers the other models Claude Code gives your account: specific versions, “opusplan” and your organization's.
+
+### Fixes
+
+- “Send now” with Claude Code no longer kills running commands or subagents: they keep going in the background.
+
 ## Version 1.8.0 - 2026-11-29
 
 ### New

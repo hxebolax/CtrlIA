@@ -291,7 +291,7 @@ Los agentes lanzan a veces subagentes (otro agente que hace una parte del trabaj
 - La ventana se pone al día sola cada segundo sin moverte: la fila donde estás solo se vuelve a leer si cambia, y el detalle no cambia mientras lo lees. F5 lo pone todo al día. Al abrirla, te coloca en lo último que sigue en marcha.
 - **Suprimir** detiene la tarea elegida, tras preguntarte (con Claude Code y Codex); lo que haya hecho se queda como esté. Ctrl+C copia su detalle. La tecla Aplicaciones abre el menú con todo. No es modal: puedes seguir en la ventana principal con ella abierta. Escape o «Cerrar» (Alt+C) la cierran.
 
-Cuando un subagente o una orden empieza o termina, suena y Ctrl+IA lo dice («Empieza: subagente...», «Ha terminado: ...»); el paso que da sale en la barra de estado. Se desactiva en Preferencias, Anuncios y Sonidos. Con Claude Code, si un subagente te pide permiso, el título lo dice («El subagente «contar archivos» quiere ejecutar...»). Los agentes en segundo plano siguen trabajando aunque la respuesta haya terminado: Ctrl+IA ya no los corta a los diez minutos. Al detener el turno con Ctrl+., se detienen también los subagentes.
+Cuando un subagente o una orden empieza o termina, suena y Ctrl+IA lo dice («Empieza: subagente...», «Ha terminado: ...»); el paso que da sale en la barra de estado. Se desactiva en Preferencias, Anuncios y Sonidos. Con Claude Code, si un subagente te pide permiso, el título lo dice («El subagente «contar archivos» quiere ejecutar...»). Los agentes en segundo plano siguen trabajando aunque la respuesta haya terminado: Ctrl+IA ya no los corta a los diez minutos. Al detener el turno con Ctrl+., se detienen también los subagentes. Con Claude Code, **Sesión, «Pasar a segundo plano lo que está en marcha» (Ctrl+Alt+Mayús+A)** hace lo mismo que Ctrl+B en su terminal: las órdenes y los subagentes que hacen esperar al turno siguen en segundo plano y Claude continúa sin ellos, sin perder lo hecho.
 
 ### Preguntar aparte
 
@@ -710,6 +710,10 @@ El agente de Anthropic, el más completo en Ctrl+IA.
 - **Seguir la sesión desde el móvil o la web:** Sesión, «Seguir en claude.ai (control remoto)...» activa el control remoto de Claude Code, tras preguntarte: la sesión se puede seguir y continuar también desde claude.ai o la app de Claude del móvil, con tu cuenta, y la dirección queda copiada. La conversación pasa a estar también en claude.ai. Vuelve a elegirlo para quitarlo.
 - Se queda abierto entre mensajes (15 minutos de fábrica) y espera a sus herramientas externas antes de responder; si Claude programa volver a algo más tarde, Ctrl+IA te lo dice y lo mantiene abierto. Con «Dejar que Claude use Chrome» puede usar tu Chrome con la extensión de Claude, pidiendo permiso (no por SSH); desactivada, Claude Code arranca sin Chrome aunque su propia configuración diga otra cosa. Ctrl+IA le dice a Claude lo que tiene y lo que no en esta conversación: si Chrome está desactivado, que se activa aquí, en Preferencias, Agentes; y que el panel del navegador y el uso del ordenador de su app de escritorio no están, para que no te mande a activarlos y use otra cosa (buscar en la web, o las herramientas de tus servidores MCP). Todo en Preferencias, Agentes.
 - **Avisos de Claude:** cuándo empieza a compactar la conversación y cómo acaba (con cuánto contexto se ha liberado, o por qué ha fallado); cuándo cambia de modo de permisos por su cuenta («Claude ha pasado al modo Aceptar las ediciones de archivos», por ejemplo al aprobar un plan), y la sesión lo recuerda; cuándo su servicio falla y lo reintenta, con el motivo en palabras y el número de intento; cuándo sigue el turno con otro modelo y por qué; y, con la lectura completa, cuándo guarda algo en su memoria. Si llegas a un límite de uso, dice cuál y cuándo se reinicia. Los errores llevan su detalle técnico (Intro sobre el error).
+- **Más avisos de Claude Code:** sus advertencias (un hook que bloquea tu mensaje, una configuración que no se aplica, la compactación automática que se rinde...), que vienen en inglés y se dicen tal cual; cuándo el modelo se niega a responder y Claude sigue con otro, o no hay con cuál; «El modo automático está comprobando si la acción es segura…» mientras lo hace, y por qué se paró si no pudo comprobarla; si el modo rápido está activo (se cobra siempre en créditos de uso); y cuándo Claude consulta a su asesor (/advisor), avisando si es Fable. Los comandos y las skills que llegan con la sesión empezada (por ejemplo, de un servidor MCP) aparecen en Ctrl+/ sin reiniciar.
+- **Mensajes de otras sesiones:** si otra sesión de Claude o un canal escribe a la tuya, Ctrl+IA dice quién y qué. Si Claude Code lo retiene, te pregunta como un permiso: «Entregar a Claude», «Entregar este y los siguientes de este remitente» o «Descartar» (lo que hace Escape). Lo que pasa la conversación entre sesiones le llega a Claude marcado como no escrito por ti.
+- **Más modelos:** además de los de siempre, la lista ofrece los demás que Claude Code da a tu cuenta (versiones concretas, «opusplan», los de tu organización) en cuanto ha arrancado una vez.
+- **Enviar ahora** (Ctrl+Mayús+Intro) no corta las órdenes ni los subagentes en marcha: siguen en segundo plano.
 - **Cambiar el modelo** se aplica al momento, sin reiniciar Claude Code. El modo «Sin preguntas» elegido con la sesión empezada se aplica en tu próximo mensaje. Si Claude Code no acepta un modo, te lo dice y la sesión vuelve al anterior.
 - **Narración más corta:** al anunciar las acciones dice solo el nombre del archivo y, en las ediciones, cuántas líneas añade y quita.
 - **Siempre con tu suscripción:** si Claude Code fuera a usar una clave de API (que se cobra por uso), Ctrl+IA detiene el mensaje y te avisa; para pagar por uso, actívalo en Preferencias, Agentes. Otros avisos: que ha compactado la conversación, que reintenta por un problema de conexión, o que su versión es antigua o demasiado antigua para el modelo (escribe `claude update` en una consola, o elige otro modelo en «Opciones de la sesión»).
@@ -769,14 +773,14 @@ Un programa gratuito que ejecuta modelos de IA en tu equipo. Ctrl+IA conversa co
 
 ## Agentes en otro equipo por SSH
 
-Puedes tener los agentes y tus proyectos en un Mac o un Linux y manejarlos desde Ctrl+IA en Windows con tu lector. Ctrl+IA entra por SSH (una conexión cifrada que trae Windows), arranca allí el agente y te enseña la conversación como cualquier otra. El agente trabaja en el otro equipo; Windows solo muestra y guarda la conversación.
+Puedes tener los agentes y tus proyectos en un Mac, un Linux o un Windows y manejarlos desde Ctrl+IA en Windows con tu lector. Ctrl+IA entra por SSH (una conexión cifrada que trae Windows), arranca allí el agente y te enseña la conversación como cualquier otra. El agente trabaja en el otro equipo; Windows solo muestra y guarda la conversación.
 
 - **Estables:** Claude Code y Codex. **Experimentales** (Ctrl+IA te lo advierte al crear la sesión): Gemini CLI, Antigravity CLI, los agentes ACP personalizados y Ollama por túnel. Los adaptadores y los otros agentes ACP conocidos no funcionan por SSH (añádelos como personalizados).
 - Necesitas el cliente OpenSSH de Windows (ya instalado; si faltara, Configuración, Sistema, Características opcionales), el servidor SSH activado en el otro equipo, el agente instalado allí con su sesión iniciada y una clave SSH: Ctrl+IA nunca usa contraseñas.
 
 ### Preparar el otro equipo
 
-1. **Activa SSH.** En un Mac: Ajustes del Sistema, General, Compartir, «Sesión remota» (debajo sale tu usuario y dirección, como «ssh ana@192.168.1.40»). En Linux: `sudo apt install openssh-server` y `sudo systemctl enable --now ssh` (usuario: `whoami`; dirección: `hostname -I`).
+1. **Activa SSH.** En un Mac: Ajustes del Sistema, General, Compartir, «Sesión remota» (debajo sale tu usuario y dirección, como «ssh ana@192.168.1.40»). En Linux: `sudo apt install openssh-server` y `sudo systemctl enable --now ssh` (usuario: `whoami`; dirección: `hostname -I`). En Windows: Configuración, Sistema, Características opcionales, «Servidor OpenSSH»; después, en PowerShell como administrador, `Start-Service sshd` y `Set-Service sshd -StartupType Automatic` (usuario: `whoami`; dirección: `ipconfig`).
 2. **Crea tu clave en Windows** (en PowerShell): `ssh-keygen -t ed25519`, aceptando con Intro las tres preguntas (sin frase de paso; con ella, tendrías que cargarla con `ssh-add` cada vez que entras en Windows).
 3. **Cópiala al otro equipo** con esta orden en PowerShell (cambia el usuario y la dirección):
 
@@ -786,18 +790,20 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh ana@192.168.1.40 "mkdir -p ~/.ss
 
 La primera vez escribe yes y la contraseña de tu usuario allí (es la única vez). `ssh ana@192.168.1.40 echo hola` tiene que responder «hola» sin pedir contraseña.
 
+Si el otro equipo es un Windows, esa orden no sirve: copia el contenido de tu archivo id_ed25519.pub (una línea) en ese Windows, en C:\ProgramData\ssh\administrators_authorized_keys si tu usuario allí es administrador, o en .ssh\authorized_keys de tu carpeta de usuario si no lo es.
+
 ### Añadir y comprobar el equipo
 
 Herramientas, «Equipos por SSH...»: «Equipos» (Alt+E; Intro o F2 editan, Suprimir quita, F5 comprueba), «Añadir nuevo...» (Alt+N), «Comprobar (F5)» (Alt+M), «Abrir una consola en el equipo» (Alt+O), «Quitar» (Alt+Q), «Resultado de la comprobación» (Alt+R) y «Aceptar» o «Cancelar». Cada equipo tiene:
 
-- «Nombre» (Alt+N), «Destino» (Alt+D: usuario@dirección o un nombre de tu .ssh\config), «Puerto» (Alt+P; 22) y «Sistema del otro equipo» (Alt+S; macOS o Linux).
+- «Nombre» (Alt+N), «Destino» (Alt+D: usuario@dirección o un nombre de tu .ssh\config), «Puerto» (Alt+P; 22) y «Sistema del otro equipo» (Alt+S; macOS, Linux o Windows).
 - Las rutas de Claude Code, Codex, Gemini CLI y Antigravity CLI (Alt+R, O, G, I): vacías si el agente responde por su nombre en la terminal del otro equipo; si no, su ruta completa (la dice `which claude`).
 - «Variables» (Alt+V): una por línea, NOMBRE=valor, para los agentes de ese equipo. Ctrl+IA quita allí las claves de pago de Claude Code y Codex (a Gemini se las deja); no escribas claves aquí.
 - «Usar el Ollama de este equipo por un túnel SSH (experimental)» (Alt+U; solo uno puede tenerla) y «Mostrar en la lista las sesiones que ya tiene este equipo» (Alt+M, marcada).
 
 F5 comprueba, línea a línea, la conexión sin contraseña, cada agente con su ruta y versión y si Claude Code y Codex tienen la sesión iniciada, con la solución de cada problema (puede tardar más de un minuto; la prueba de Claude gasta muy poco). «Abrir una consola en el equipo» abre una consola ya conectada para instalar los agentes e iniciar sesión; al acabar, `exit`.
 
-Después, en «Nueva sesión», elige el agente y el «Equipo» (Alt+Q), y escribe la carpeta del otro equipo con barras normales (/Users/ana/proyectos/web, /home/ana/web o ~/web). «Examinar» y la copia aislada no están disponibles.
+Después, en «Nueva sesión», elige el agente y el «Equipo» (Alt+Q), y escribe la carpeta del otro equipo con barras normales (/Users/ana/proyectos/web, /home/ana/web o ~/web); en un Windows, como C:\Users\ana\proyectos\web o ~\web. En un Windows, Ctrl+IA arranca los agentes con PowerShell; lo demás funciona igual. «Examinar» y la copia aislada no están disponibles.
 
 ### Instalar los agentes allí
 

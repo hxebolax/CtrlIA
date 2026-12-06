@@ -2,6 +2,7 @@
 
 import json
 import shlex
+import subprocess
 import sys
 import threading
 from pathlib import Path, PurePosixPath
@@ -41,7 +42,7 @@ def test_equipo_ida_y_vuelta():
 	({"destino": "ana@equipo; rm -rf /"}, "destino"),
 	({"destino": ""}, "destino"),
 	({"puerto": 70000}, "puerto"),
-	({"sistema": "windows"}, "sistema"),
+	({"sistema": "solaris"}, "sistema"),
 	({"variables": {"MAL NOMBRE": "x"}}, "variable"),
 ])
 def test_validar_equipo_rechaza(cambios, fragmento):
@@ -332,3 +333,80 @@ def test_sesion_de_un_equipo_borrado(monkeypatch):
 		assert "Equipos por SSH" in textos
 	finally:
 		conversacion.cerrar()
+
+
+# ── Windows en el otro lado ──────────────────────────────────────────────────
+
+
+def _cmd(orden: list[str], entrada: bytes = b"") -> subprocess.CompletedProcess[bytes]:
+	"""Ejecuta la orden remota como lo haría el servidor OpenSSH de Windows (``cmd.exe /c``), aquí mismo."""
+
+	return subprocess.run("cmd.exe /c " + orden[-1], input=entrada, capture_output=True, timeout=60, check=False)
+
+
+@pytest.mark.parametrize("texto, esperado", [
+	("C:\\Users\\ana\\web\\", "C:\\Users\\ana\\web"),
+	("c:/Users/ana/web", "c:\\Users\\ana\\web"),
+	("~/web", "~\\web"),
+	("~", "~"),
+])
+def test_carpeta_windows(texto, esperado):
+	assert remoto.normalizar_carpeta(texto, "windows") == esperado
+
+
+@pytest.mark.parametrize("texto", ["web", r"\\servidor\compartida", "/Users/ana", ""])
+def test_carpeta_windows_rechaza(texto):
+	with pytest.raises(remoto.ErrorRemoto):
+		remoto.normalizar_carpeta(texto, "windows")
+
+
+def test_rutas_posix_segun_el_sistema():
+	assert remoto.rutas_posix({"remoto": {"equipo": "x", "sistema": "linux"}})
+	assert not remoto.rutas_posix({"remoto": {"equipo": "x", "sistema": "windows"}})
+	assert not remoto.rutas_posix({})
+
+
+def test_ps_texto_cita_comillas():
+	assert remoto.ps_texto("a'b\u2019c") == "'a''b\u2019\u2019c'"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="necesita cmd.exe y PowerShell")
+def test_agente_en_windows_remoto(tmp_path):
+	"""Argumentos, carpeta, variables, entrada y salida llegan tal cual; las claves de API se quitan."""
+	eco = tmp_path / "eco.py"
+	eco.write_text(
+		"import json, os, sys\n"
+		"datos = sys.stdin.buffer.read()\n"
+		"print(json.dumps({'argv': sys.argv[1:], 'cwd': os.getcwd(), 'x': os.environ.get('CTRLIA_X'),"
+		" 'k': os.environ.get('ANTHROPIC_API_KEY'), 'entrada': datos.hex()}))\n"
+		"sys.exit(7)\n", encoding="utf-8")
+	equipo = _equipo(sistema="windows", variables={"CTRLIA_X": "va'lor ñ"})
+	argumentos = [str(eco), "--settings", '{"a": "b c", "d": "e\\f"}', "con espacio", "", "ñandú'$x%PATH%"]
+	orden = remoto.orden_remota(equipo, "claude", argumentos, str(tmp_path), quitar=("ANTHROPIC_API_KEY",),
+		programa=sys.executable)
+	entrada = "hola\nadiós ñ€\n".encode()
+	resultado = _cmd(orden, entrada)
+	assert resultado.returncode == 7, resultado.stderr
+	datos = json.loads(resultado.stdout)
+	assert datos["argv"] == argumentos[1:]
+	assert Path(datos["cwd"]) == tmp_path
+	assert datos["x"] == "va'lor ñ" and datos["k"] is None
+	assert bytes.fromhex(datos["entrada"]) == entrada
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="necesita cmd.exe y PowerShell")
+def test_archivos_en_windows_remoto(tmp_path, monkeypatch):
+	def local(orden, tiempo):
+		r = _cmd(orden)
+		return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
+
+	monkeypatch.setattr(remoto, "_ejecutar", local)
+
+	real = subprocess.run
+	monkeypatch.setattr(subprocess, "run", lambda orden, **k: real("cmd.exe /c " + orden[-1], **k)
+		if isinstance(orden, list) else real(orden, **k))
+	equipo = _equipo(sistema="windows")
+	ruta = str(tmp_path / "sub" / "ajustes ñ.json")
+	assert remoto.leer_archivo(equipo, ruta) is None
+	remoto.escribir_archivo(equipo, ruta, '{"a": "ñ"}')
+	assert remoto.leer_archivo(equipo, ruta) == '{"a": "ñ"}'

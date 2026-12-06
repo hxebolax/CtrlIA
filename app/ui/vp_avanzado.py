@@ -117,6 +117,24 @@ class MixinAvanzado:
 
 		self.en_segundo_plano(self.gestor.detener_tarea, clave, identificador, al_fallar=fallo)
 
+	def accion_mandar_al_fondo(self) -> None:
+		"""Sesión, «Pasar a segundo plano lo que está en marcha» (Ctrl+Alt+Shift+A): el Ctrl+B de Claude Code."""
+		fila = self._fila_con_conversacion(_("Segundo plano"))
+		if fila is None:
+			return
+		capacidades = self._capacidades_de(fila)
+		if capacidades is None or not getattr(capacidades, "mandar_al_fondo", False):
+			mostrar_mensaje(self, _("{a} no deja pasar a segundo plano lo que está en marcha. Puedes detenerlo con "
+				"Control+punto.").format(a=nombre_agente(fila.proveedor)), _("Segundo plano"))
+			return
+		try:
+			self.gestor.mandar_al_fondo(fila.clave)
+		except Exception as error:  # noqa: BLE001 - se explica y se registra
+			log.info("No se pudo pasar a segundo plano: %s", error)
+			mostrar_error(self, str(error), _("Segundo plano"))
+			return
+		avisos.anunciar(_("Pasando a segundo plano lo que está en marcha..."), interrumpir=True)
+
 	# ------------------------------------------------------------------
 	# Compactar, preguntar aparte y control remoto
 	# ------------------------------------------------------------------

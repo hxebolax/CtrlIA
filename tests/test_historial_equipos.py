@@ -307,7 +307,7 @@ def test_gestor_continua_en_el_mac(gestor_con_mac):
 	clave = gestor.continuar_aqui(fila.clave)
 	sesion = almacen.sesion(clave)
 	assert sesion.bifurcada_de == ID_TERMINAL and sesion.carpeta == "/Users/jose/web"
-	assert sesion.extra["remoto"] == {"equipo": "mac-de-jose", "nombre": "Mac de José", "carpeta": "/Users/jose/web"}
+	assert sesion.extra["remoto"] == {"equipo": "mac-de-jose", "nombre": "Mac de José", "carpeta": "/Users/jose/web", "sistema": "macos"}
 	assert PurePosixPath(sesion.carpeta).is_absolute()
 	propia = next(f for f in gestor.listar() if f.clave == clave)
 	assert propia.nombre_origen == "Ctrl+IA en Mac de José (SSH)" and propia.sistema == "macOS"

@@ -1,4 +1,4 @@
-"""«Equipos por SSH»: otros equipos (Mac o Linux) donde trabajan los agentes.
+"""«Equipos por SSH»: otros equipos (Mac, Linux o Windows) donde trabajan los agentes.
 
 Cada equipo tiene un nombre, el destino de SSH (``usuario@equipo`` o un nombre
 del archivo ``.ssh/config``), el puerto, el sistema y, si hace falta, la ruta
@@ -66,7 +66,8 @@ class DialogoEditarEquipo(wx.Dialog):
 			ayuda=_("Casi siempre 22. Cámbialo solo si el otro equipo usa otro puerto para SSH."))
 		sistemas = [nombre for _clave, nombre in remoto.SISTEMAS]
 		_e, self.sistema = crear_campo(self, _("&Sistema del otro equipo:"), wx.Choice, choices=sistemas, sizer=raiz,
-			ayuda=_("macOS o Linux. Sirve para darte las explicaciones adecuadas."))
+			ayuda=_("macOS, Linux o Windows (con el servidor OpenSSH). Con Windows, los agentes se arrancan con "
+				"PowerShell y las carpetas son como C:\\Users\\ana\\proyectos."))
 		claves = [clave for clave, _nombre in remoto.SISTEMAS]
 		self.sistema.SetSelection(claves.index(equipo.sistema) if equipo and equipo.sistema in claves else 0)
 		self.rutas: dict[str, wx.TextCtrl] = {}

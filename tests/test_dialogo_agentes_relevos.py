@@ -851,7 +851,7 @@ def test_ventana_dirigir_un_mensaje_mientras_hablan(ventana, tmp_path, monkeypat
 	ventana.abrir_sesion(origen, mover_foco=False)
 	enviados: list[tuple[str, str]] = []
 
-	def gestor_enviar(clave, texto, adjuntos=(), ahora=False):
+	def gestor_enviar(clave, texto, adjuntos=(), ahora=False, relevo=False):
 		enviados.append((clave, texto))
 
 	monkeypatch.setattr(ventana.gestor, "enviar", gestor_enviar)

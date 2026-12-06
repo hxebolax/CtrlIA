@@ -490,7 +490,19 @@ def _texto_resultado(contenido: Any) -> str:
 
 
 #: Clase de ``ACTIVIDAD`` de cada ``task_type`` de Claude Code.
-CLASES_TAREA = {"local_agent": "subagente", "remote_agent": "subagente", "local_bash": "orden"}
+CLASES_TAREA = {"local_agent": "subagente", "remote_agent": "subagente", "in_process_teammate": "subagente",
+	"local_bash": "orden", "monitor": "orden"}
+#: Seudo-herramienta de las peticiones de entregar un mensaje retenido de otra sesión (``peer_message_hold``).
+HERRAMIENTA_MENSAJE_RETENIDO = "__mensaje_retenido__"
+#: Opciones de un mensaje retenido de otra sesión.
+OPCION_ENTREGAR, OPCION_ENTREGAR_SIEMPRE, OPCION_DESCARTAR = "entregar", "entregar_siempre", "descartar"
+#: Lo que dice Claude Code al dejar caer un mensaje retenido de otra sesión (``peer_message_hold``, ``outcome``).
+FINALES_RETENIDO = {
+	"expired": N_("ha caducado sin entregarse"),
+	"denied": N_("lo has descartado"),
+	"refused": N_("Claude Code no lo ha aceptado"),
+	"discarded": N_("la sesión terminó antes de entregarlo"),
+}
 #: Estado de ``ACTIVIDAD`` de cada estado de una tarea de Claude Code (``task_updated`` y ``task_notification``).
 ESTADOS_TAREA = {
 	"pending": "en_marcha", "running": "en_marcha", "paused": "en_marcha",
@@ -547,6 +559,10 @@ OPCION_SUGERENCIAS = "--prompt-suggestions"
 VARIABLE_SUGERENCIAS = "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION"
 #: Caracteres como mucho de una sugerencia.
 MAX_SUGERENCIA = 2000
+#: Largo máximo de un aviso de Claude Code que se dice («informational», «notification»).
+MAX_AVISO_CLAUDE = 1500
+#: Largo máximo de un mensaje de otra sesión o canal que se muestra.
+MAX_MENSAJE_AJENO = 4000
 
 
 def notas_capacidades(chrome: bool, remota: bool = False) -> list[str]:
@@ -826,6 +842,7 @@ class ProveedorClaude(Proveedor):
 		# «/compact» como mensaje normal; «stop_task», «get_context_usage» y «--resume-session-at»: 2.1.308.
 		compactar=True,
 		detener_tareas=True,
+		mandar_al_fondo=True,
 		preguntar_aparte=True,
 		bifurcar_en_mensaje=True,
 		instrucciones_sesion=True,
@@ -861,6 +878,8 @@ class ProveedorClaude(Proveedor):
 		#: Preferencias, «Detener Claude cuando empiece a gastar créditos de uso» (``None``: de la configuración).
 		self._detener_creditos = detener_creditos
 		self._comandos: list[tuple[str, str]] = []
+		#: Modelos que ofreció Claude Code en su último ``initialize`` (``modelos_de_initialize``).
+		self._modelos_cc: list[OpcionLista] = []
 		#: Estilos de respuesta que dio Claude Code en su último ``initialize`` (vacío: los conocidos).
 		self._estilos: list[str] = []
 		#: Plan de la cuenta (``subscriptionType`` de ``claude auth status --json``); «» si aún no se sabe.
@@ -1129,7 +1148,22 @@ class ProveedorClaude(Proveedor):
 			opciones.append(OpcionLista("fable", "Fable", _("Modelo de máxima capacidad, con cuota propia en tu plan de "
 				"Claude ({plan}). Si la gastas, Ctrl+IA te pregunta antes de seguir con créditos de uso.").format(
 				plan=nombre_plan(self.plan))))
+		# Los demás que ofrece Claude Code a esta cuenta (versiones concretas, «opusplan», los de la organización...),
+		# tal como los dio en su último ``initialize``. Fable, igual que arriba: solo si el plan lo incluye.
+		vistos = {o.id for o in opciones} | {"default"}
+		with self._candado_creditos:
+			extra = list(self._modelos_cc)
+		for opcion in extra:
+			if opcion.id in vistos or (es_fable(opcion.id) and not self.plan_incluye_fable()):
+				continue
+			vistos.add(opcion.id)
+			opciones.append(opcion)
 		return opciones
+
+	def recordar_modelos(self, modelos: list[OpcionLista]) -> None:
+		"""Guarda los modelos que ofreció Claude Code (``models`` de ``initialize``) para la próxima lista."""
+		with self._candado_creditos:
+			self._modelos_cc = list(modelos)
 
 	def esfuerzos(self) -> list[OpcionLista]:
 		return [
@@ -1200,6 +1234,9 @@ class ProveedorClaude(Proveedor):
 			if datos and datos.get("type") == "control_response":
 				respuesta = (datos.get("response") or {}).get("response") or {}
 				comandos.extend(_extraer_comandos(respuesta))
+				modelos = modelos_de_initialize(respuesta)
+				if modelos:
+					self.recordar_modelos(modelos)
 				recibido.set()
 
 		proceso = procesos.ProcesoLineas(
@@ -1306,6 +1343,24 @@ def _primer_json(texto: str, clave: str) -> dict[str, Any] | None:
 		except ValueError:
 			return None
 	return None
+
+
+def modelos_de_initialize(respuesta: dict[str, Any]) -> list[OpcionLista]:
+	"""Los modelos que se pueden elegir según la respuesta a ``initialize`` (``models``: value, displayName, description).
+
+	Se quedan fuera los que no se pueden elegir (``disabled``) y los de nombre raro.
+	"""
+	modelos = []
+	for fila in respuesta.get("models") or []:
+		if not isinstance(fila, dict) or fila.get("disabled"):
+			continue
+		valor = str(fila.get("value") or "")
+		if not _RE_MODELO.match(valor):
+			continue
+		nombre = " ".join(str(fila.get("displayName") or valor).split())[:100]
+		descripcion = " ".join(str(fila.get("description") or "").split())[:300]
+		modelos.append(OpcionLista(valor, nombre, descripcion))
+	return modelos
 
 
 def _extraer_comandos(respuesta: dict[str, Any]) -> list[tuple[str, str]]:
@@ -1474,6 +1529,15 @@ class ConversacionClaude(Conversacion):
 		self._ultimo_progreso: dict[str, float] = {}
 		#: Textos que la persona ha elegido enviar con créditos de uso (``permitir_creditos``), aún sin enviar.
 		self._textos_con_creditos: list[str] = []
+		#: Textos que no escribe la persona: los pasa el relevo entre sesiones (``marcar_relevo``), aún sin enviar.
+		#: Van sin ``origin: human``, así Claude Code no los toma como dichos por ella.
+		self._textos_relevo: list[str] = []
+		#: uuid de los mensajes de otras sesiones o canales que ya se han dicho.
+		self._ajenos_vistos: set[str] = set()
+		#: Ya se ha avisado de que el modo rápido está activo (se vuelve a avisar si se apaga y vuelve).
+		self._aviso_rapido = False
+		#: Turno en el que ya se avisó de que Claude consultó a su asesor (una vez por turno).
+		self._asesor_turno: object | None = None
 		#: uuid de los mensajes enviados con créditos de uso (los que van a la cola los conservan hasta salir).
 		self._uuids_con_creditos: set[str] = set()
 		#: La sesión ya existe en Claude Code (se puede retomar con --resume).
@@ -1506,6 +1570,18 @@ class ConversacionClaude(Conversacion):
 	def permitir_creditos(self, texto: str) -> None:
 		with self._candado:
 			self._textos_con_creditos.append(texto)
+
+	def marcar_relevo(self, texto: str) -> None:
+		"""El próximo mensaje con este texto no lo escribe la persona (relevo entre sesiones): va sin ``origin: human``."""
+		with self._candado:
+			self._textos_relevo.append(texto)
+
+	def _es_relevo(self, texto: str) -> bool:
+		with self._candado:
+			if texto in self._textos_relevo:
+				self._textos_relevo.remove(texto)
+				return True
+		return False
 
 	def _tomar_permiso_creditos(self, texto: str) -> bool:
 		"""Si la persona eligió enviar este texto con créditos de uso (el permiso se gasta: vale para un mensaje)."""
@@ -1553,15 +1629,16 @@ class ConversacionClaude(Conversacion):
 				self._emitir(TipoEvento.AVISO, _("Claude todavía está empezando: tu mensaje queda en cola y se enviará "
 					"en cuanto termine este turno."), en_cola=len(self._cola))
 				return
-			turno.proceso.escribir_json({"type": "control_request", "request_id": f"ctrlia-interrupcion-{uuid.uuid4().hex[:8]}",
-				"request": {"subtype": "interrupt"}})
+			# ``priority: now`` corta el turno como una interrupción, pero las órdenes y los subagentes en marcha pasan a
+			# segundo plano en vez de morir. Su resultado llega como el de una interrupción: se cuenta igual.
 			turno.interrupciones += 1
 			turno.resultados_pendientes += 1
 			# El resto del turno lo responde este mensaje: vale lo que la persona eligió para él.
 			turno.con_creditos = con_creditos
 			self._uuids_con_creditos.discard(uuid_mensaje)
-			turno.proceso.escribir_json(self._mensaje_usuario(texto, [], uuid_mensaje))
-			self._emitir(TipoEvento.AVISO, _("Mensaje enviado ahora; Claude deja lo que estaba haciendo."))
+			turno.proceso.escribir_json(self._mensaje_usuario(texto, [], uuid_mensaje, ahora=True))
+			self._emitir(TipoEvento.AVISO, _("Mensaje enviado ahora; Claude deja lo que estaba haciendo. Lo que estaba en "
+				"marcha sigue en segundo plano."))
 
 	def inventario(self) -> Any:
 		from app.services import inventario
@@ -1717,6 +1794,17 @@ class ConversacionClaude(Conversacion):
 			ESPERA_PARAR_TAREA).get("response") or {}
 		if respuesta.get("subtype") == "error":
 			raise RuntimeError(_("Claude Code no ha podido parar la tarea: {motivo}").format(motivo=respuesta.get("error") or _("sin motivo")))
+
+	def mandar_al_fondo(self) -> None:
+		"""``background_tasks`` sin ``tool_use_id``: el Ctrl+B de la terminal. La respuesta se dice al llegar."""
+		with self._candado:
+			turno = self._turno
+			trabajando = turno is not None and not turno.terminado
+		if not trabajando:
+			raise RuntimeError(_("Claude no está trabajando en un turno: no hay nada que pasar a segundo plano."))
+		vivo = self._proceso_listo()
+		if vivo is None or vivo.proceso is None or not self._pedir(vivo.proceso, {"subtype": "background_tasks"}, "background_tasks"):
+			raise RuntimeError(_("Claude Code no está listo para recibir la orden."))
 
 	def uso_contexto(self) -> list[tuple[str, int, str]] | None:
 		"""Desglose del contexto con ``get_context_usage`` (``detail: summary``, sin llamar a la API), o ``None``."""
@@ -1962,6 +2050,12 @@ class ConversacionClaude(Conversacion):
 		with self._candado:
 			pendiente = self._solicitudes.pop(solicitud_id, None)
 			turno = self._turno
+		if pendiente is not None and pendiente["herramienta"] == HERRAMIENTA_MENSAJE_RETENIDO:
+			# No es una petición de Claude Code a la que contestar: es una decisión que se le manda.
+			self._decidir_retenido(pendiente, respuesta.opcion)
+			if not self._solicitudes:
+				self._cambiar_estado(Estado.TRABAJANDO if turno is not None and not turno.terminado else Estado.INACTIVA)
+			return
 		if pendiente is None or turno is None or turno.proceso is None:
 			log.info("Respuesta a una solicitud que ya no está pendiente")
 			return
@@ -2358,7 +2452,7 @@ class ConversacionClaude(Conversacion):
 
 	def _carpetas_adicionales(self) -> list[str]:
 		"""``extra["carpetas_adicionales"]`` que son carpetas concretas: nunca una unidad entera ni una raíz."""
-		posix = remoto.es_remota(self.ajustes.extra)
+		posix = remoto.rutas_posix(self.ajustes.extra)
 		carpetas = []
 		for carpeta in self.ajustes.extra.get("carpetas_adicionales", []) or []:
 			texto = str(carpeta)
@@ -2435,7 +2529,15 @@ class ConversacionClaude(Conversacion):
 			raise RuntimeError(_("La conversación de Claude Code tiene un formato que no se esperaba."))
 		return padre
 
-	def _mensaje_usuario(self, texto: str, adjuntos: list[Adjunto], uuid_mensaje: str = "") -> dict[str, Any]:
+	def _mensaje_usuario(self, texto: str, adjuntos: list[Adjunto], uuid_mensaje: str = "", ahora: bool = False) -> dict[str, Any]:
+		"""El mensaje de usuario de stream-json.
+
+		Lo que escribe la persona lleva ``origin: {kind: human}``: Claude Code pide que el programa lo diga (sin él, el
+		mensaje cuenta como de origen desconocido). Lo que pasa el relevo entre sesiones va sin él: no es de la persona.
+		Con ``ahora``, ``priority: now``: Claude Code deja lo que hace para atenderlo y pasa a segundo plano las órdenes en
+		marcha en vez de cortarlas.
+		"""
+		humano = not self._es_relevo(texto)
 		bloques: list[dict[str, Any]] = []
 		menciones = []
 		for adjunto in adjuntos:
@@ -2458,8 +2560,13 @@ class ConversacionClaude(Conversacion):
 		contenido: Any = texto
 		if bloques:
 			contenido = [{"type": "text", "text": texto}, *bloques] if texto else bloques
-		return {"type": "user", "session_id": "", "parent_tool_use_id": None, "uuid": uuid_mensaje or str(uuid.uuid4()),
-			"message": {"role": "user", "content": contenido}}
+		mensaje: dict[str, Any] = {"type": "user", "session_id": "", "parent_tool_use_id": None,
+			"uuid": uuid_mensaje or str(uuid.uuid4()), "message": {"role": "user", "content": contenido}}
+		if humano:
+			mensaje["origin"] = {"kind": "human"}
+		if ahora:
+			mensaje["priority"] = "now"
+		return mensaje
 
 	# -- Turnos -----------------------------------------------------------------
 
@@ -2619,9 +2726,12 @@ class ConversacionClaude(Conversacion):
 			return False
 		with self._candado:
 			anadido = vivo.anadidos.pop(str(datos.get("uuid") or ""), None)
+		if anadido is None:
+			# No es un mensaje de Ctrl+IA: puede ser de otra sesión de Claude o de un canal, que se dicen.
+			self._anunciar_mensaje_ajeno(datos)
+			return True
+		with self._candado:
 			turno = self._turno
-			if anadido is None:
-				return True
 			if turno is not None and turno.vivo is vivo and not turno.terminado and turno.resultados_pendientes == 0:
 				anadido.tarde = True
 				turno.resultados_pendientes = 1
@@ -2760,6 +2870,7 @@ class ConversacionClaude(Conversacion):
 		elif tipo == "assistant":
 			self._al_asistente(turno, datos)
 		elif tipo == "user":
+			self._anunciar_mensaje_ajeno(datos)
 			self._al_usuario(turno, datos)
 		elif tipo == "result":
 			self._al_resultado(turno, datos)
@@ -2784,9 +2895,15 @@ class ConversacionClaude(Conversacion):
 		if comandos:
 			self._proveedor._comandos = comandos  # noqa: SLF001 - caché compartida del proveedor
 			self._emitir(TipoEvento.COMANDOS, comandos=comandos)
+		modelos = modelos_de_initialize(cuerpo)
+		if modelos:
+			self._proveedor.recordar_modelos(modelos)
 		turno.inicializado.set()
 		if turno.vivo is not None and turno.vivo.proceso is not None:
 			self._volver_a_control_remoto(turno.vivo)
+			# Ctrl+IA deja a la persona decidir sobre los mensajes retenidos de otras sesiones: así Claude Code los
+			# guarda hasta que conteste (y manda su texto) en vez de dejarlos caducar. Uno antiguo contesta con un error.
+			self._pedir(turno.vivo.proceso, {"subtype": "set_peer_delivery", "shows_held_messages": True}, "set_peer_delivery")
 
 	def _al_respuesta_propia(self, turno: _Turno, subtipo: str, anterior: Any, respuesta: dict[str, Any]) -> None:
 		"""Respuesta a una petición de control que no espera nadie: los errores se dicen y se deshace lo que no valió."""
@@ -2827,6 +2944,17 @@ class ConversacionClaude(Conversacion):
 				"usará desde tu próximo mensaje."), detalle_tecnico=motivo)
 		elif subtipo == "stop_task" and error:
 			log.info("Claude Code no ha parado la tarea %s: %s", anterior, motivo)
+		elif subtipo == "background_tasks":
+			if error:
+				self._emitir(TipoEvento.AVISO, _("Claude Code no ha podido pasar a segundo plano lo que está en marcha."),
+					detalle_tecnico=motivo)
+			else:
+				self._emitir(TipoEvento.AVISO, _("Lo que estaba en marcha sigue en segundo plano; Claude continúa con el turno."))
+		elif subtipo == "decide_held_peer_message" and error:
+			self._emitir(TipoEvento.AVISO, _("Claude Code no ha aceptado tu decisión sobre el mensaje retenido."),
+				detalle_tecnico=motivo)
+		elif subtipo == "set_peer_delivery" and error:
+			log.info("Este Claude Code no admite set_peer_delivery: %s", motivo)
 
 	def _al_sistema(self, turno: _Turno, datos: dict[str, Any]) -> None:
 		subtipo = datos.get("subtype")
@@ -2849,6 +2977,7 @@ class ConversacionClaude(Conversacion):
 			self.ajustes.extra.pop("cortar_en", None)  # ya se cortó: los procesos siguientes retoman la sesión nueva
 			self._modo_real = _modo_normalizado(datos.get("permissionMode"))
 			self._init = datos
+			self._al_modo_rapido(datos.get("fast_mode_state"))
 			for servidor in datos.get("mcp_servers") or []:
 				if isinstance(servidor, dict) and servidor.get("name"):
 					nombre_servidor = str(servidor["name"])
@@ -2899,6 +3028,53 @@ class ConversacionClaude(Conversacion):
 			self._emitir(TipoEvento.AVISO, _("Claude sigue este turno con el modelo {nuevo} en lugar de {original} porque {motivo}.").format(
 				nuevo=nuevo or _("de reserva"), original=original or _("el elegido"), motivo=motivo), modelo_cambiado=nuevo,
 				detalle_tecnico=str(datos.get("content") or ""))
+		elif subtipo == "model_refusal_fallback":
+			original, nuevo = str(datos.get("original_model") or ""), str(datos.get("fallback_model") or "")
+			if datos.get("scope") == "local":
+				texto = _("El modelo {original} se ha negado a responder a un subagente o a una pregunta aparte; esa respuesta "
+					"la ha dado {nuevo}. La sesión sigue con su modelo.")
+				self._emitir(TipoEvento.AVISO, texto.format(original=original or _("elegido"), nuevo=nuevo or _("otro modelo")),
+					detalle_tecnico=str(datos.get("content") or ""))
+			else:
+				self._emitir(TipoEvento.AVISO, _("El modelo {original} se ha negado a responder: Claude sigue la sesión con el "
+					"modelo {nuevo}.").format(original=original or _("elegido"), nuevo=nuevo or _("de reserva")),
+					modelo_cambiado=nuevo, detalle_tecnico=str(datos.get("content") or ""))
+		elif subtipo == "model_refusal_no_fallback":
+			explicacion = str(datos.get("api_refusal_explanation") or datos.get("content") or "")
+			self._emitir(TipoEvento.AVISO, _("El modelo {original} se ha negado a responder y no hay otro modelo con el que "
+				"reintentarlo. Reformula tu mensaje o elige otro modelo en Opciones de la sesión.").format(
+				original=str(datos.get("original_model") or _("elegido"))), detalle_tecnico=explicacion)
+		elif subtipo == "model_consent_fallback":
+			original = str(datos.get("original_model_name") or datos.get("original_model") or "")
+			nuevo = str(datos.get("fallback_model") or "")
+			self._emitir(TipoEvento.AVISO, _("Claude sigue con el modelo {nuevo} en lugar de {original}.").format(
+				nuevo=nuevo or _("de reserva"), original=original or _("el elegido")), modelo_cambiado=nuevo,
+				detalle_tecnico=str(datos.get("content") or ""))
+		elif subtipo == "informational":
+			# Avisos de Claude Code que la terminal muestra: un hook que bloquea, una configuración que no se aplica,
+			# la compactación que se rinde... Vienen en inglés: se dicen tal cual.
+			contenido = " ".join(str(datos.get("content") or "").split())
+			if contenido:
+				plantilla = (_("Advertencia de Claude Code: {texto}") if datos.get("level") in ("warning", "error")
+					else _("Claude Code dice: {texto}"))
+				self._emitir(TipoEvento.AVISO, plantilla.format(texto=contenido[:MAX_AVISO_CLAUDE]),
+					detalle_tecnico=str(datos.get("tag") or ""))
+		elif subtipo == "notification":
+			texto = " ".join(str(datos.get("text") or "").split())
+			if texto:
+				self._emitir(TipoEvento.AVISO, _("Aviso de Claude Code: {texto}").format(texto=texto[:MAX_AVISO_CLAUDE]),
+					importante=datos.get("priority") in ("high", "immediate"), detalle_tecnico=str(datos.get("key") or ""))
+		elif subtipo == "commands_changed":
+			comandos = _extraer_comandos(datos)
+			if comandos:
+				self._proveedor._comandos = comandos  # noqa: SLF001 - caché compartida del proveedor
+				self._emitir(TipoEvento.COMANDOS, comandos=comandos)
+		elif subtipo == "permission_check_status":
+			if datos.get("status") == "checking":
+				self._emitir(TipoEvento.AVISO, _("El modo automático está comprobando si la acción es segura…"),
+					comprobando_permiso=True)
+		elif subtipo == "peer_message_hold":
+			self._al_mensaje_retenido(turno, datos)
 		elif subtipo == "memory_saved":
 			rutas = [str(r) for r in datos.get("written_paths") or [] if isinstance(r, str)]
 			verbo = str(datos.get("verb") or "").lower()
@@ -3106,6 +3282,22 @@ class ConversacionClaude(Conversacion):
 			evento["archivo_salida"] = archivo.group(1).strip()
 		self._emitir(TipoEvento.ACTIVIDAD, **evento)
 
+	def _ver_asesor(self, turno: _Turno, datos: dict[str, Any], mensaje: dict[str, Any]) -> None:
+		"""Avisa una vez por turno de que Claude ha consultado a su asesor (``/advisor``): otro modelo, que gasta aparte."""
+		bloques = [b for b in mensaje.get("content") or [] if isinstance(b, dict)]
+		consulta = bool(datos.get("advisor_model")) or any(
+			b.get("type") == "advisor_tool_result" or (b.get("type") == "server_tool_use" and b.get("name") == "advisor")
+			for b in bloques)
+		if not consulta or self._asesor_turno is turno:
+			return
+		self._asesor_turno = turno
+		modelo = str(datos.get("advisor_model") or "")
+		texto = (_("Claude ha consultado a su asesor ({modelo}).").format(modelo=modelo) if modelo
+			else _("Claude ha consultado a su asesor."))
+		if es_fable(modelo):
+			texto += " " + _("El asesor es Fable: puede gastar tu cuota de Fable o créditos de uso aunque la sesión use otro modelo.")
+		self._emitir(TipoEvento.AVISO, texto, asesor=modelo)
+
 	def _de_subagente(self, turno: _Turno, datos: dict[str, Any]) -> None:
 		"""Mensaje de un subagente (``assistant`` o ``user`` con ``parent_tool_use_id``) convertido en pasos."""
 		padre = str(datos.get("parent_tool_use_id") or "")
@@ -3164,6 +3356,7 @@ class ConversacionClaude(Conversacion):
 		# Uuid del registro en el transcript: con él se bifurca o se reintenta desde este mensaje (``cortar_en``).
 		ancla = str(datos.get("uuid") or "")
 		ancla = ancla if _RE_UUID.match(ancla) else ""
+		self._ver_asesor(turno, datos, mensaje)
 		for bloque in mensaje.get("content") or []:
 			if not isinstance(bloque, dict):
 				continue
@@ -3300,9 +3493,24 @@ class ConversacionClaude(Conversacion):
 			return total, ""
 		return total, total
 
+	def _al_modo_rapido(self, estado: Any) -> None:
+		"""``fast_mode_state`` de ``init`` o del resultado: el modo rápido se cobra siempre en créditos de uso."""
+		if estado == "on" and not self._aviso_rapido:
+			self._aviso_rapido = True
+			self._emitir(TipoEvento.AVISO, _("El modo rápido de Claude Code está activo: sus respuestas se cobran siempre en "
+				"créditos de uso, aparte de tu plan. Para apagarlo, escribe /fast."), modo_rapido=True)
+		elif estado == "off" and self._aviso_rapido:
+			self._aviso_rapido = False
+			self._emitir(TipoEvento.AVISO, _("El modo rápido de Claude Code se ha apagado."), modo_rapido=False)
+
 	def _al_resultado(self, turno: _Turno, datos: dict[str, Any]) -> None:
 		turno.resultados_pendientes = max(0, turno.resultados_pendientes - 1)
 		turno.ultimo_resultado = datos
+		self._al_modo_rapido(datos.get("fast_mode_state"))
+		if datos.get("stopped_by_permission_check"):
+			self._emitir(TipoEvento.AVISO, _("El turno se ha parado porque el modo automático no ha podido comprobar si una "
+				"acción era segura. Vuelve a intentarlo, o cambia a «Preguntar antes de cada acción» en Opciones de la sesión para "
+				"aprobarla tú."), detalle_tecnico=json.dumps(datos.get("auto_mode_check_block") or {}, ensure_ascii=False)[:2000])
 		if turno.vivo is not None:
 			with self._candado:
 				for anadido in turno.vivo.anadidos.values():
@@ -3777,7 +3985,7 @@ class ConversacionClaude(Conversacion):
 			opciones.append(OpcionPermiso("denegar", _("Denegar"), ClaseOpcion.DENEGAR))
 			return SolicitudPermiso(identificador, TipoSolicitud.HERRAMIENTA, titulo, detalle=detalle,
 				herramienta=nombre, opciones=opciones, datos={"entrada": entrada, "servidor_mcp": mcp[0] if mcp else ""})
-		carpetas = _carpetas_de_sugerencias(sugerencias, remoto.es_remota(self.ajustes.extra))
+		carpetas = _carpetas_de_sugerencias(sugerencias, remoto.rutas_posix(self.ajustes.extra))
 		if carpetas:
 			lista = ", ".join(carpetas)
 			ayuda_sesion = _("No volverá a preguntar por esta misma acción mientras dure esta sesión. Además, Claude podrá "
@@ -3834,6 +4042,91 @@ class ConversacionClaude(Conversacion):
 		solicitud.contexto = self._texto_antes_de_preguntar(turno)
 		self._cambiar_estado(Estado.ESPERANDO_USUARIO)
 		self._emitir(TipoEvento.PERMISO, solicitud.titulo, solicitud=solicitud)
+
+	def _al_mensaje_retenido(self, turno: _Turno, datos: dict[str, Any]) -> None:
+		"""``system/peer_message_hold``: un mensaje de otra sesión de Claude que Claude Code ha retenido.
+
+		Retenido: se dice y, si la persona puede entregarlo (``can_deliver``), se le pregunta como un permiso.
+		Entregado o descartado: se dice y se retira la pregunta. La respuesta va con ``decide_held_peer_message``.
+		"""
+		estado = datos.get("state")
+		retencion = str(datos.get("hold_id") or "")
+		remitente = str(datos.get("from_name") or datos.get("from") or "") or _("otra sesión de Claude")
+		solicitud_id = f"retenido-{retencion}" if retencion else ""
+		if estado == "held":
+			vista = " ".join(str(datos.get("preview") or "").split())[:MAX_MENSAJE_AJENO]
+			if not (retencion and datos.get("can_deliver")):
+				self._emitir(TipoEvento.AVISO, _("Claude Code ha retenido un mensaje de {remitente}; todavía no le llega a "
+					"Claude.").format(remitente=remitente), detalle_tecnico=vista)
+				return
+			with self._candado:
+				if solicitud_id in self._solicitudes:
+					return
+				self._solicitudes[solicitud_id] = {"herramienta": HERRAMIENTA_MENSAJE_RETENIDO, "entrada": {}, "sugerencias": [],
+					"retencion": retencion, "ambito": datos.get("always_scope"), "clase": datos.get("session_class")}
+			opciones = [OpcionPermiso(OPCION_ENTREGAR, _("Entregar a Claude"), ClaseOpcion.PERMITIR)]
+			if datos.get("always_scope") and datos.get("session_class"):
+				opciones.append(OpcionPermiso(OPCION_ENTREGAR_SIEMPRE, _("Entregar este y los siguientes de este remitente"),
+					ClaseOpcion.PERMITIR_SESION, _("Hasta que acabe esta conversación, los mensajes así llegan a Claude sin preguntar.")))
+			opciones.append(OpcionPermiso(OPCION_DESCARTAR, _("Descartar"), ClaseOpcion.DENEGAR))
+			detalle = _("Otra sesión de Claude ({remitente}) quiere escribir a esta. Claude Code lo ha retenido: solo le llega "
+				"si lo entregas. Lo que pida no es tuyo: no lo entregues si no sabes de dónde viene.").format(remitente=remitente)
+			if vista:
+				detalle += "\n\n" + _("Mensaje: {texto}").format(texto=vista)
+			solicitud = SolicitudPermiso(solicitud_id, TipoSolicitud.HERRAMIENTA, _("Mensaje retenido de {remitente}").format(
+				remitente=remitente), detalle=detalle, herramienta=HERRAMIENTA_MENSAJE_RETENIDO, opciones=opciones)
+			self._cambiar_estado(Estado.ESPERANDO_USUARIO)
+			self._emitir(TipoEvento.PERMISO, solicitud.titulo, solicitud=solicitud)
+			return
+		with self._candado:
+			pendiente = self._solicitudes.pop(solicitud_id, None) if solicitud_id else None
+		if pendiente is not None:
+			self._emitir(TipoEvento.PERMISO_RETIRADO, id=solicitud_id)
+		if estado == "released":
+			self._emitir(TipoEvento.AVISO, _("El mensaje de {remitente} ha llegado a Claude.").format(remitente=remitente))
+		elif estado == "dropped":
+			final = _(FINALES_RETENIDO.get(str(datos.get("outcome") or ""), N_("no se ha entregado")))
+			self._emitir(TipoEvento.AVISO, _("El mensaje retenido de {remitente} {final}.").format(remitente=remitente, final=final),
+				detalle_tecnico=str(datos.get("reason") or ""))
+
+	def _decidir_retenido(self, pendiente: dict[str, Any], opcion: str) -> None:
+		"""Contesta a Claude Code qué hacer con un mensaje retenido de otra sesión (``decide_held_peer_message``)."""
+		vivo = self._proceso_listo()
+		if vivo is None or vivo.proceso is None:
+			log.info("No hay proceso al que decirle qué hacer con el mensaje retenido")
+			return
+		peticion: dict[str, Any] = {"subtype": "decide_held_peer_message", "hold_id": pendiente["retencion"],
+			"decision": "drop" if opcion == OPCION_DESCARTAR else "deliver"}
+		if opcion == OPCION_ENTREGAR_SIEMPRE and pendiente.get("ambito") and pendiente.get("clase"):
+			peticion["always"] = {"scope": pendiente["ambito"], "made_in": pendiente["clase"]}
+		self._pedir(vivo.proceso, peticion, "decide_held_peer_message")
+
+	def _anunciar_mensaje_ajeno(self, datos: dict[str, Any]) -> None:
+		"""Un mensaje que Claude Code mete en la sesión de otra sesión o de un canal (``origin``): se dice quién y qué."""
+		origen = datos.get("origin") if isinstance(datos.get("origin"), dict) else {}
+		tipo = origen.get("kind")
+		if tipo not in ("peer", "channel"):
+			return
+		identificador = str(datos.get("uuid") or "")
+		with self._candado:
+			if identificador and identificador in self._ajenos_vistos:
+				return
+			if identificador:
+				self._ajenos_vistos.add(identificador)
+		texto = str(origen.get("body") or "")
+		if not texto:
+			contenido = (datos.get("message") or {}).get("content")
+			if isinstance(contenido, str):
+				texto = contenido
+			elif isinstance(contenido, list):
+				texto = "\n".join(str(b.get("text") or "") for b in contenido if isinstance(b, dict) and b.get("type") == "text")
+		texto = texto.strip()[:MAX_MENSAJE_AJENO]
+		if tipo == "peer":
+			remitente = str(origen.get("name") or origen.get("from") or "") or _("otra sesión de Claude")
+			titulo = _("Mensaje de otra sesión de Claude ({remitente})").format(remitente=remitente)
+		else:
+			titulo = _("Mensaje del canal {canal}").format(canal=str(origen.get("server") or "?"))
+		self._emitir(TipoEvento.AVISO, titulo + (": " + texto if texto else "."), mensaje_ajeno=tipo)
 
 	def _texto_antes_de_preguntar(self, turno: _Turno) -> str:
 		"""Lo que Claude escribió justo antes de esta petición (un borrador que pide revisar...).
@@ -3933,7 +4226,7 @@ class ConversacionClaude(Conversacion):
 			else:
 				reglas = _reglas_de_sugerencias(pendiente["sugerencias"]) or [_regla_para(nombre, entrada)]
 				# La carpeta que sugiere con ella: sin ella, una orden que escribe allí volvería a preguntar.
-				carpetas = _carpetas_de_sugerencias(pendiente["sugerencias"], remoto.es_remota(self.ajustes.extra))
+				carpetas = _carpetas_de_sugerencias(pendiente["sugerencias"], remoto.rutas_posix(self.ajustes.extra))
 			self._guardar_en_sesion([*reglas, *(PREFIJO_CARPETA + c + ")" for c in carpetas)])
 			pendiente["concedidas"] = reglas
 			cambios: list[dict[str, Any]] = [{
@@ -3960,7 +4253,7 @@ class ConversacionClaude(Conversacion):
 				"rules": [_regla_a_dict(regla) for regla in reglas],
 			}]
 			carpetas = [] if opcion == "permitir_servidor_siempre" else \
-				_carpetas_de_sugerencias(pendiente["sugerencias"], remoto.es_remota(self.ajustes.extra))
+				_carpetas_de_sugerencias(pendiente["sugerencias"], remoto.rutas_posix(self.ajustes.extra))
 			if carpetas:
 				# Claude Code la sugiere para la sesión (no para su archivo): se conserva en la de Ctrl+IA.
 				self._guardar_en_sesion([PREFIJO_CARPETA + c + ")" for c in carpetas])

@@ -29,7 +29,7 @@ import os
 import threading
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 import wx
 
@@ -538,9 +538,14 @@ class DialogoNuevaSesion(wx.Dialog):
 				self._carpeta_local = self.carpeta.GetValue()
 			carpetas = self._carpetas_de(equipo)
 			self.carpeta.Set(carpetas)
-			self.carpeta.SetValue(carpetas[0] if carpetas else "~/")
-			self.carpeta.SetHelpText(_("Carpeta del proyecto en el otro equipo, con barras normales, por ejemplo "
-				"~/proyectos/web o /Users/ana/proyectos/web. Las flechas muestran las que ya has usado allí."))
+			if equipo.es_windows:
+				self.carpeta.SetValue(carpetas[0] if carpetas else "~\\")
+				self.carpeta.SetHelpText(_("Carpeta del proyecto en el otro equipo (Windows), por ejemplo "
+					"C:\\Users\\ana\\proyectos\\web o ~\\proyectos\\web. Las flechas muestran las que ya has usado allí."))
+			else:
+				self.carpeta.SetValue(carpetas[0] if carpetas else "~/")
+				self.carpeta.SetHelpText(_("Carpeta del proyecto en el otro equipo, con barras normales, por ejemplo "
+					"~/proyectos/web o /Users/ana/proyectos/web. Las flechas muestran las que ya has usado allí."))
 		self._proponer_modo()
 		remota = equipo is not None
 		habilitar(self.examinar, not remota)
@@ -804,7 +809,7 @@ class DialogoNuevaSesion(wx.Dialog):
 			enfocar(self.agente)
 			return
 		try:
-			carpeta = remoto.normalizar_carpeta(self.carpeta.GetValue())
+			carpeta = remoto.normalizar_carpeta(self.carpeta.GetValue(), equipo.sistema)
 		except remoto.ErrorRemoto as error:
 			mostrar_error(self, str(error), _("Nueva sesión"))
 			enfocar(self.carpeta)
@@ -815,8 +820,9 @@ class DialogoNuevaSesion(wx.Dialog):
 				"¿Crear la sesión igualmente?").format(n=_(proveedor.nombre))
 			if confirmar(self, pregunta, _("Función experimental")) != wx.ID_YES:
 				return
-		extra = {"remoto": {"equipo": equipo.id, "nombre": equipo.nombre, "carpeta": carpeta}}
-		self._terminar(proveedor.id, PurePosixPath(carpeta), PurePosixPath(carpeta).name or carpeta, extra)
+		extra = {"remoto": {"equipo": equipo.id, "nombre": equipo.nombre, "carpeta": carpeta, "sistema": equipo.sistema}}
+		ruta = remoto.ruta_pura(carpeta, equipo.sistema)
+		self._terminar(proveedor.id, ruta, ruta.name or carpeta, extra)
 
 	def _terminar(self, identificador: str, ruta, nombre_carpeta: str, extra: dict | None = None) -> None:
 		mensaje = self.mensaje.GetValue()

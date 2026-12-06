@@ -1,4 +1,4 @@
-"""Sesiones que ya existen en otros equipos por SSH (un Mac o un Linux).
+"""Sesiones que ya existen en otros equipos por SSH (un Mac, un Linux o un Windows).
 
 Las sesiones de Claude Code y los hilos de Codex de Windows se leen del disco
 o del servidor de Codex. Las de un equipo de Herramientas, «Equipos por SSH»,
@@ -118,6 +118,87 @@ GUION_TROZOS = "\n".join([
 	"done",
 ])
 
+# Lo mismo en un Windows remoto, con PowerShell (``remoto.orden_guion`` añade ``W``,
+# que escribe una línea en UTF-8). Las rutas salen con barras normales («C:/Users/...»):
+# PowerShell y .NET las entienden igual y el resto del código busca el nombre tras «/».
+# Los archivos se abren dejando que Claude Code siga escribiendo en ellos.
+
+_PS_COMUN = "\n".join([
+	"function A([string]$p){[IO.File]::Open($p,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]'ReadWrite,Delete')}",
+	"function Z([byte[]]$b){$m=New-Object IO.MemoryStream;"
+	"$g=New-Object IO.Compression.GZipStream($m,[IO.Compression.CompressionMode]::Compress);"
+	"$g.Write($b,0,$b.Length);$g.Dispose();[Convert]::ToBase64String($m.ToArray())}",
+	# Trozo de un archivo en base64 comprimido: desde «d» (negativo: desde el final), «n» bytes (-1: hasta el final).
+	"function T([string]$p,[long]$d,[long]$n){$s=A $p;try{if($d -lt 0){$d=[Math]::Max(0,$s.Length+$d)};"
+	"if($n -lt 0){$n=$s.Length-$d};$n=[Math]::Max(0,[Math]::Min($n,$s.Length-$d));$b=New-Object byte[] $n;"
+	"[void]$s.Seek($d,[IO.SeekOrigin]::Begin);$r=0;while($r -lt $n){$k=$s.Read($b,$r,$n-$r);if($k -le 0){break};$r+=$k};"
+	"Z $b}finally{$s.Dispose()}}",
+	"function S($f){W ('{0} {1} {2}' -f $f.Length,[DateTimeOffset]::new($f.LastWriteTimeUtc).ToUnixTimeSeconds(),"
+	"($f.FullName -replace '\\\\','/'))}",
+	"$in=New-Object IO.StreamReader([Console]::OpenStandardInput(),(New-Object Text.UTF8Encoding $false))",
+])
+
+GUION_INVENTARIO_WINDOWS = "\n".join([
+	_PS_COMUN,
+	"$R=if($env:CLAUDE_CONFIG_DIR){$env:CLAUDE_CONFIG_DIR}else{Join-Path $HOME '.claude'}",
+	"W '@@proyectos'",
+	"$P=Join-Path $R 'projects'",
+	"if(Test-Path -LiteralPath $P){Get-ChildItem -LiteralPath $P -Directory -ErrorAction SilentlyContinue|"
+	"ForEach-Object{Get-ChildItem -LiteralPath $_.FullName -File -Filter '*.jsonl' -ErrorAction SilentlyContinue}|"
+	"ForEach-Object{S $_}}",
+	"W '@@escritorio'",
+	"$E=@((Join-Path $env:APPDATA 'Claude\\claude-code-sessions'))",
+	"$K=Join-Path $env:LOCALAPPDATA 'Packages'",
+	"if(Test-Path -LiteralPath $K){Get-ChildItem -LiteralPath $K -Directory -Filter 'Claude_*' -ErrorAction SilentlyContinue|"
+	"ForEach-Object{$E+=Join-Path $_.FullName 'LocalCache\\Roaming\\Claude\\claude-code-sessions'}}",
+	"foreach($e in $E){if(Test-Path -LiteralPath $e){Get-ChildItem -LiteralPath $e -Recurse -File -Filter 'local_*.json' "
+	"-ErrorAction SilentlyContinue|ForEach-Object{S $_}}}",
+	"W '@@vivos'",
+	"$V=Join-Path $R 'sessions'",
+	"if(Test-Path -LiteralPath $V){Get-ChildItem -LiteralPath $V -File -Filter '*.json' -ErrorAction SilentlyContinue|"
+	"Where-Object{$_.BaseName -match '^\\d{1,9}$' -and (Get-Process -Id ([int]$_.BaseName) -ErrorAction SilentlyContinue)}|"
+	"ForEach-Object{try{W ('@@v '+[Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)))}catch{}}}",
+	"W '@@codex'",
+	"$C=if($env:CODEX_HOME){$env:CODEX_HOME}else{Join-Path $HOME '.codex'}",
+	"if(Test-Path -LiteralPath (Join-Path $C 'sessions')){W 'si'}",
+	"W '@@fin'",
+])
+
+GUION_TROZOS_WINDOWS = "\n".join([
+	_PS_COMUN,
+	"while($null -ne ($l=$in.ReadLine())){",
+	"  if($l.Length -lt 3){continue};$k=$l.Substring(0,1);$f=$l.Substring(2)",
+	"  if(-not (Test-Path -LiteralPath $f -PathType Leaf)){W ('@@x '+$f);continue}",
+	"  try{",
+	"    if($k -eq 't'){$n=(Get-Item -LiteralPath $f).Length;"
+	f"$c=T $f 0 {TAM_CABEZA};$t=T $f (-{TAM_COLA}) (-1);W ('@@t {{0}} {{1}}' -f $n,$f);W $c;W $t}}",
+	"    else{$c=T $f 0 (-1);W ('@@c '+$f);W $c}",
+	"  }catch{W ('@@x '+$f)}",
+	"}",
+])
+
+#: En Windows el código de salida se pierde si el shell de SSH es PowerShell: se avisa también por la salida de errores.
+GUION_COPIA_WINDOWS = "\n".join([
+	_PS_COMUN,
+	"$l=$in.ReadLine();$i=$l.IndexOf(' ');$d=[long]$l.Substring(0,$i);$f=$l.Substring($i+1)",
+	"if(-not (Test-Path -LiteralPath $f -PathType Leaf)){[Console]::Error.WriteLine('ctrlia-no-existe');exit 3}",
+	"$s=A $f",
+	"try{",
+	"  if($s.Length -lt $d){[Console]::Error.WriteLine('ctrlia-mas-corto');exit 4}",
+	"  [void]$s.Seek($d,[IO.SeekOrigin]::Begin)",
+	"  $g=New-Object IO.Compression.GZipStream($o,[IO.Compression.CompressionMode]::Compress)",
+	"  $s.CopyTo($g);$g.Dispose()",
+	"}finally{$s.Dispose()}",
+])
+
+
+def _guiones(equipo: remoto.EquipoSSH) -> tuple[str, str, str]:
+	"""``(inventario, trozos, copia)`` para el sistema del equipo."""
+	if equipo.es_windows:
+		return GUION_INVENTARIO_WINDOWS, GUION_TROZOS_WINDOWS, GUION_COPIA_WINDOWS
+	return guion_inventario(equipo.sistema), GUION_TROZOS, GUION_COPIA
+
+
 #: Lee «desde ruta» de la entrada estándar y devuelve, comprimido, el archivo
 #: a partir del byte ``desde``. Sale con 3 si no existe y con 4 si ahora es más
 #: corto (se ha reescrito: hay que traerlo entero).
@@ -134,8 +215,8 @@ GUION_COPIA = "\n".join([
 
 
 def _ejecutar(equipo: remoto.EquipoSSH, guion: str, entrada: bytes, tiempo: float) -> tuple[int, bytes, str]:
-	"""Ejecuta ``guion`` con ``sh`` en el otro equipo. Lanza ``ErrorRemoto`` si no hay conexión."""
-	orden = remoto.orden_remota(equipo, "sh", ["-c", guion])
+	"""Ejecuta ``guion`` con ``sh`` (o PowerShell en Windows) en el otro equipo. Lanza ``ErrorRemoto`` si no hay conexión."""
+	orden = remoto.orden_guion(equipo, guion)
 	banderas = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 	try:
 		resultado = subprocess.run(  # noqa: S603 - orden construida por la aplicación, sin shell
@@ -183,7 +264,7 @@ def leer_inventario(salida: str) -> Inventario:
 		if seccion in ("proyectos", "escritorio"):
 			tamano, _, resto = linea.partition(" ")
 			fecha, _, ruta = resto.partition(" ")
-			if not (tamano.isdigit() and fecha.isdigit() and ruta.startswith("/")):
+			if not (tamano.isdigit() and fecha.isdigit() and _absoluta(ruta)):
 				continue
 			destino = inventario.transcripts if seccion == "proyectos" else inventario.escritorio
 			destino[ruta] = (int(tamano), int(fecha))
@@ -226,7 +307,12 @@ def leer_trozos(salida: str) -> tuple[dict[str, tuple[int, bytes, bytes]], dict[
 
 def _seguro(ruta: str) -> bool:
 	"""Una ruta que se puede devolver al otro equipo por la entrada estándar (una sola línea, absoluta)."""
-	return ruta.startswith("/") and "\n" not in ruta and "\r" not in ruta and "\0" not in ruta
+	return _absoluta(ruta) and "\n" not in ruta and "\r" not in ruta and "\0" not in ruta
+
+
+def _absoluta(ruta: str) -> bool:
+	"""Ruta absoluta de un Mac o Linux («/...») o de un Windows con barras normales («C:/...»)."""
+	return ruta.startswith("/") or (len(ruta) > 3 and ruta[0].isascii() and ruta[0].isalpha() and ruta[1:3] == ":/")
 
 
 # ── Lo leído de cada equipo ──────────────────────────────────────────────────
@@ -255,7 +341,8 @@ def leer_claude(equipo: remoto.EquipoSSH, lectura: Lectura, incluir_archivadas: 
 
 	Bloquea (SSH): llamar desde un hilo. Lanza ``ErrorRemoto`` si no hay conexión.
 	"""
-	codigo, salida, errores = _ejecutar(equipo, guion_inventario(equipo.sistema), b"", TIEMPO_INVENTARIO)
+	guion_inventario_equipo, guion_trozos, _copia = _guiones(equipo)
+	codigo, salida, errores = _ejecutar(equipo, guion_inventario_equipo, b"", TIEMPO_INVENTARIO)
 	texto = salida.decode("utf-8", "replace")
 	if "@@fin" not in texto:
 		raise remoto.ErrorRemoto(_("«{equipo}» no devolvió la lista de sesiones: {motivo}").format(
@@ -271,7 +358,7 @@ def leer_claude(equipo: remoto.EquipoSSH, lectura: Lectura, incluir_archivadas: 
 		if lectura.escritorio.get(ruta, ((-1, -1), {}))[0] != sello]
 	for inicio in range(0, len(pedir), LOTE_TROZOS):
 		lote = pedir[inicio:inicio + LOTE_TROZOS]
-		_codigo, salida, _errores = _ejecutar(equipo, GUION_TROZOS, ("\n".join(lote) + "\n").encode("utf-8"), TIEMPO_TROZOS)
+		_codigo, salida, _errores = _ejecutar(equipo, guion_trozos, ("\n".join(lote) + "\n").encode("utf-8"), TIEMPO_TROZOS)
 		trozos, archivos = leer_trozos(salida.decode("utf-8", "replace"))
 		for ruta, (tamano, cabeza, cola) in trozos.items():
 			if ruta in vigentes:
@@ -323,12 +410,13 @@ def copiar_transcript(equipo: remoto.EquipoSSH, ruta_remota: str, destino: Path,
 		_ultima_copia[clave] = time.monotonic()
 	destino.parent.mkdir(parents=True, exist_ok=True)
 	desde = destino.stat().st_size if destino.is_file() else 0
-	codigo, salida, errores = _ejecutar(equipo, GUION_COPIA, f"{desde} {ruta_remota}\n".encode(), TIEMPO_COPIA)
-	if codigo == 4 and desde:
+	guion_copia = _guiones(equipo)[2]
+	codigo, salida, errores = _ejecutar(equipo, guion_copia, f"{desde} {ruta_remota}\n".encode(), TIEMPO_COPIA)
+	if (codigo == 4 or "ctrlia-mas-corto" in errores) and desde:
 		# Más corto que la copia: Claude Code lo ha reescrito. Se trae entero.
 		desde = 0
-		codigo, salida, errores = _ejecutar(equipo, GUION_COPIA, f"0 {ruta_remota}\n".encode(), TIEMPO_COPIA)
-	if codigo == 3:
+		codigo, salida, errores = _ejecutar(equipo, guion_copia, f"0 {ruta_remota}\n".encode(), TIEMPO_COPIA)
+	if codigo == 3 or "ctrlia-no-existe" in errores:
 		raise remoto.ErrorRemoto(_("Esta sesión ya no está en «{equipo}».").format(equipo=equipo.nombre))
 	if codigo != 0:
 		raise remoto.ErrorRemoto(_("No se pudo leer la sesión en «{equipo}»: {motivo}").format(

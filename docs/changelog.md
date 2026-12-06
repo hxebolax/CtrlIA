@@ -2,6 +2,23 @@
 
 Cada versión tiene su apartado, de la más reciente a la más antigua. Los cambios se cuentan con palabras de quien usa el programa: qué puedes hacer y dónde.
 
+## Cambios sin publicar
+
+Aún no forman parte de ninguna versión: se pasarán a la próxima al publicarla.
+
+### Novedades
+
+- Agentes en un Windows por SSH: en Herramientas, «Equipos por SSH», el «Sistema del otro equipo» puede ser Windows, además de macOS y Linux. El otro Windows necesita el «Servidor OpenSSH» de Características opcionales. Las carpetas se escriben como C:\Users\ana\proyectos\web o ~\web. Funcionan como en un Mac: las sesiones nuevas, «Comprobar», las sesiones que ya tiene ese equipo en la lista y la consola.
+- Más avisos de Claude Code: sus advertencias (un hook que bloquea tu mensaje, una configuración que no se aplica...), que vienen en inglés; cuándo el modelo se niega a responder y Claude sigue con otro, o no hay con cuál; «El modo automático está comprobando si la acción es segura…» y por qué se paró si no pudo; si el modo rápido está activo, que se cobra siempre en créditos de uso; y cuándo Claude consulta a su asesor, avisando si es Fable.
+- Las skills y los comandos que llegan con la sesión ya empezada, por ejemplo de un servidor MCP, aparecen en Ctrl+/ sin reiniciar.
+- Mensajes de otras sesiones de Claude y de canales: Ctrl+IA dice quién te escribe y qué. Si Claude Code lo retiene, te pregunta si entregarlo a Claude o descartarlo. Lo que pasa la conversación entre sesiones le llega a Claude marcado como no escrito por ti.
+- Sesión, «Pasar a segundo plano lo que está en marcha» (Ctrl+Alt+Mayús+A), con Claude Code: las órdenes y los subagentes que hacen esperar al turno siguen en segundo plano y Claude continúa sin ellos, como Ctrl+B en su terminal.
+- La lista de modelos de Claude Code ofrece también los demás que Claude Code da a tu cuenta: versiones concretas, «opusplan» y los de tu organización.
+
+### Arreglos
+
+- «Enviar ahora» con Claude Code ya no mata las órdenes ni los subagentes en marcha: siguen en segundo plano.
+
 ## Versión 1.8.0 - 2026-11-29
 
 ### Novedades

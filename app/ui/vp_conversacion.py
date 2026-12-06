@@ -520,8 +520,9 @@ class MixinConversacion:
 			# Antes de enviar: el fin de turno puede llegar enseguida.
 			aparte = dialogo_agentes.apartar(self, clave, texto)
 		try:
-			# ``con_creditos`` solo si se eligió: así vale con quien sustituya ``gestor.enviar`` (las pruebas).
-			self.gestor.enviar(clave, texto, adjuntos, ahora=ahora and ocupada, **({"con_creditos": True} if con_creditos else {}))
+			# ``con_creditos`` y ``relevo`` solo si hacen falta: así vale con quien sustituya ``gestor.enviar`` (las pruebas).
+			self.gestor.enviar(clave, texto, adjuntos, ahora=ahora and ocupada, **({"con_creditos": True} if con_creditos else {}),
+				**({"relevo": True} if relevo else {}))
 		except CreditosDeUso as error:
 			# Ha cambiado entre la pregunta y el envío (otro turno lo acaba de pasar a créditos): no ha salido nada.
 			if aparte:

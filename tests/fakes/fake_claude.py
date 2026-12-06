@@ -143,6 +143,11 @@ def esperar_mensaje():
 			escribir({"type": "control_response", "response": {"subtype": "success", "request_id": datos["request_id"],
 				"response": {"commands": [{"name": "compact", "description": "Compacta", "argumentHint": ""}], "models": []}}})
 			continue
+		if datos.get("type") == "control_request" and datos["request"]["subtype"] == "set_peer_delivery":
+			# Ctrl+IA lo manda tras cada initialize (mensajes retenidos de otras sesiones): se acepta sin anotarlo.
+			escribir({"type": "control_response", "response": {"subtype": "success", "request_id": datos["request_id"],
+				"response": {}}})
+			continue
 		if datos.get("type") == "control_request" and datos["request"]["subtype"] == "rewind_files":
 			anotar({"control": datos["request"]})
 			deshacer(datos)

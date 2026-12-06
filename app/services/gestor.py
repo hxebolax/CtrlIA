@@ -24,7 +24,7 @@ import time
 import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -946,7 +946,8 @@ class GestorSesiones(MixinPuntos):
 				# En otro equipo: la carpeta no se comprueba desde Windows y la continuación sigue allí.
 				if proveedor_id not in self.proveedores:
 					raise ValueError(_("Ese agente no está disponible"))
-				ajustes = AjustesSesion(carpeta=PurePosixPath(carpeta), titulo=titulo, bifurcar_de=identificador,
+				sistema = "macos" if remoto.rutas_posix(original.extra, self._opcion) else "windows"
+				ajustes = AjustesSesion(carpeta=remoto.ruta_pura(str(carpeta), sistema), titulo=titulo, bifurcar_de=identificador,
 					modelo=modelo, esfuerzo=esfuerzo, modo_permiso=modo, extra={"remoto": dict(datos_remotos)})
 				return self.nueva_sesion(proveedor_id, ajustes)
 		else:
@@ -1156,13 +1157,15 @@ class GestorSesiones(MixinPuntos):
 		if not carpeta:
 			raise ValueError(_("Esa sesión no dice en qué carpeta trabajaba"))
 		# La carpeta es del otro equipo: no se comprueba desde Windows. Sin modo elegido, el agente usa el suyo.
-		extra: dict[str, Any] = {"remoto": {"equipo": equipo.id, "nombre": equipo.nombre, "carpeta": carpeta}}
+		extra: dict[str, Any] = {"remoto": {"equipo": equipo.id, "nombre": equipo.nombre, "carpeta": carpeta,
+			"sistema": equipo.sistema}}
+		ruta = remoto.ruta_pura(carpeta, equipo.sistema)
 		if original:
 			# La misma sesión del otro equipo: lo que se hable aquí queda allí, en su terminal o su app.
 			extra["original"] = clave_origen
-			ajustes = AjustesSesion(carpeta=PurePosixPath(carpeta), titulo=titulo, id_externo=identificador, extra=extra)
+			ajustes = AjustesSesion(carpeta=ruta, titulo=titulo, id_externo=identificador, extra=extra)
 		else:
-			ajustes = AjustesSesion(carpeta=PurePosixPath(carpeta), titulo=titulo, bifurcar_de=identificador, extra=extra)
+			ajustes = AjustesSesion(carpeta=ruta, titulo=titulo, bifurcar_de=identificador, extra=extra)
 		return self.nueva_sesion(proveedor_id, ajustes)
 
 	def _retomar_antigravity(self, identificador: str, carpeta: str, titulo: str) -> str:
@@ -1240,9 +1243,10 @@ class GestorSesiones(MixinPuntos):
 			return None
 
 	def enviar(self, clave: str, texto: str, adjuntos: Sequence[Adjunto] = (), ahora: bool = False,
-			con_creditos: bool = False) -> int:
+			con_creditos: bool = False, relevo: bool = False) -> int:
 		"""Guarda el mensaje de la persona y lo envía al agente. Devuelve el id del mensaje guardado.
 
+		:param relevo: lo pasa la conversación automática entre sesiones, no lo escribe la persona.
 		:param con_creditos: la persona ha elegido, para este mensaje y solo para él, enviarlo aunque se cobre en
 			créditos de uso. Sin eso, si se cobraría (``creditos``), lanza ``CreditosDeUso`` sin guardar nada.
 		"""
@@ -1272,6 +1276,9 @@ class GestorSesiones(MixinPuntos):
 		if bloqueo is not None:
 			log.info("Mensaje enviado con créditos de uso porque así lo ha elegido la persona")
 			conversacion.permitir_creditos(texto)
+		if relevo and hasattr(conversacion, "marcar_relevo"):
+			# Lo pasa la conversación entre sesiones: el agente no debe tomarlo como dicho por la persona.
+			conversacion.marcar_relevo(texto)
 		# Punto de restauración antes de que el agente toque nada: el mensaje sale tras él, desde un hilo.
 		if self._enviar_con_punto(clave, conversacion, id_mensaje, texto, adjuntos, ahora):
 			return id_mensaje
@@ -1649,6 +1656,13 @@ class GestorSesiones(MixinPuntos):
 		if conversacion is None:
 			raise ValueError(_("La conversación ya no está abierta: sus tareas se detuvieron al cerrarla"))
 		conversacion.detener_tarea(identificador)
+
+	def mandar_al_fondo(self, clave: str) -> None:
+		"""Pasa a segundo plano lo que bloquea el turno en marcha (Claude Code)."""
+		conversacion = self.conversacion(clave, crear=False)
+		if conversacion is None:
+			raise ValueError(_("La sesión no está trabajando"))
+		conversacion.mandar_al_fondo()
 
 	def preguntar_aparte(self, clave: str, pregunta: str, al_texto: Callable[[str], None] | None = None,
 			cancelar: threading.Event | None = None) -> str:
@@ -2342,7 +2356,7 @@ def _extra_equipo(equipo: remoto.EquipoSSH) -> dict[str, Any]:
 
 
 def _sistema_de(equipos: dict[str, remoto.EquipoSSH], extra: dict[str, Any] | None) -> str:
-	"""«macOS» o «Linux» si la sesión trabaja en un equipo por SSH que sigue guardado; si no, ``""``."""
+	"""«macOS», «Linux» o «Windows» si la sesión trabaja en un equipo por SSH que sigue guardado; si no, ``""``."""
 	datos = remoto.datos_remotos(extra)
 	equipo = equipos.get(str(datos["equipo"])) if datos else None
 	return equipo.nombre_sistema if equipo is not None else ""

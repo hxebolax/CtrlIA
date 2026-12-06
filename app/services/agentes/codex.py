@@ -1652,7 +1652,7 @@ class ConversacionCodex(Conversacion):
 		bruto = self.ajustes.extra.get("carpetas_adicionales")
 		if not isinstance(bruto, list | tuple):
 			return []
-		posix = remoto.es_remota(self.ajustes.extra)
+		posix = remoto.rutas_posix(self.ajustes.extra)
 		carpetas: list[str] = []
 		for carpeta in bruto:
 			if isinstance(carpeta, str) and carpeta_concreta(carpeta, posix=posix) and carpeta not in carpetas:
@@ -2587,7 +2587,11 @@ class ConversacionCodex(Conversacion):
 		if not isinstance(carpeta, str) or not carpeta:
 			return None
 		remota = remoto.carpeta_remota(self.ajustes.extra)
-		if not (_misma_carpeta_posix(carpeta, remota) if remota else _misma_carpeta(carpeta, self.ajustes.carpeta)):
+		if remota and not remoto.rutas_posix(self.ajustes.extra):
+			misma = _misma_carpeta_windows(carpeta, remota)
+		else:
+			misma = _misma_carpeta_posix(carpeta, remota) if remota else _misma_carpeta(carpeta, self.ajustes.carpeta)
+		if not misma:
 			return None
 		resultado = orden_y_contexto(p.get("command"))
 		if resultado is None or not resultado[0] or orden_git_peligrosa(resultado[0]):
@@ -3060,6 +3064,13 @@ def _misma_carpeta_posix(ruta: str, carpeta: str) -> bool:
 	if carpeta in ("~",) or carpeta.startswith("~/"):
 		return False  # sin saber la carpeta personal no se puede comparar: se pregunta
 	return posixpath.normpath(ruta) == posixpath.normpath(carpeta)
+
+
+def _misma_carpeta_windows(ruta: str, carpeta: str) -> bool:
+	"""Como :func:`_misma_carpeta`, para rutas de un Windows remoto (sin distinguir mayúsculas)."""
+	if carpeta == "~" or carpeta.startswith(("~\\", "~/")):
+		return False  # sin saber la carpeta personal no se puede comparar: se pregunta
+	return ntpath.normcase(ntpath.normpath(ruta)) == ntpath.normcase(ntpath.normpath(carpeta))
 
 
 def _misma_carpeta(ruta: str, carpeta: Path) -> bool:

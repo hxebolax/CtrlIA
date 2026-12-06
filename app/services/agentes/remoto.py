@@ -2,9 +2,18 @@
 
 Ctrl+IA habla con los agentes por su entrada y su salida de texto. En lugar de
 arrancar el agente en Windows, se arranca ``ssh.exe`` (incluido en Windows 10
-y 11) y se le pide que arranque el agente en el otro equipo (macOS o Linux):
+y 11) y se le pide que arranque el agente en el otro equipo (macOS, Linux o
+Windows):
 
 	ssh -T -o BatchMode=yes ... -- destino 'exec "$SHELL" -l -c "..."'
+
+En un Windows con el servidor OpenSSH, el shell del otro lado es cmd.exe (o
+PowerShell, si se cambió ``DefaultShell``). Ahí se manda una sola orden que
+vale en los dos: ``powershell ... -Command "iex(...)"`` con el guion de
+PowerShell comprimido y en base64 (sin espacios, comillas ni «$» que
+interpretar). El guion arranca el agente con ``System.Diagnostics.Process``
+y los argumentos citados como los entiende Windows (``subprocess.list2cmdline``),
+heredando la entrada y la salida, que van por SSH tal cual.
 
 Reglas de seguridad:
 
@@ -24,6 +33,8 @@ personalizados y el túnel de Ollama son experimentales (ver ``EXPERIMENTALES``)
 
 from __future__ import annotations
 
+import base64
+import gzip
 import logging
 import os
 import re
@@ -32,7 +43,7 @@ import shutil
 import subprocess
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from app.services.agentes import procesos
@@ -57,8 +68,13 @@ _RE_VARIABLE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 TIEMPO_CONEXION = 15
 TIEMPO_COMPROBACION = 40
 
+#: Carpetas habituales de los agentes en un Windows remoto (expresión de PowerShell).
+PATH_EXTRA_WINDOWS = r"$env:USERPROFILE\.local\bin;$env:APPDATA\npm;$env:USERPROFILE\.bun\bin"
+#: cmd.exe, el shell de SSH de Windows de fábrica, no admite órdenes más largas (8191 caracteres).
+LIMITE_ORDEN_WINDOWS = 8000
+
 #: Sistemas admitidos en el otro equipo.
-SISTEMAS = (("macos", "macOS"), ("linux", "Linux"))
+SISTEMAS = (("macos", "macOS"), ("linux", "Linux"), ("windows", "Windows"))
 
 
 class ErrorRemoto(Exception):
@@ -108,8 +124,12 @@ class EquipoSSH:
 
 	@property
 	def nombre_sistema(self) -> str:
-		"""«macOS» o «Linux»."""
+		"""«macOS», «Linux» o «Windows»."""
 		return dict(SISTEMAS).get(self.sistema, self.sistema)
+
+	@property
+	def es_windows(self) -> bool:
+		return self.sistema == "windows"
 
 
 def validar_equipo(equipo: EquipoSSH) -> str | None:
@@ -122,7 +142,7 @@ def validar_equipo(equipo: EquipoSSH) -> str | None:
 	if not 1 <= equipo.puerto <= 65535:
 		return _("El puerto debe estar entre 1 y 65535 (normalmente 22).")
 	if equipo.sistema not in dict(SISTEMAS):
-		return _("Elige el sistema del otro equipo: macOS o Linux.")
+		return _("Elige el sistema del otro equipo: macOS, Linux o Windows.")
 	for nombre in equipo.variables:
 		if not _RE_VARIABLE.match(nombre):
 			return _("«{nombre}» no es un nombre de variable válido (letras, números y guion bajo).").format(nombre=nombre)
@@ -176,14 +196,36 @@ def equipo_de(extra: dict[str, Any] | None, opcion=None) -> EquipoSSH | None:
 
 
 def carpeta_remota(extra: dict[str, Any] | None) -> str:
-	"""Carpeta de trabajo en el otro equipo (ruta POSIX), o ``""``."""
+	"""Carpeta de trabajo en el otro equipo (ruta POSIX, o de Windows si ese equipo es Windows), o ``""``."""
 	datos = datos_remotos(extra)
 	return str(datos.get("carpeta") or "") if datos else ""
 
 
-def normalizar_carpeta(texto: str) -> str:
-	"""Ruta POSIX limpia («~» y rutas absolutas). Lanza ``ErrorRemoto`` si no lo es."""
+def rutas_posix(extra: dict[str, Any] | None, opcion=None) -> bool:
+	"""``True`` si la sesión trabaja por SSH en un Mac o un Linux (rutas POSIX); ``False`` si es local o Windows."""
+	datos = datos_remotos(extra)
+	if datos is None:
+		return False
+	if datos.get("sistema"):
+		return datos.get("sistema") != "windows"
+	try:
+		equipo = equipos(opcion).get(str(datos["equipo"]))
+	except Exception:  # noqa: BLE001 - sin configuración legible, lo de siempre: POSIX
+		log.debug("No se pudo saber el sistema del equipo de la sesión", exc_info=True)
+		return True
+	return equipo is None or not equipo.es_windows
+
+
+def ruta_pura(carpeta: str, sistema: str) -> PurePath:
+	"""La carpeta de otro equipo como ruta pura de su sistema (no se comprueba desde aquí)."""
+	return PureWindowsPath(carpeta) if sistema == "windows" else PurePosixPath(carpeta)
+
+
+def normalizar_carpeta(texto: str, sistema: str = "macos") -> str:
+	"""Ruta limpia del otro equipo («~» y rutas absolutas). Lanza ``ErrorRemoto`` si no lo es."""
 	texto = texto.strip().strip('"').strip("'")
+	if sistema == "windows":
+		return _normalizar_carpeta_windows(texto)
 	if not texto:
 		raise ErrorRemoto(_("Escribe la carpeta de trabajo del otro equipo, por ejemplo /Users/ana/proyectos/web."))
 	if "\\" in texto or re.match(r"^[A-Za-z]:", texto):
@@ -192,6 +234,24 @@ def normalizar_carpeta(texto: str) -> str:
 	if not (texto.startswith("/") or texto == "~" or texto.startswith("~/")):
 		raise ErrorRemoto(_("La carpeta debe empezar por / o por ~/, por ejemplo ~/proyectos/web."))
 	return str(PurePosixPath(texto)) if texto.startswith("/") else texto.rstrip("/") or "~"
+
+
+def _normalizar_carpeta_windows(texto: str) -> str:
+	"""Ruta de un Windows remoto: ``C:\\...`` o ``~\\...`` (vale también con barras normales)."""
+	if not texto:
+		raise ErrorRemoto(_("Escribe la carpeta de trabajo del otro equipo, por ejemplo C:\\Users\\ana\\proyectos\\web."))
+	if any(c in texto for c in "\r\n\0"):
+		raise ErrorRemoto(_("La carpeta no puede tener saltos de línea."))
+	texto = texto.replace("/", "\\")
+	if texto == "~" or texto.startswith("~\\"):
+		return texto.rstrip("\\") or "~"
+	if texto.startswith("\\\\"):
+		raise ErrorRemoto(_("Por SSH no se puede trabajar en una carpeta de red (\\\\servidor\\...). Usa una carpeta de un "
+			"disco del otro equipo, por ejemplo C:\\Users\\ana\\proyectos\\web."))
+	if not re.match(r"^[A-Za-z]:\\", texto):
+		raise ErrorRemoto(_("En un equipo con Windows, la carpeta debe ser como C:\\Users\\ana\\proyectos\\web o "
+			"~\\proyectos\\web."))
+	return str(PureWindowsPath(texto))
 
 
 def _citar_carpeta(carpeta: str) -> str:
@@ -255,6 +315,16 @@ def orden_remota(equipo: EquipoSSH, agente: str, argumentos: Iterable[str], carp
 	app oficial de Codex, y además se añaden las carpetas habituales de los
 	agentes al PATH: por SSH, zsh no lee ~/.zshrc.
 	"""
+	if equipo.es_windows:
+		guion = guion_remoto_windows(equipo, agente, argumentos, carpeta, quitar, anadir, programa)
+		return orden_powershell(equipo, guion, terminal)
+	ssh = _ssh_valido(equipo)
+	guion = guion_remoto(equipo, agente, argumentos, carpeta, quitar, anadir, programa)
+	return [str(ssh), *opciones_ssh(equipo, terminal), "--", equipo.destino, 'exec "$SHELL" -l -c ' + shlex.quote(guion)]
+
+
+def _ssh_valido(equipo: EquipoSSH) -> Path:
+	"""``ssh.exe`` si el equipo está bien escrito. Lanza ``ErrorRemoto``."""
 	ssh = buscar_ssh()
 	if ssh is None:
 		raise ErrorRemoto(_("No se encuentra ssh.exe. Instala «Cliente OpenSSH» en Configuración de Windows, "
@@ -262,8 +332,83 @@ def orden_remota(equipo: EquipoSSH, agente: str, argumentos: Iterable[str], carp
 	error = validar_equipo(equipo)
 	if error is not None:
 		raise ErrorRemoto(error)
-	guion =guion_remoto(equipo, agente, argumentos, carpeta, quitar, anadir, programa)
-	return [str(ssh), *opciones_ssh(equipo, terminal), "--", equipo.destino, 'exec "$SHELL" -l -c ' + shlex.quote(guion)]
+	return ssh
+
+
+# ── Windows en el otro lado ──────────────────────────────────────────────────
+
+
+def ps_texto(valor: str) -> str:
+	"""Texto literal de PowerShell entre comillas simples (también las tipográficas, que PowerShell trata igual)."""
+	return "'" + re.sub("['‘’‚‛]", lambda m: m.group(0) * 2, valor) + "'"
+
+
+def ps_ruta(ruta: str) -> str:
+	"""Expresión de PowerShell con una ruta del Windows remoto («~» es la carpeta personal)."""
+	if ruta == "~":
+		return "$HOME"
+	if ruta.startswith(("~\\", "~/")):
+		return f"(Join-Path $HOME {ps_texto(ruta[2:])})"
+	return ps_texto(ruta)
+
+
+#: Escribe texto UTF-8 en la salida estándar tal cual, sin la página de códigos de la consola.
+PS_ESCRIBIR = ("$o=[Console]::OpenStandardOutput();"
+	"function W([string]$t){$b=[Text.Encoding]::UTF8.GetBytes($t+[char]10);$o.Write($b,0,$b.Length);$o.Flush()}")
+
+
+def orden_powershell(equipo: EquipoSSH, guion: str, terminal: bool = False) -> list[str]:
+	"""La orden de ``ssh.exe`` que ejecuta ``guion`` (PowerShell) en un Windows remoto.
+
+	El guion va comprimido y en base64 dentro de una sola palabra, que cmd.exe y
+	PowerShell (los dos posibles shells del servidor OpenSSH de Windows) dejan
+	tal cual. Lanza ``ErrorRemoto`` si la orden no cabe en cmd.exe.
+	"""
+	ssh = _ssh_valido(equipo)
+	datos = base64.b64encode(gzip.compress(guion.encode("utf-8"), mtime=0)).decode("ascii")
+	orden = ("powershell -NoLogo -NoProfile -NonInteractive -Command \"iex([IO.StreamReader]::new("
+		"[IO.Compression.GZipStream]::new([IO.MemoryStream]::new([Convert]::FromBase64String('" + datos + "')),"
+		"[IO.Compression.CompressionMode]::Decompress)).ReadToEnd())\"")
+	if len(orden) > LIMITE_ORDEN_WINDOWS:
+		raise ErrorRemoto(_("La orden para «{equipo}» es demasiado larga para Windows. Quita skills, reglas o "
+			"instrucciones de la sesión y vuelve a intentarlo.").format(equipo=equipo.nombre))
+	return [str(ssh), *opciones_ssh(equipo, terminal), "--", equipo.destino, orden]
+
+
+def guion_remoto_windows(equipo: EquipoSSH, agente: str, argumentos: Iterable[str], carpeta: str = "",
+		quitar: Iterable[str] = (), anadir: dict[str, str] | None = None, programa: str | None = None) -> str:
+	"""Guion de PowerShell que arranca el agente en un Windows remoto, heredando la entrada y la salida.
+
+	Los argumentos no pasan por PowerShell (que los cita mal en la 5.1): van ya
+	citados para Windows en ``ProcessStartInfo.Arguments``.
+	"""
+	nombre = equipo.rutas.get(agente) or programa or equipo.programa(agente)
+	lineas = [
+		"$ProgressPreference='SilentlyContinue'",
+		f'$env:PATH="{PATH_EXTRA_WINDOWS};$env:PATH"',
+	]
+	for variable in dict.fromkeys(quitar):
+		if _RE_VARIABLE.match(variable):
+			lineas.append(f"Remove-Item -LiteralPath Env:{variable} -ErrorAction SilentlyContinue")
+	for variable, valor in {**equipo.variables, **(anadir or {})}.items():
+		if _RE_VARIABLE.match(variable):
+			lineas.append(f"Set-Item -LiteralPath Env:{variable} -Value {ps_texto(valor)}")
+	lineas += [
+		f"$c=Get-Command -Name {ps_texto(nombre)} -CommandType Application -ErrorAction SilentlyContinue|Select-Object -First 1",
+		"if(-not $c){[Console]::Error.WriteLine(" + ps_texto(f"ctrlia: no se encuentra {nombre} en el otro equipo") + ");exit 127}",
+		"$i=New-Object System.Diagnostics.ProcessStartInfo",
+		"$i.FileName=$c.Path",
+		"$i.Arguments=" + ps_texto(subprocess.list2cmdline([str(a) for a in argumentos])),
+		"$i.UseShellExecute=$false",
+	]
+	if carpeta:
+		lineas += [
+			f"$d={ps_ruta(carpeta)}",
+			"if(-not (Test-Path -LiteralPath $d -PathType Container)){[Console]::Error.WriteLine('ctrlia: no existe la carpeta '+$d);exit 2}",
+			"$i.WorkingDirectory=$d",
+		]
+	lineas += ["$p=[System.Diagnostics.Process]::Start($i)", "$p.WaitForExit()", "exit $p.ExitCode"]
+	return "\n".join(lineas)
 
 
 def entorno_ssh() -> dict[str, str]:
@@ -315,7 +460,8 @@ def explicar_error_ssh(errores: str) -> str:
 		return _("No se encuentra el equipo. Revisa el nombre o la dirección IP del destino.")
 	if "connection refused" in texto:
 		return _("El otro equipo rechaza la conexión. En el Mac, activa «Sesión remota» en Ajustes del Sistema, "
-			"General, Compartir; en Linux, instala y arranca el servidor OpenSSH.")
+			"General, Compartir; en Linux, instala y arranca el servidor OpenSSH; en Windows, instala «Servidor "
+			"OpenSSH» en Características opcionales y arranca el servicio sshd.")
 	# «tiempo agotado» lo pone _ejecutar como marca interna: no se traduce.
 	if "timed out" in texto or "tiempo agotado" in texto:
 		return _("El otro equipo no responde. Comprueba que está encendido y en la misma red (o el puerto).")
@@ -326,7 +472,7 @@ def explicar_error_ssh(errores: str) -> str:
 def comprobar(equipo: EquipoSSH, agentes: Iterable[str] = ("claude", "codex", "gemini", "antigravity", "ollama")) -> list[Resultado]:
 	"""Prueba la conexión, qué agentes encuentra con su versión y si tienen la sesión iniciada."""
 	try:
-		orden = orden_remota(equipo, "sh", ["-c", "echo ctrlia-conexion-ok"])
+		orden = orden_guion(equipo, "W 'ctrlia-conexion-ok'" if equipo.es_windows else "echo ctrlia-conexion-ok")
 	except ErrorRemoto as error:
 		return [Resultado(_("Conexión"), False, str(error))]
 	codigo, salida, errores = _ejecutar(orden, TIEMPO_COMPROBACION)
@@ -336,9 +482,18 @@ def comprobar(equipo: EquipoSSH, agentes: Iterable[str] = ("claude", "codex", "g
 	lista = list(agentes)
 	pruebas = []
 	for agente in lista:
-		programa = shlex.quote(equipo.programa(agente))
-		pruebas.append(f"printf '@@%s\\n' {shlex.quote(agente)}; command -v {programa} && {programa} --version 2>&1 | head -n 1")
-	codigo, salida, errores = _ejecutar(orden_remota(equipo, "sh", ["-c", "; ".join(pruebas)]), TIEMPO_COMPROBACION)
+		if equipo.es_windows:
+			programa = ps_texto(equipo.programa(agente))
+			pruebas.append(f"W ('@@'+{ps_texto(agente)});$c=Get-Command -Name {programa} -CommandType Application "
+				"-ErrorAction SilentlyContinue|Select-Object -First 1;if($c){W $c.Path;"
+				"try{W ([string](& $c.Path --version 2>&1|Select-Object -First 1))}catch{}}")
+		else:
+			programa = shlex.quote(equipo.programa(agente))
+			pruebas.append(f"printf '@@%s\\n' {shlex.quote(agente)}; command -v {programa} && {programa} --version 2>&1 | head -n 1")
+	if equipo.es_windows:
+		pruebas.insert(0, f'$env:PATH="{PATH_EXTRA_WINDOWS};$env:PATH"')
+	codigo, salida, errores = _ejecutar(orden_guion(equipo, ("\n" if equipo.es_windows else "; ").join(pruebas)),
+		TIEMPO_COMPROBACION)
 	bloques = {}
 	for trozo in salida.split("@@")[1:]:
 		nombre, _sep, resto = trozo.partition("\n")
@@ -348,10 +503,14 @@ def comprobar(equipo: EquipoSSH, agentes: Iterable[str] = ("claude", "codex", "g
 		lineas = bloques.get(agente, [])
 		nombre = _NOMBRES.get(agente, agente)
 		if not lineas:
-			resultados.append(Resultado(nombre, False,
-				_("No se encuentra «{programa}» en el otro equipo. Si está instalado, escribe su ruta completa "
-				"en el equipo (por ejemplo /Users/ana/.local/bin/claude) o añade su carpeta al PATH en ~/.zshenv.").format(
-					programa=equipo.programa(agente))))
+			if equipo.es_windows:
+				explicacion = _("No se encuentra «{programa}» en el otro equipo. Si está instalado, escribe su ruta "
+					"completa en el equipo (por ejemplo C:\\Users\\ana\\.local\\bin\\claude.exe) o añade su carpeta a la "
+					"variable PATH de tu usuario en ese Windows.")
+			else:
+				explicacion = _("No se encuentra «{programa}» en el otro equipo. Si está instalado, escribe su ruta completa "
+					"en el equipo (por ejemplo /Users/ana/.local/bin/claude) o añade su carpeta al PATH en ~/.zshenv.")
+			resultados.append(Resultado(nombre, False, explicacion.format(programa=equipo.programa(agente))))
 			continue
 		version = lineas[1] if len(lineas) > 1 else ""
 		encontrados.append(agente)
@@ -386,7 +545,8 @@ def _comprobar_sesiones(equipo: EquipoSSH, agentes: list[str]) -> list[Resultado
 		if codigo == 0 and '"is_error":false' in texto.replace(" ", ""):
 			resultados.append(Resultado(_("Sesión de Claude Code"), True, _("Claude Code tiene la sesión iniciada.")))
 		elif "not logged in" in texto or "login" in texto or "api key" in texto or "keychain" in texto:
-			resultados.append(Resultado(_("Sesión de Claude Code"), False, _(EXPLICACION_LLAVERO_CLAUDE)))
+			resultados.append(Resultado(_("Sesión de Claude Code"), False, _(EXPLICACION_LOGIN_CLAUDE_WINDOWS)
+				if equipo.es_windows else _(EXPLICACION_LLAVERO_CLAUDE)))
 		else:
 			ultima = (errores or salida).strip().splitlines()[-1:] or [_("sin respuesta")]
 			resultados.append(Resultado(_("Sesión de Claude Code"), False,
@@ -400,6 +560,19 @@ EXPLICACION_LLAVERO_CLAUDE = N_(
 	"(la sesión queda en ~/.claude/.credentials.json); o en el Mac, «claude setup-token» y pon el token en "
 	"~/.zshenv como export CLAUDE_CODE_OAUTH_TOKEN=...; o desbloquea el llavero con «security unlock-keychain»."
 )
+
+EXPLICACION_LOGIN_CLAUDE_WINDOWS = N_(
+	"Claude Code no tiene la sesión iniciada en el otro Windows. Pulsa «Abrir una consola en el equipo», escribe "
+	"«claude» y dentro /login (abre la dirección en el navegador de este equipo y pega el código); o, en ese Windows, "
+	"«claude setup-token» y guarda el token en la variable de usuario CLAUDE_CODE_OAUTH_TOKEN."
+)
+
+
+def orden_guion(equipo: EquipoSSH, guion: str) -> list[str]:
+	"""Orden que ejecuta un guion pequeño en el otro equipo: ``sh -c`` o, en Windows, PowerShell (con ``W``)."""
+	if equipo.es_windows:
+		return orden_powershell(equipo, PS_ESCRIBIR + "\n" + guion)
+	return orden_remota(equipo, "sh", ["-c", guion])
 
 
 # ── Túnel para Ollama (experimental) ─────────────────────────────────────────
@@ -482,9 +655,14 @@ def _citar_ruta(ruta: str) -> str:
 
 def leer_archivo(equipo: EquipoSSH, ruta: str) -> str | None:
 	"""Contenido de un archivo de texto del otro equipo, o ``None`` si no existe. Lanza ``ErrorRemoto``."""
-	guion = f"if [ -f {_citar_ruta(ruta)} ]; then cat {_citar_ruta(ruta)}; else echo ctrlia-no-existe >&2; exit 3; fi"
-	codigo, salida, errores = _ejecutar(orden_remota(equipo, "sh", ["-c", guion]), TIEMPO_COMPROBACION)
-	if codigo == 3 and "ctrlia-no-existe" in errores:
+	if equipo.es_windows:
+		guion = (f"$f={ps_ruta(ruta)}\n"
+			"if(-not (Test-Path -LiteralPath $f -PathType Leaf)){[Console]::Error.WriteLine('ctrlia-no-existe');exit 3}\n"
+			"$b=[IO.File]::ReadAllBytes($f);$o.Write($b,0,$b.Length);$o.Flush()")
+	else:
+		guion = f"if [ -f {_citar_ruta(ruta)} ]; then cat {_citar_ruta(ruta)}; else echo ctrlia-no-existe >&2; exit 3; fi"
+	codigo, salida, errores = _ejecutar(orden_guion(equipo, guion), TIEMPO_COMPROBACION)
+	if "ctrlia-no-existe" in errores and (codigo == 3 or equipo.es_windows):
 		return None
 	if codigo != 0:
 		raise ErrorRemoto(_("No se pudo leer {ruta} en «{equipo}»: {error}").format(
@@ -494,10 +672,17 @@ def leer_archivo(equipo: EquipoSSH, ruta: str) -> str | None:
 
 def escribir_archivo(equipo: EquipoSSH, ruta: str, contenido: str) -> None:
 	"""Escribe un archivo de texto en el otro equipo de forma atómica (temporal y ``mv``). Lanza ``ErrorRemoto``."""
-	destino = _citar_ruta(ruta)
-	temporal = _citar_ruta(ruta + ".ctrlia-tmp")
-	guion = f'mkdir -p "$(dirname {destino})" && cat > {temporal} && mv -f {temporal} {destino}'
-	orden = orden_remota(equipo, "sh", ["-c", guion])
+	if equipo.es_windows:
+		guion = (f"$ErrorActionPreference='Stop'\n$f={ps_ruta(ruta)}\n$t=$f+'.ctrlia-tmp'\n"
+			"$d=Split-Path -Parent $f\n"
+			"if(-not (Test-Path -LiteralPath $d)){New-Item -ItemType Directory -Force -Path $d|Out-Null}\n"
+			"$m=New-Object IO.MemoryStream\n[Console]::OpenStandardInput().CopyTo($m)\n"
+			"[IO.File]::WriteAllBytes($t,$m.ToArray())\nMove-Item -LiteralPath $t -Destination $f -Force")
+	else:
+		destino = _citar_ruta(ruta)
+		temporal = _citar_ruta(ruta + ".ctrlia-tmp")
+		guion = f'mkdir -p "$(dirname {destino})" && cat > {temporal} && mv -f {temporal} {destino}'
+	orden = orden_guion(equipo, guion)
 	banderas = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 	try:
 		resultado = subprocess.run(  # noqa: S603 - orden construida por la aplicación, sin shell

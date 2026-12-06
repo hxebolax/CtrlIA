@@ -36,6 +36,7 @@ Arriba, Abajo, Izquierda y Derecha son las teclas de flecha. Aplicaciones es la 
 | Ctrl+Alt+Mayús+Arriba | Un poco más de espacio para el cuadro de respuesta |
 | Ctrl+Alt+Mayús+Abajo | Un poco más de espacio para los mensajes |
 | Ctrl+Alt+A | Actividad en segundo plano: subagentes y órdenes que trabajan junto a la conversación, en vivo |
+| Ctrl+Alt+Mayús+A | Pasar a segundo plano lo que está en marcha, como Ctrl+B en la terminal (Claude Code) |
 | Ctrl+Alt+S | Preguntar aparte: una pregunta sobre la sesión que no se añade a ella (Claude Code y Codex) |
 | Ctrl+Alt+K | Compactar la conversación (Claude Code y Codex) |
 | Ctrl+Alt+L | Leer la conversación entera como una página |

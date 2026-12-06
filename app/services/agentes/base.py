@@ -334,6 +334,8 @@ class Capacidades:
 	compactar: bool = False
 	#: ``Conversacion.detener_tarea`` para una sola tarea en segundo plano (subagente u orden).
 	detener_tareas: bool = False
+	#: ``Conversacion.mandar_al_fondo`` pasa a segundo plano lo que bloquea el turno (el Ctrl+B de Claude Code).
+	mandar_al_fondo: bool = False
 	#: ``Proveedor.preguntar_aparte``: una pregunta rápida sobre la sesión que no se añade a ella.
 	preguntar_aparte: bool = False
 	#: Sabe empezar una conversación nueva que recuerda otra solo hasta un mensaje (``extra["cortar_en"]``).
@@ -448,6 +450,10 @@ class Conversacion(ABC):
 		Puede bloquear un momento: llamar desde un hilo. El final llega como un ``ACTIVIDAD`` con su estado.
 		"""
 		raise NotImplementedError(_("Este agente no detiene tareas sueltas"))
+
+	def mandar_al_fondo(self) -> None:
+		"""Pasa a segundo plano las órdenes y los subagentes que bloquean el turno; el turno sigue sin esperarlos."""
+		raise NotImplementedError(_("Este agente no sabe pasar a segundo plano lo que está en marcha"))
 
 	def uso_contexto(self) -> list[tuple[str, int, str]] | None:
 		"""Desglose del contexto: ``[(parte, tokens, nota)]`` o ``None`` si no se sabe ahora.

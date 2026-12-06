@@ -276,7 +276,15 @@ def test_antigravity_mcp_denegado_permite_el_servidor(tmp_path, monkeypatch):
 		assert "«hora» del servidor MCP «prueba»" in denegadas[0].texto
 		conversacion.responder(denegadas[0].datos["solicitud_id"], RespuestaPermiso(OPCION_SERVIDOR_REINTENTAR))
 		assert eventos.esperar(lambda: len(eventos.de_tipo(TipoEvento.FIN_TURNO)) >= 2)
-		assert leer_reglas(ajustes) == ["mcp(prueba/*)"]
+		# Según el orden de la batería, las herramientas de Ctrl+IA pueden estar activas y añadir su propia regla
+		# (``mcp(ctrlia_ctrlia/*)``): aquí solo importa la del servidor denegado.
+		def reglas_del_servidor() -> list[str]:
+			return [regla for regla in leer_reglas(ajustes) if not regla.startswith("mcp(ctrlia_")]
+
+		limite = time.monotonic() + 10
+		while reglas_del_servidor() != ["mcp(prueba/*)"] and time.monotonic() < limite:
+			time.sleep(0.1)
+		assert reglas_del_servidor() == ["mcp(prueba/*)"]
 	finally:
 		conversacion.cerrar()
 

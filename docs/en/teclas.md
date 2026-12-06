@@ -36,6 +36,7 @@ Up, Down, Left and Right are the arrow keys. Applications is the context menu ke
 | Ctrl+Alt+Shift+Up | A little more space for the reply box |
 | Ctrl+Alt+Shift+Down | A little more space for the messages |
 | Ctrl+Alt+A | Background activity: subagents and commands working alongside the conversation, live |
+| Ctrl+Alt+Shift+A | Move what's running to the background, like Ctrl+B in the terminal (Claude Code) |
 | Ctrl+Alt+S | Ask aside: a question about the session that isn't added to it (Claude Code and Codex) |
 | Ctrl+Alt+K | Compact the conversation (Claude Code and Codex) |
 | Ctrl+Alt+L | Read the whole conversation as a page |

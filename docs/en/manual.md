@@ -291,7 +291,7 @@ Agents sometimes launch subagents (another agent that does part of the work) or 
 - The window updates by itself every second without moving you: the row you are on is only read again if it changes, and the details don't change while you read them. F5 refreshes everything. When you open it, it places you on the latest item still running.
 - **Delete** stops the selected task, after asking you (with Claude Code and Codex); whatever it has done stays as it is. Ctrl+C copies its details. The Applications key opens the menu with everything. It isn't modal: you can keep working in the main window with it open. Escape or “Close” (Alt+C) close it.
 
-When a subagent or a command starts or finishes, a sound plays and Ctrl+IA says so (“Starting: subagent...”, “Finished: ...”); the step it is taking appears in the status bar. You can turn this off in Preferences, Announcements and Sounds. With Claude Code, if a subagent asks you for permission, the title says so (“The subagent “count files” wants to run...”). Background agents keep working even if the reply has finished: Ctrl+IA no longer cuts them off after ten minutes. When you stop the turn with Ctrl+., the subagents stop too.
+When a subagent or a command starts or finishes, a sound plays and Ctrl+IA says so (“Starting: subagent...”, “Finished: ...”); the step it is taking appears in the status bar. You can turn this off in Preferences, Announcements and Sounds. With Claude Code, if a subagent asks you for permission, the title says so (“The subagent “count files” wants to run...”). Background agents keep working even if the reply has finished: Ctrl+IA no longer cuts them off after ten minutes. When you stop the turn with Ctrl+., the subagents stop too. With Claude Code, **Session, “Move what's running to the background” (Ctrl+Alt+Shift+A)** does what Ctrl+B does in its terminal: the commands and subagents the turn is waiting on keep running in the background and Claude carries on without them, without losing work.
 
 ### Ask aside
 
@@ -710,6 +710,10 @@ Anthropic's agent, the most complete one in Ctrl+IA.
 - **Following the session from your phone or the web:** Session, “Follow on claude.ai (remote control)...” turns on Claude Code's remote control, after asking you: you can also follow and continue the session from claude.ai or the Claude mobile app, with your account, and the address is copied. The conversation is then also on claude.ai. Choose it again to turn it off.
 - It stays open between messages (15 minutes by default) and waits for its external tools before replying; if Claude schedules coming back to something later, Ctrl+IA tells you and keeps it open. With “Let Claude use Chrome” it can use your Chrome with the Claude extension, asking permission (not over SSH); when it's off, Claude Code starts without Chrome even if its own settings say otherwise. Ctrl+IA tells Claude what it has and doesn't have in this conversation: if Chrome is off, that it's turned on here, in Preferences, Agents; and that the browser pane and computer use from its desktop app aren't available, so it doesn't send you to turn them on and uses something else instead (searching the web, or the tools of your MCP servers). All of this is in Preferences, Agents.
 - **Notices from Claude:** when it starts compacting the conversation and how it ends (with how much context was freed, or why it failed); when it changes permission mode on its own (“Claude switched to ‘Accept file edits’ mode”, for example when you approve a plan), and the session remembers it; when its service fails and it retries, with the reason in plain words and the attempt number; when it continues the turn with another model and why; and, with full reading, when it saves something to its memory. If you reach a usage limit, it says which one and when it resets. Errors include their technical details (Enter on the error).
+- **More Claude Code notices:** its warnings (a hook that blocks your message, settings that aren't applied, automatic compaction giving up...), which come in English and are read as they are; when the model refuses to answer and Claude continues with another one, or there is none to use; “Auto mode is checking whether the action is safe…” while it does, and why the turn stopped if it couldn't check it; whether fast mode is on (it is always billed as usage credits); and when Claude consults its advisor (/advisor), warning you if it's Fable. Commands and skills that arrive once the session has started (for example, from an MCP server) show up in Ctrl+/ without restarting.
+- **Messages from other sessions:** if another Claude session or a channel writes to yours, Ctrl+IA says who and what. If Claude Code holds it, you're asked like a permission: “Deliver to Claude”, “Deliver this one and the next ones from this sender” or “Discard” (what Escape does). What the conversation between sessions passes on reaches Claude marked as not written by you.
+- **More models:** besides the usual ones, the list offers the others Claude Code gives your account (specific versions, “opusplan”, your organization's) once it has started once.
+- **Send now** (Ctrl+Shift+Enter) no longer kills running commands or subagents: they keep going in the background.
 - **Changing the model** takes effect right away, without restarting Claude Code. The “No questions” mode, chosen once the session has started, takes effect with your next message. If Claude Code doesn't accept a mode, it tells you and the session goes back to the previous one.
 - **Shorter narration:** when it announces actions it says only the file name and, for edits, how many lines it adds and removes.
 - **Always with your subscription:** if Claude Code were going to use an API key (which is charged per use), Ctrl+IA stops the message and warns you; to pay per use, turn it on in Preferences, Agents. Other notices: that it compacted the conversation, that it's retrying because of a connection problem, or that its version is old or too old for the model (type `claude update` in a console, or choose another model in “Session options”).
@@ -769,14 +773,14 @@ A free program that runs AI models on your computer. Ctrl+IA talks to them as it
 
 ## Agents on another computer over SSH
 
-You can keep the agents and your projects on a Mac or a Linux computer and use them from Ctrl+IA on Windows with your screen reader. Ctrl+IA connects over SSH (an encrypted connection built into Windows), starts the agent there and shows you the conversation like any other. The agent works on the other computer; Windows only shows and saves the conversation.
+You can keep the agents and your projects on a Mac, a Linux or a Windows computer and use them from Ctrl+IA on Windows with your screen reader. Ctrl+IA connects over SSH (an encrypted connection built into Windows), starts the agent there and shows you the conversation like any other. The agent works on the other computer; Windows only shows and saves the conversation.
 
 - **Stable:** Claude Code and Codex. **Experimental** (Ctrl+IA warns you when you create the session): Gemini CLI, Antigravity CLI, custom ACP agents and Ollama through a tunnel. The adapters and the other known ACP agents don't work over SSH (add them as custom agents).
 - You need the Windows OpenSSH client (already installed; if it's missing, Settings, System, Optional features), the SSH server turned on on the other computer, the agent installed there and signed in, and an SSH key: Ctrl+IA never uses passwords.
 
 ### Preparing the other computer
 
-1. **Turn on SSH.** On a Mac: System Settings, General, Sharing, “Remote Login” (below it you'll see your user and address, such as “ssh ana@192.168.1.40”). On Linux: `sudo apt install openssh-server` and `sudo systemctl enable --now ssh` (user: `whoami`; address: `hostname -I`).
+1. **Turn on SSH.** On a Mac: System Settings, General, Sharing, “Remote Login” (below it you'll see your user and address, such as “ssh ana@192.168.1.40”). On Linux: `sudo apt install openssh-server` and `sudo systemctl enable --now ssh` (user: `whoami`; address: `hostname -I`). On Windows: Settings, System, Optional features, “OpenSSH Server”; then, in PowerShell as administrator, `Start-Service sshd` and `Set-Service sshd -StartupType Automatic` (user: `whoami`; address: `ipconfig`).
 2. **Create your key on Windows** (in PowerShell): `ssh-keygen -t ed25519`, pressing Enter for the three questions (no passphrase; with one, you would have to load it with `ssh-add` every time you sign in to Windows).
 3. **Copy it to the other computer** with this command in PowerShell (change the user and the address):
 
@@ -786,18 +790,20 @@ type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh ana@192.168.1.40 "mkdir -p ~/.ss
 
 The first time, type yes and your user's password on that computer (it's the only time). `ssh ana@192.168.1.40 echo hello` must answer “hello” without asking for a password.
 
+If the other computer runs Windows, that command doesn't work: copy the contents of your id_ed25519.pub file (one line) on that Windows computer into C:\ProgramData\ssh\administrators_authorized_keys if your user there is an administrator, or into .ssh\authorized_keys in your user folder if it isn't.
+
 ### Adding and checking the computer
 
 Tools, “SSH computers...”: “Computers” (Alt+C; Enter or F2 edits, Delete removes, F5 checks), “Add new...” (Alt+N), “Check (F5)” (Alt+K), “Open a console on the computer” (Alt+O), “Remove” (Alt+R), “Check results” (Alt+U) and “OK” or “Cancel”. Each computer has:
 
-- “Name” (Alt+N), “Target” (Alt+T: user@address or a name from your .ssh\config), “Port” (Alt+P; 22) and “System of the other computer” (Alt+S; macOS or Linux).
+- “Name” (Alt+N), “Target” (Alt+T: user@address or a name from your .ssh\config), “Port” (Alt+P; 22) and “System of the other computer” (Alt+S; macOS, Linux or Windows).
 - The paths of Claude Code, Codex, Gemini CLI and Antigravity CLI (Alt+C, O, G, I): empty if the agent answers to its name in the other computer's terminal; if not, its full path (`which claude` tells you).
 - “Variables” (Alt+V): one per line, NAME=value, for that computer's agents. Ctrl+IA removes the paid keys of Claude Code and Codex there (it leaves Gemini's); don't type keys here.
 - “Use this computer's Ollama through an SSH tunnel (experimental)” (Alt+U; only one computer can have it) and “Show this computer's existing sessions in the list” (Alt+L, checked).
 
 F5 checks, line by line, the passwordless connection, each agent with its path and version, and whether Claude Code and Codex are signed in, with the solution to each problem (it can take more than a minute; the Claude test uses very little). “Open a console on the computer” opens a console that is already connected, so you can install the agents and sign in; when you finish, `exit`.
 
-Then, in “New session”, choose the agent and the “Computer” (Alt+U), and type the folder on the other computer with forward slashes (/Users/ana/projects/web, /home/ana/web or ~/web). “Browse” and the isolated copy aren't available.
+Then, in “New session”, choose the agent and the “Computer” (Alt+U), and type the folder on the other computer with forward slashes (/Users/ana/projects/web, /home/ana/web or ~/web); on a Windows computer, like C:\Users\ana\projects\web or ~\web. On Windows, Ctrl+IA starts the agents with PowerShell; everything else works the same. “Browse” and the isolated copy aren't available.
 
 ### Installing the agents there
 
