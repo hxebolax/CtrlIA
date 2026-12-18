@@ -64,6 +64,7 @@ INTERVALO_BUZON_MS = 700
 MENUS: list[tuple[str, list[tuple]]] = [
 	(N_("&Archivo"), [
 		("nueva", N_("&Nueva sesión...\tCtrl+N"), N_("Empieza una conversación nueva con un agente en una carpeta."), "accion_nueva_sesion"),
+		("nueva_app_claude", N_("Nueva sesión en la app de C&laude...\tCtrl+Alt+D"), N_("Prepara una sesión de la app de escritorio de Claude: la carpeta, seguir la conversación que ya tiene o empezar otra (con el modelo, el esfuerzo y los permisos que elijas), el primer mensaje, la ventana principal o una nueva y el escritorio virtual en el que la quieres."), "accion_nueva_sesion_app_claude"),
 		("continuar", N_("&Continuar aquí...\tCtrl+Shift+N"), N_("Crea una copia de la sesión elegida en Ctrl+IA para seguir conversando."), "accion_continuar_aqui"),
 		("nueva_desde_mensaje", N_("Nueva sesión a partir del mensa&je...\tCtrl+Alt+N"), N_("Empieza otra sesión con el mensaje elegido (o lo que hayas seleccionado de él) como punto de partida, para explorar esa idea aparte."), "accion_nueva_desde_mensaje"),
 		("bifurcar", N_("Bifurcar desde el mensaje..."), N_("Empieza una sesión nueva que recuerda la conversación solo hasta el mensaje elegido, incluido. La original no cambia (Claude Code y Codex)."), "accion_bifurcar_desde_mensaje"),

@@ -1146,15 +1146,9 @@ class MixinSesiones:
 				"leerla y continuarla en una sesión nueva."), interrumpir=True)
 			return
 		if fila.proveedor == "claude":
-			from app.services.historial import claude as historial_claude
-
-			fuente = self.gestor.fuente_externa(fila.clave)
-			url = historial_claude.url_abrir_en_claude(fuente) if fuente is not None else None
-			if not url and fila.id_externo:
-				# Sesión de Ctrl+IA o de la terminal: la app de Claude la importa y la abre.
-				url = historial_claude.url_importar_en_claude(fila.id_externo)
-				if url and fila.propia:
-					self._ceder_a_la_app(fila)
+			url = self._url_app_claude(fila)
+			if url and fila.propia:
+				self._ceder_a_la_app(fila)
 			if url:
 				webbrowser.open(url)
 				if fila.propia:
@@ -1175,6 +1169,17 @@ class MixinSesiones:
 			"usa «Continuar aquí»; para ver sus archivos, «Abrir la carpeta en el Explorador»."
 		), _("Abrir en la app del agente"))
 
+	def _url_app_claude(self, fila: FilaSesion) -> str | None:
+		"""Enlace que abre en la app de Claude una conversación de Claude (de la app, de la terminal o de Ctrl+IA)."""
+		from app.services.historial import claude as historial_claude
+
+		fuente = self.gestor.fuente_externa(fila.clave)
+		url = historial_claude.url_abrir_en_claude(fuente) if fuente is not None else None
+		if not url and fila.id_externo:
+			# Sesión de Ctrl+IA o de la terminal: la app de Claude la importa y la abre.
+			url = historial_claude.url_importar_en_claude(fila.id_externo)
+		return url
+
 	def _ceder_a_la_app(self, fila: FilaSesion) -> None:
 		"""Antes de abrir una sesión de Ctrl+IA en la app del agente, Ctrl+IA deja de tenerla abierta.
 
@@ -1186,6 +1191,133 @@ class MixinSesiones:
 				"mezclar las dos.").format(a=nombre_agente(fila.proveedor)), interrumpir=True)
 			return
 		self.gestor.cerrar_conversacion(fila.clave)
+
+	# ------------------------------------------------------------------
+	# Nueva sesión en la app de Claude
+	# ------------------------------------------------------------------
+
+	def accion_nueva_sesion_app_claude(self) -> None:
+		"""Archivo, «Nueva sesión en la app de Claude» (Ctrl+Alt+D)."""
+		from app.services import app_claude, escritorios_virtuales
+		from app.ui.dialogos import sesion_app_claude
+
+		titulo = _("Nueva sesión en la app de Claude")
+		proveedor = self.gestor.proveedores.get("claude")
+		if proveedor is None:
+			mostrar_mensaje(self, _("Claude Code no está entre los agentes de Ctrl+IA."), titulo)
+			return
+		if not app_claude.app_instalada():
+			mostrar_mensaje(self, _("La app de escritorio de Claude no está instalada en este equipo, o Windows no sabe "
+				"abrir sus enlaces. Instálala desde claude.ai/download o desde Microsoft Store y vuelve a intentarlo."), titulo)
+			return
+		fila = self.sesion_objetivo()
+		carpeta = fila.carpeta if fila is not None and fila.carpeta and not fila.remota else ""
+		dialogo = sesion_app_claude.DialogoAppClaude(self, proveedor, self.config, list(self._todas),
+			self.almacen.carpetas_recientes(), escritorios_virtuales.listar(), carpeta=carpeta)
+		try:
+			if dialogo.ShowModal() != wx.ID_OK or dialogo.resultado is None:
+				return
+			resultado = dialogo.resultado
+		finally:
+			dialogo.Destroy()
+		if resultado.accion == sesion_app_claude.NUEVA_CON_CTRLIA:
+			self._empezar_para_app_claude(resultado)
+			return
+		if resultado.accion == sesion_app_claude.VENTANA_NUEVA:
+			url, nueva, aviso = app_claude.URL_VENTANA_NUEVA, True, _("Abriendo una ventana nueva de Claude.")
+		elif resultado.accion == sesion_app_claude.ABRIR_EXISTENTE:
+			existente = resultado.fila
+			url = self._url_app_claude(existente)
+			if not url:
+				mostrar_mensaje(self, _("Esa conversación no se puede abrir en la app de Claude."), titulo)
+				return
+			if existente.propia:
+				self._ceder_a_la_app(existente)
+			nueva, aviso = False, _("Abriendo «{t}» en la app de Claude.").format(t=existente.titulo)
+		else:
+			url, nueva = app_claude.url_nueva_sesion(resultado.carpeta, resultado.mensaje), False
+			aviso = _("Abriendo una sesión nueva de Claude en {c}.").format(c=Path(resultado.carpeta).name or resultado.carpeta)
+		self._lanzar_en_app_claude(url, nueva, resultado.escritorio, resultado.ir_escritorio, aviso)
+
+	def _lanzar_en_app_claude(self, url: str, nueva: bool, escritorio: int, ir: bool, aviso: str) -> None:
+		"""Abre ``url`` en la app de Claude y, si se eligió, lleva su ventana al escritorio virtual ``escritorio``."""
+		import threading
+
+		from app.services import app_claude
+
+		antes = app_claude.ventanas()
+		try:
+			app_claude.abrir_enlace(url)
+		except OSError as error:
+			log.warning("No se pudo abrir un enlace de la app de Claude", exc_info=True)
+			mostrar_error(self, _("Windows no ha podido abrir la app de Claude: {e}").format(e=error),
+				_("Nueva sesión en la app de Claude"))
+			return
+		avisos.anunciar(aviso, interrumpir=True)
+		if escritorio <= 0:
+			return
+
+		def mover() -> None:
+			try:
+				problema = app_claude.preparar_ventana(antes, nueva, escritorio, ir)
+			except Exception:  # noqa: BLE001 - mover la ventana es un extra: nunca rompe lo demás
+				log.exception("No se pudo llevar la ventana de Claude al escritorio %s", escritorio)
+				problema = _("No se ha podido llevar la ventana de Claude a otro escritorio.")
+			if problema:
+				wx.CallAfter(avisos.anunciar, problema)
+			if not ir:
+				# Sin «Ir a ese escritorio» sigues aquí: el foco vuelve a Ctrl+IA, que la app de Claude se llevó.
+				wx.CallAfter(self._volver_a_ctrlia)
+
+		threading.Thread(target=mover, name="ventana-app-claude", daemon=True).start()
+
+	def _volver_a_ctrlia(self) -> None:
+		if self and not self.IsBeingDeleted():
+			self.Raise()
+
+	def _empezar_para_app_claude(self, resultado: Any) -> None:
+		"""«Con Ctrl+IA»: la sesión empieza aquí con lo elegido y pasa a la app al acabar su primer turno."""
+		from app.services.agentes.base import AjustesSesion
+
+		ajustes = AjustesSesion(carpeta=Path(resultado.carpeta), modelo=resultado.modelo, esfuerzo=resultado.esfuerzo,
+			modo_permiso=resultado.modo)
+		clave = self.gestor.nueva_sesion("claude", ajustes)
+		self.__dict__.setdefault("_pasar_a_app_claude", {})[clave] = (resultado.escritorio, resultado.ir_escritorio)
+		avisos.sonar("nueva")
+		self.refrescar_sesiones(True)
+		self.abrir_sesion(clave, mover_foco=False)
+		self.enviar_mensaje(clave, resultado.mensaje)
+		self.ir_a_mensajes()
+		avisos.anunciar(_("Claude empieza aquí con lo que has elegido. Cuando conteste, la sesión se abrirá en la app "
+			"de Claude."))
+
+	def pasar_a_app_claude_si_toca(self, clave: str, datos: dict[str, Any], intentos: int = 0) -> None:
+		"""Al acabar un turno: si la sesión se empezó para la app de Claude, se la pasa (``_empezar_para_app_claude``)."""
+		pendientes = self.__dict__.get("_pasar_a_app_claude") or {}
+		if clave not in pendientes:
+			return
+		fila = self.fila_de(clave)
+		titulo = fila.titulo if fila is not None else ""
+		if datos.get("interrumpido") or not datos.get("correcto"):
+			pendientes.pop(clave, None)
+			avisos.anunciar(_("«{t}» no se ha abierto en la app de Claude porque el primer mensaje no ha terminado bien. "
+				"Cuando quieras, ábrela con Ctrl+O.").format(t=titulo))
+			return
+		sesion = self.almacen.sesion(clave)
+		id_externo = sesion.id_externo if sesion is not None else ""
+		if (self.gestor.ocupada(clave) or not id_externo) and intentos < 20:
+			# El estado y el identificador de Claude Code llegan justo después del fin del turno.
+			wx.CallLater(500, self.pasar_a_app_claude_si_toca, clave, datos, intentos + 1)
+			return
+		escritorio, ir = pendientes.pop(clave)
+		from app.services.historial import claude as historial_claude
+
+		url = historial_claude.url_importar_en_claude(id_externo)
+		if not url or self.gestor.ocupada(clave):
+			avisos.anunciar(_("«{t}» no se ha podido pasar a la app de Claude. Ábrela con Ctrl+O cuando quieras.").format(t=titulo))
+			return
+		self.gestor.cerrar_conversacion(clave)
+		self._lanzar_en_app_claude(url, False, escritorio, ir, _("Abriendo «{t}» en la app de Claude.").format(t=titulo))
 
 	def copiar(self, texto: str) -> None:
 		from app.ui.accesibilidad.teclado import copiar_texto

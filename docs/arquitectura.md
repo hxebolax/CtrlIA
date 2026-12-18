@@ -317,6 +317,15 @@ Hasta la 1.5.0 se llamaban «agentes» del catálogo; desde la 1.5.1 son **skill
 
 Ctrl+O: `claude://resume?session=<id>` importa y abre en la app de Claude una sesión de Claude Code (también las de Ctrl+IA, que antes se cierran aquí: `_ceder_a_la_app`); `codex://threads/<id>` abre un hilo en la app de Codex. Comprobado con Claude 3.1623 y Codex 26.1016.
 
+**Nueva sesión en la app de Claude (1.8.2).** `app_claude.py` (sin wx), `dialogos/sesion_app_claude.py` y `VpSesiones.accion_nueva_sesion_app_claude` (Ctrl+Alt+D). Comprobado contra el `claudeURLHandler` de la app de Claude 19.39161 y probándolo con la app abierta:
+
+- `claude://code/new?folder=<carpeta>&q=<texto>` abre en la ventana PRINCIPAL un borrador con la carpeta y el texto sin enviar. No admite modelo, esfuerzo ni modo de permisos (los únicos parámetros son `q`/`prompt`, `folder`, `file`, `environment`, `runner_pool` y `ssh_*`).
+- `claude://code/new?window=new` abre una ventana nueva en blanco SOLO si el enlace no lleva más parámetros que `window` y `source`; con cualquier otro cae en la ventana principal. Todos los enlaces van a la ventana principal (`W`), nunca a una emergente.
+- `claude://resume?session=<uuid>` importa una conversación de Claude Code y toma del final del transcript su `permissionMode` (bypass pasa a acceptEdits) y su modelo (`importedModesFromTail`); el esfuerzo no.
+- Por eso «Con Ctrl+IA» crea una sesión propia con los ajustes, envía el primer mensaje y, en el `FIN_TURNO` correcto (`pasar_a_app_claude_si_toca`, reintenta mientras siga ocupada o sin `id_externo`), la cierra aquí y abre `claude://resume`.
+- Escritorios virtuales: `escritorios_virtuales.py` con `pyvda` (opcional, COM interno del Explorador, que sí mueve ventanas de otros procesos). La ventana se busca tras el enlace (`app_claude.esperar_ventana`: la nueva que no estaba o la que la app trae al frente) y se mueve en un hilo propio de vida corta (los gestores COM de pyvda son locales al hilo; no se libera COM a mano).
+- Invariante: no se escriben archivos de la app de Claude ni ajustes de la carpeta para forzar modelo o permisos; solo enlaces oficiales.
+
 ## 9. Interfaz (`app/ui/`)
 
 - `ventana_principal.py`: la ventana principal, con la tabla `MENUS` (menús, atajos y ayudas en un solo sitio) y los mixins:

@@ -43,7 +43,7 @@ PATRONES_EXCLUIDOS = ("__pycache__", ".ruff_cache", ".pytest_cache", "*.pyc", "*
 
 PAQUETES = ["wx", "app", "markdown", "requests", "certifi", "cryptography", "tomlkit", "pyzipper", "Cryptodome"]
 # accessible_output2 se importa de forma diferida: sus dependencias hay que nombrarlas.
-PAQUETES_OPCIONALES = ["accessible_output2", "libloader", "platform_utils", "comtypes", "win32com", "pythoncom"]
+PAQUETES_OPCIONALES = ["accessible_output2", "libloader", "platform_utils", "comtypes", "win32com", "pythoncom", "pyvda"]
 # Documentación de usuario: la fuente está en docs/ y viaja a data/docs/.
 #: Cada idioma con su carpeta: docs/en/manual.md viaja a data/docs/en/manual.md (el español, en docs/ mismo).
 IDIOMAS_DOCUMENTACION = ("", "en")

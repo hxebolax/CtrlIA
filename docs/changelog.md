@@ -2,6 +2,22 @@
 
 Cada versión tiene su apartado, de la más reciente a la más antigua. Los cambios se cuentan con palabras de quien usa el programa: qué puedes hacer y dónde.
 
+## Versión 1.8.2 - 2026-12-18
+
+### Novedades
+
+- Archivo, «Nueva sesión en la app de Claude» (Ctrl+Alt+D): eliges la carpeta y, si ya tiene conversaciones de Claude (de la app, de la terminal o de Ctrl+IA), se propone seguir la más reciente con todo lo que Claude recuerda; si no, empiezas una nueva. La nueva se abre en la app con la carpeta y tu primer mensaje ya puestos, o la empieza Ctrl+IA con el modelo, el esfuerzo y los permisos que elijas y la pasa a la app cuando Claude contesta. Eliges la ventana principal de Claude o una nueva (la app solo la abre en blanco) y, si tienes varios escritorios virtuales de Windows, en cuál quieres la ventana y si vas a él.
+- Con Claude Code, la lista de modelos llega en vivo al abrir «Nueva sesión» y «Opciones de la sesión», sin enviar nada, y cada nombre dice la versión que hay detrás, por ejemplo «Opus (el más capaz), ahora Opus 5.5».
+- «Esfuerzo» ofrece solo los niveles que admite el modelo elegido, con Claude Code y con Codex, y conserva el que tenías al cambiar de modelo si el nuevo lo admite.
+- Claude Code sigue abierto mientras dura una vigilancia que Claude empezó con su herramienta Monitor (unos minutos, una hora o toda la sesión), y Ctrl+IA te dice qué vigila.
+- En claude.ai y en la app del móvil, las sesiones con control remoto llevan « (Ctrl+IA)» detrás del título, para distinguirlas de las de otros programas.
+- «Límites de uso de tus cuentas» (Ctrl+Mayús+Y) dice tu plan de Claude, también si es Max 5x o Max 20x, y al final el contexto de la sesión abierta: porcentaje usado, lo que va, lo que queda y el modelo.
+- Con Codex en los modos que escriben, el agente puede pedirte más permisos cuando los necesita (su herramienta para pedir permisos queda activada).
+
+### Arreglos
+
+- Con Claude Code, el aviso del fin de una orden que llega justo después de la respuesta ya no abre un turno vacío.
+
 ## Versión 1.8.1 - 2026-12-06
 
 ### Novedades

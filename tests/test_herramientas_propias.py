@@ -456,7 +456,9 @@ def test_codex_lleva_el_servidor_en_el_hilo(tmp_path):
 			"mcp_servers.ctrlia.http_headers": {"Authorization": "Bearer " + token},
 			"mcp_servers.ctrlia.default_tools_approval_mode": "approve",
 			# 1.6.0: los objetivos de Codex no siguen solos sin pasar por Ctrl+IA.
-			"features.goals": False}
+			"features.goals": False,
+			# 1.8.2: en los modos que escriben, Codex puede pedir más permisos con su herramienta.
+			"features.request_permissions_tool": True}
 		# Por SSH, no: Codex del otro equipo no llega al 127.0.0.1 de Windows.
 		conversacion.ajustes.extra["remoto"] = {"equipo": "mac", "carpeta": "/Users/x"}
 		assert conversacion._params_herramientas_ctrlia() == {}  # noqa: SLF001

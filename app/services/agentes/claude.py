@@ -551,6 +551,8 @@ VENTANAS_LIMITE = {
 PLANES_CON_FABLE = ("max", "ultra")
 #: Nombre de los planes para la persona (lo que no está aquí se dice tal cual).
 NOMBRES_PLAN = {"max": "Max", "pro": "Pro", "team": "Team", "enterprise": "Enterprise", "ultra": "Ultra"}
+#: ``planTier`` de ``claude auth status --json`` (Claude Code 2.1.337): cuánto uso da el plan Max.
+NIVELES_PLAN = {"max_5x": "5x", "max_20x": "20x"}
 #: Respuesta a un plan (ExitPlanMode) que lo aprueba sin empezarlo: se deniega y Claude sigue en «Solo planificar».
 OPCION_PLAN_SIN_EMPEZAR = "aprobar_sin_empezar"
 #: Ventana del límite semanal de Fable en ``rate_limit_info.unifiedWindows``.
@@ -603,9 +605,13 @@ def es_fable(modelo: Any) -> bool:
 	return "fable" in str(modelo or "").lower()
 
 
-def nombre_plan(plan: str) -> str:
-	"""«Max», «Pro»... para la persona."""
-	return NOMBRES_PLAN.get(str(plan or "").lower(), str(plan or ""))
+def nombre_plan(plan: str, nivel: str = "") -> str:
+	"""«Max», «Pro»... para la persona; con ``nivel`` (``planTier`` de ``claude auth status --json``), «Max 20x»."""
+	nombre = NOMBRES_PLAN.get(str(plan or "").lower(), str(plan or ""))
+	nivel = str(nivel or "").lower()
+	if nombre and nivel in NIVELES_PLAN:
+		return "%s %s" % (nombre, NIVELES_PLAN[nivel])
+	return nombre
 
 
 def _preferencia(clave: str, defecto: Any) -> Any:
@@ -881,10 +887,14 @@ class ProveedorClaude(Proveedor):
 		self._comandos: list[tuple[str, str]] = []
 		#: Modelos que ofreció Claude Code en su último ``initialize`` (``modelos_de_initialize``).
 		self._modelos_cc: list[OpcionLista] = []
+		#: Lo que dijo ``initialize`` de cada modelo (``datos_modelos_de_initialize``): versión real y esfuerzos.
+		self._datos_modelos: dict[str, DatosModelo] = {}
 		#: Estilos de respuesta que dio Claude Code en su último ``initialize`` (vacío: los conocidos).
 		self._estilos: list[str] = []
 		#: Plan de la cuenta (``subscriptionType`` de ``claude auth status --json``); «» si aún no se sabe.
 		self.plan = ""
+		#: Nivel del plan (``planTier``: «max_5x», «max_20x»...); «» si no lo dice.
+		self.nivel_plan = ""
 		self._candado_creditos = threading.Lock()
 		#: Fable se cobra ya en créditos de uso: ``None`` no; si no, hasta cuándo (segundos desde 1970; 0: no se sabe).
 		self._fable_en_creditos: float | None = None
@@ -1034,6 +1044,19 @@ class ProveedorClaude(Proveedor):
 			log.debug("No se pudo leer cuánto tiempo mantener abierto Claude Code", exc_info=True)
 			return MINUTOS_ABIERTO_POR_DEFECTO
 
+	def _plan_para_limites(self, orden: list[str]) -> str:
+		"""«Max 20x», «Pro»...: el plan de la cuenta con ``claude auth status --json`` (no envía nada)."""
+		try:
+			_codigo, salida, _errores = procesos.ejecutar_y_leer([*orden, "auth", "status", "--json"], 20, entorno_claude())
+		except (OSError, subprocess.SubprocessError):
+			log.debug("No se pudo leer el plan de Claude", exc_info=True)
+			return nombre_plan(self.plan, self.nivel_plan)
+		datos = _primer_json(salida, "loggedIn")
+		if datos and datos.get("loggedIn"):
+			self.fijar_plan(str(datos.get("subscriptionType") or ""))
+			self.nivel_plan = str(datos.get("planTier") or "").strip().lower()
+		return nombre_plan(self.plan, self.nivel_plan)
+
 	def leer_limites(self) -> Any:
 		"""Límite de 5 horas y semanales con ``claude -p /usage``: Claude Code lo contesta sin llamar al modelo.
 
@@ -1065,6 +1088,7 @@ class ProveedorClaude(Proveedor):
 			log.warning("claude -p /usage no se resolvió como comando: num_turns=%s", resultado.get("num_turns"))
 		informe = limites.desde_claude(limites.buscar_clave(mensajes, "usage_report"))
 		if informe is not None:
+			informe.plan = self._plan_para_limites(orden)
 			return informe
 		texto = "\n".join(
 			str(bloque.get("text") or "")
@@ -1073,6 +1097,7 @@ class ProveedorClaude(Proveedor):
 		).strip()
 		traducido = limites.desde_texto_claude(texto) if texto else None
 		if traducido is not None:
+			traducido.plan = traducido.plan or self._plan_para_limites(orden)
 			return traducido
 		if not texto or texto.lower().startswith("total cost"):
 			log.info("claude -p /usage sin informe de uso: %s", (errores or texto)[:300])
@@ -1120,6 +1145,7 @@ class ProveedorClaude(Proveedor):
 				# El plan decide si se ofrece Fable (PLANES_CON_FABLE); sin sesión no hay plan.
 				estado.plan = str(datos.get("subscriptionType") or "").strip().lower() if estado.sesion_iniciada else ""
 				self.fijar_plan(estado.plan)
+				self.nivel_plan = str(datos.get("planTier") or "").strip().lower() if estado.sesion_iniciada else ""
 				metodo = str(datos.get("authMethod") or "")
 				if estado.sesion_iniciada and metodo and metodo not in ("claude.ai", "oauth_token"):
 					estado.mensaje = _("La sesión no usa una suscripción de Claude; podría cobrarse por uso.")
@@ -1145,6 +1171,14 @@ class ProveedorClaude(Proveedor):
 			OpcionLista("sonnet", _("Sonnet (equilibrado)")),
 			OpcionLista("haiku", _("Haiku (el más rápido)")),
 		]
+		with self._candado_creditos:
+			datos = dict(self._datos_modelos)
+		# «Opus (el más capaz), ahora Opus 5.5»: la versión que hay hoy detrás de cada nombre, según Claude Code.
+		opciones = [
+			OpcionLista(o.id, _("{etiqueta}, ahora {version}").format(etiqueta=o.etiqueta, version=datos[o.id].version), o.ayuda)
+			if o.id in datos and datos[o.id].version else o
+			for o in opciones
+		]
 		if self.plan_incluye_fable():
 			opciones.append(OpcionLista("fable", "Fable", _("Modelo de máxima capacidad, con cuota propia en tu plan de "
 				"Claude ({plan}). Si la gastas, Ctrl+IA te pregunta antes de seguir con créditos de uso.").format(
@@ -1161,10 +1195,41 @@ class ProveedorClaude(Proveedor):
 			opciones.append(opcion)
 		return opciones
 
-	def recordar_modelos(self, modelos: list[OpcionLista]) -> None:
+	def recordar_modelos(self, modelos: list[OpcionLista], datos: dict[str, DatosModelo] | None = None) -> None:
 		"""Guarda los modelos que ofreció Claude Code (``models`` de ``initialize``) para la próxima lista."""
 		with self._candado_creditos:
 			self._modelos_cc = list(modelos)
+			if datos:
+				self._datos_modelos = dict(datos)
+
+	def recordar_de_initialize(self, respuesta: dict[str, Any]) -> None:
+		"""Guarda modelos, versiones y esfuerzos de una respuesta a ``initialize``."""
+		modelos = modelos_de_initialize(respuesta)
+		if modelos:
+			self.recordar_modelos(modelos, datos_modelos_de_initialize(respuesta))
+
+	def listar_modelos(self) -> list[OpcionLista]:
+		"""Pregunta a Claude Code su lista de modelos (``initialize``: no envía nada ni cuesta) y la recuerda.
+
+		Bloquea uno o dos segundos: llamar desde un hilo. Sin Claude Code, devuelve los conocidos.
+		"""
+		try:
+			self.obtener_comandos(Path.home())
+		except Exception:  # noqa: BLE001 - sin respuesta se quedan los modelos conocidos
+			log.debug("No se pudo leer la lista de modelos de Claude Code", exc_info=True)
+		return self.modelos()
+
+	def esfuerzos_de(self, modelo: str) -> list[OpcionLista]:
+		"""Los esfuerzos que admite ``modelo`` según Claude Code (todos si aún no lo ha dicho).
+
+		Haiku 4.5, por ejemplo, no tiene esfuerzo: solo queda «Predeterminado».
+		"""
+		todos = self.esfuerzos()
+		with self._candado_creditos:
+			datos = self._datos_modelos.get(modelo or "default")
+		if datos is None or datos.esfuerzos is None:
+			return todos
+		return [o for o in todos if not o.id or o.id in datos.esfuerzos]
 
 	def esfuerzos(self) -> list[OpcionLista]:
 		return [
@@ -1235,9 +1300,7 @@ class ProveedorClaude(Proveedor):
 			if datos and datos.get("type") == "control_response":
 				respuesta = (datos.get("response") or {}).get("response") or {}
 				comandos.extend(_extraer_comandos(respuesta))
-				modelos = modelos_de_initialize(respuesta)
-				if modelos:
-					self.recordar_modelos(modelos)
+				self.recordar_de_initialize(respuesta)
 				recibido.set()
 
 		proceso = procesos.ProcesoLineas(
@@ -1364,6 +1427,84 @@ def modelos_de_initialize(respuesta: dict[str, Any]) -> list[OpcionLista]:
 	return modelos
 
 
+#: Lo más que Ctrl+IA mantiene abierto Claude Code por una vigilancia sin plazo (``Monitor`` con ``persistent``).
+MAX_VIGILANCIA = 7 * 86400
+
+
+def duracion_vigilancia(entrada: dict[str, Any]) -> float:
+	"""Segundos que dura una vigilancia de ``Monitor``: ``timeout_ms`` (5 minutos de serie, 1 hora como mucho) o,
+	si es ``persistent``, toda la sesión (aquí, :data:`MAX_VIGILANCIA`)."""
+	if entrada.get("persistent") is True:
+		return float(MAX_VIGILANCIA)
+	try:
+		milisegundos = float(entrada.get("timeout_ms") or 300000)
+	except (TypeError, ValueError):
+		milisegundos = 300000.0
+	return min(max(milisegundos, 1000.0), 3600000.0) / 1000.0
+
+
+def es_fin_de_orden(linea: str) -> bool:
+	"""Si la línea es un ``command_lifecycle`` que no es el arranque de una orden (``state`` distinto de «started»)."""
+	datos = procesos.json_o_nada(linea)
+	return bool(datos) and datos.get("type") == "command_lifecycle" and datos.get("state") != "started"
+
+
+def nombre_control_remoto(titulo: str) -> str:
+	"""Nombre de la sesión en claude.ai y en la app del móvil: el título con « (Ctrl+IA)» detrás."""
+	sufijo = " (Ctrl+IA)"
+	titulo = " ".join((titulo or "").split())
+	if not titulo:
+		return "Ctrl+IA"
+	return titulo[: 120 - len(sufijo)] + sufijo
+
+
+@dataclass(frozen=True, slots=True)
+class DatosModelo:
+	"""Lo que dice ``initialize`` de un modelo que no cabe en :class:`OpcionLista`."""
+
+	#: Versión que hay hoy detrás del nombre («Opus 5.5» para ``opus``); vacío si no lo dice.
+	version: str = ""
+	#: Esfuerzos que admite (``low``, ``high``...); ``None`` si no lo dice; vacío si no tiene esfuerzo.
+	esfuerzos: frozenset[str] | None = None
+
+
+#: Versión fija de un modelo de Claude (``claude-opus-5-5``, ``claude-haiku-4-5-20251001``).
+_RE_VERSION_FIJA = re.compile(r"^claude-(opus|sonnet|haiku|fable)-(\d+(?:-\d+)*?)(?:-\d{8})?$")
+
+
+def nombre_de_version(modelo: str) -> str:
+	"""«Opus 5.5» para ``claude-opus-5-5``; vacío si no es una versión fija conocida."""
+	coincidencia = _RE_VERSION_FIJA.match(modelo or "")
+	if not coincidencia:
+		return ""
+	familia, numeros = coincidencia.groups()
+	return "%s %s" % (familia.capitalize(), numeros.replace("-", "."))
+
+
+def datos_modelos_de_initialize(respuesta: dict[str, Any]) -> dict[str, DatosModelo]:
+	"""Versión real (``resolvedModel``) y esfuerzos (``supportsEffort``, ``supportedEffortLevels``) de cada modelo.
+
+	La clave es el ``value`` del modelo («default» para el predeterminado).
+	"""
+	datos: dict[str, DatosModelo] = {}
+	for fila in respuesta.get("models") or []:
+		if not isinstance(fila, dict):
+			continue
+		valor = str(fila.get("value") or "")
+		if not _RE_MODELO.match(valor):
+			continue
+		version = nombre_de_version(str(fila.get("resolvedModel") or ""))
+		niveles = fila.get("supportedEffortLevels")
+		esfuerzos: frozenset[str] | None = None
+		if fila.get("supportsEffort") is False:
+			esfuerzos = frozenset()
+		elif isinstance(niveles, list):
+			esfuerzos = frozenset(str(n) for n in niveles if isinstance(n, str))
+		if version or esfuerzos is not None:
+			datos[valor] = DatosModelo(version, esfuerzos)
+	return datos
+
+
 def control_remoto_automatico(inicio: dict[str, Any], preferencia: str | None = None) -> bool:
 	"""Si el control remoto se activa solo en una sesión, según la respuesta a ``initialize`` y la preferencia.
 
@@ -1434,6 +1575,8 @@ class _ProcesoClaude:
 		self.despertar = 0.0
 		#: Tareas periódicas creadas con CronCreate y no borradas: viven dentro de este proceso.
 		self.tareas_cron = 0
+		#: Hasta cuándo dura la vigilancia más larga que Claude abrió con Monitor (``time.time()``); 0 si ninguna.
+		self.vigilar_hasta = 0.0
 		#: Hay un hilo revisando sus servidores MCP (``ConversacionClaude._revisar_mcp``).
 		self.revisando_mcp = False
 		#: Servidores que ya se han reintentado solos en este proceso: un reintento por servidor.
@@ -1455,7 +1598,8 @@ class _ProcesoClaude:
 
 	def tiene_programado(self, ahora: float) -> bool:
 		"""Si cerrar ahora perdería algo que Claude dejó programado."""
-		return self.tareas_cron > 0 or (self.despertar > 0 and ahora < self.despertar + MARGEN_PROGRAMADO)
+		return (self.tareas_cron > 0 or (self.despertar > 0 and ahora < self.despertar + MARGEN_PROGRAMADO)
+			or ahora < self.vigilar_hasta)
 
 	def vivo(self) -> bool:
 		return not self.terminado and self.proceso is not None and self.proceso.vivo
@@ -1868,7 +2012,7 @@ class ConversacionClaude(Conversacion):
 		guardado = self.ajustes.extra.get("control_remoto") if isinstance(self.ajustes.extra.get("control_remoto"), dict) else {}
 		peticion: dict[str, Any] = {"subtype": "remote_control", "enabled": bool(activar)}
 		if activar:
-			peticion["name"] = (self.ajustes.titulo or "Ctrl+IA")[:120]
+			peticion["name"] = nombre_control_remoto(self.ajustes.titulo)
 			peticion["keep_session_on_exit"] = True
 			anterior = str(guardado.get("bridge_session_id") or "")
 			if anterior and _RE_ID.match(anterior):
@@ -2748,6 +2892,8 @@ class ConversacionClaude(Conversacion):
 				return  # un proceso retirado: lo que diga ya no cuenta
 			turno = self._turno
 			if turno is None or turno.terminado or turno.vivo is not vivo:
+				if '"command_lifecycle"' in linea and es_fin_de_orden(linea):
+					return  # el fin de una orden que llega tras el resultado no empieza nada
 				turno = self._turno_espontaneo(vivo, linea)
 		self._al_linea(turno, linea)
 
@@ -2948,9 +3094,7 @@ class ConversacionClaude(Conversacion):
 		if comandos:
 			self._proveedor._comandos = comandos  # noqa: SLF001 - caché compartida del proveedor
 			self._emitir(TipoEvento.COMANDOS, comandos=comandos)
-		modelos = modelos_de_initialize(cuerpo)
-		if modelos:
-			self._proveedor.recordar_modelos(modelos)
+		self._proveedor.recordar_de_initialize(cuerpo)
 		turno.inicializado.set()
 		if turno.vivo is not None and turno.vivo.proceso is not None:
 			self._volver_a_control_remoto(turno.vivo, cuerpo)
@@ -3447,7 +3591,7 @@ class ConversacionClaude(Conversacion):
 				turno.herramientas[id_herramienta] = nombre
 				if nombre in ("Bash", "PowerShell") and isinstance(entrada.get("command"), str):
 					turno.ordenes[id_herramienta] = entrada["command"]
-				if nombre in ("ScheduleWakeup", "CronCreate", "CronDelete"):
+				if nombre in ("ScheduleWakeup", "CronCreate", "CronDelete", "Monitor"):
 					self._al_programar(turno, nombre, entrada)
 				if nombre == "TodoWrite":
 					pasos = [(str(t.get("content") or ""), str(t.get("status") or "")) for t in entrada.get("todos") or [] if isinstance(t, dict)]
@@ -3481,6 +3625,11 @@ class ConversacionClaude(Conversacion):
 		elif nombre == "CronCreate":
 			vivo.tareas_cron += 1
 			texto = _("Claude ha programado una tarea que se repite.")
+		elif nombre == "Monitor":
+			vivo.vigilar_hasta = max(vivo.vigilar_hasta, time.time() + duracion_vigilancia(entrada))
+			descripcion = " ".join(str(entrada.get("description") or "").split())[:120]
+			texto = (_("Claude está vigilando: {d}.").format(d=descripcion) if descripcion
+				else _("Claude ha empezado a vigilar algo en segundo plano."))
 		else:
 			vivo.tareas_cron = max(0, vivo.tareas_cron - 1)
 			return

@@ -35,7 +35,7 @@ import wx
 
 from app.services import git
 from app.services.agentes import remoto
-from app.services.agentes.base import MAX_INSTRUCCIONES, Adjunto, AjustesSesion, OpcionLista
+from app.services.agentes.base import MAX_INSTRUCCIONES, Adjunto, AjustesSesion, OpcionLista, esfuerzos_para
 from app.ui.accesibilidad import voz
 from app.ui.accesibilidad.dialogos import confirmar, crear_botonera, enfocar, mostrar_error, preparar_dialogo
 from app.ui.accesibilidad.nombres import crear_campo, habilitar
@@ -392,6 +392,7 @@ class DialogoNuevaSesion(wx.Dialog):
 		if self.equipo is not None:
 			self.equipo.Bind(wx.EVT_CHOICE, lambda _e: self._al_cambiar_equipo())
 		self.modo.Bind(wx.EVT_CHOICE, lambda _e: self._al_elegir_modo())
+		self.modelo.Bind(wx.EVT_CHOICE, lambda _e: self._poner_esfuerzos())
 		self.carpeta.Bind(wx.EVT_COMBOBOX, lambda _e: (self._proponer_modo(), self._actualizar_copia()))
 		self.carpeta.Bind(wx.EVT_KILL_FOCUS, self._al_salir_de_carpeta)
 		self.examinar.Bind(wx.EVT_BUTTON, lambda _e: self._examinar())
@@ -575,10 +576,9 @@ class DialogoNuevaSesion(wx.Dialog):
 		if modelo and not any(m.id == modelo for m in self._modelos):
 			# Un modelo de la lista real del agente que aún no ha llegado: se ofrece ya con su nombre interno.
 			self._modelos.append(OpcionLista(modelo, modelo))
-		self._esfuerzos = proveedor.esfuerzos() or [OpcionLista("", _("Predeterminado"))]
 		self._modos = proveedor.modos_permiso() or [OpcionLista("", _("Predeterminado"))]
 		self._llenar(self.modelo, self._modelos, modelo)
-		self._llenar(self.esfuerzo, self._esfuerzos, recordadas.get("esfuerzo", ""))
+		self._poner_esfuerzos(recordadas.get("esfuerzo", ""))
 		self._estilos = (proveedor.estilos() if hasattr(proveedor, "estilos") else []) or [OpcionLista("", _("Predeterminado"))]
 		self._llenar(self.estilo, self._estilos, recordadas.get("estilo", ""))
 		self._modo_elegido_a_mano = False
@@ -653,6 +653,17 @@ class DialogoNuevaSesion(wx.Dialog):
 
 		threading.Thread(target=trabajo, name="modelos", daemon=True).start()
 
+	def _poner_esfuerzos(self, elegido: str | None = None) -> None:
+		"""Rellena «Esfuerzo» con los niveles que admite el modelo elegido, conservando el elegido por su valor."""
+		if elegido is None:
+			indice = self.esfuerzo.GetSelection()
+			elegido = self._esfuerzos[indice].id if self._esfuerzos and 0 <= indice < len(self._esfuerzos) else ""
+		proveedor = self._proveedor()
+		indice = self.modelo.GetSelection()
+		modelo = self._modelos[indice].id if self._modelos and 0 <= indice < len(self._modelos) else ""
+		self._esfuerzos = esfuerzos_para(proveedor, modelo) or [OpcionLista("", _("Predeterminado"))]
+		self._llenar(self.esfuerzo, self._esfuerzos, elegido)
+
 	def _poner_modelos(self, identificador: str, modelos: list[OpcionLista]) -> None:
 		if not self or not modelos or self._ids[self.agente.GetSelection()] != identificador:
 			return
@@ -665,6 +676,7 @@ class DialogoNuevaSesion(wx.Dialog):
 			modelos = [*modelos, actual]
 		self._modelos = modelos
 		self._llenar(self.modelo, self._modelos, elegido)
+		self._poner_esfuerzos()
 
 	def _al_cambiar_modo(self) -> None:
 		indice = self.modo.GetSelection()

@@ -302,6 +302,19 @@ def _modo(identificador: str) -> _Modo:
 	return next(modo for modo in _MODOS if modo.id == MODO_PREDETERMINADO)
 
 
+def esfuerzos_de_modelo(modelo: dict[str, Any]) -> frozenset[str] | None:
+	"""Niveles de ``supportedReasoningEfforts[].reasoningEffort`` de una fila de ``model/list``; ``None`` si no los da."""
+	filas = modelo.get("supportedReasoningEfforts")
+	if not isinstance(filas, list):
+		return None
+	niveles = set()
+	for fila in filas:
+		nivel = fila.get("reasoningEffort") if isinstance(fila, dict) else fila
+		if isinstance(nivel, str) and nivel:
+			niveles.add(nivel)
+	return frozenset(niveles)
+
+
 def _esfuerzos() -> list[OpcionLista]:
 	"""Niveles de razonamiento, en el idioma de la interfaz."""
 	return [
@@ -1555,6 +1568,10 @@ class ConversacionCodex(Conversacion):
 		# Los objetivos (/goal) seguirían solos sin pasar por Ctrl+IA: se quedan en pausa.
 		configuracion["features.goals"] = False
 		carpetas = self._carpetas_adicionales()
+		if modo.sandbox != "read-only":
+			# Con permiso para escribir, Codex puede pedir más permisos con su herramienta; Ctrl+IA ya contesta
+			# ``item/permissions/requestApproval``. Sin esto el modelo no la tiene y nunca pregunta.
+			configuracion["features.request_permissions_tool"] = True
 		if carpetas and modo.sandbox == "workspace-write":
 			configuracion["sandbox_workspace_write.writable_roots"] = carpetas
 		if modo.sandbox == "workspace-write" and _opcion_global(CLAVE_RED):
@@ -3931,6 +3948,8 @@ class ProveedorCodex(Proveedor):
 		#: Un servidor por equipo SSH (id del equipo → servidor).
 		self._remotos: dict[str, _ServidorCodex] = {}
 		self._modelos_vivos: list[OpcionLista] = []
+		#: Esfuerzos de cada modelo según ``model/list`` (``supportedReasoningEfforts``); «» es el predeterminado.
+		self._esfuerzos_modelo: dict[str, frozenset[str]] = {}
 		#: Modelos que admite cada proceso de Codex (id del servidor → (servidor, modelos)), para «Continuar aquí».
 		self._modelos_servidor: dict[int, tuple[_ServidorCodex, list[str]]] = {}
 
@@ -4123,6 +4142,7 @@ class ProveedorCodex(Proveedor):
 	def listar_modelos(self) -> list[OpcionLista]:
 		"""Consulta ``model/list`` en vivo (llamar desde un hilo) y recuerda el resultado."""
 		vivos: list[OpcionLista] = []
+		esfuerzos: dict[str, frozenset[str]] = {}
 		cursor = None
 		for _pagina in range(MAX_PAGINAS):
 			params: dict[str, Any] = {}
@@ -4135,11 +4155,23 @@ class ProveedorCodex(Proveedor):
 				identificador = str(modelo.get("model") or modelo.get("id") or "")
 				if identificador:
 					vivos.append(OpcionLista(identificador, str(modelo.get("displayName") or identificador), str(modelo.get("description") or "")))
+					niveles = esfuerzos_de_modelo(modelo)
+					if niveles is not None:
+						esfuerzos[identificador] = niveles
+						if modelo.get("isDefault"):
+							esfuerzos[""] = niveles
 			cursor = respuesta.get("nextCursor")
 			if not cursor:
 				break
 		self._modelos_vivos = vivos
+		self._esfuerzos_modelo = esfuerzos
 		return self.modelos()
+
+	def esfuerzos_de(self, modelo: str) -> list[OpcionLista]:
+		"""Solo los niveles que admite ``modelo`` según ``model/list`` (todos si aún no se ha leído)."""
+		niveles = self._esfuerzos_modelo.get(modelo or "")
+		todos = _esfuerzos()
+		return todos if niveles is None else [o for o in todos if not o.id or o.id in niveles]
 
 	def modelos_disponibles(self, srv: _ServidorCodex) -> list[str] | None:
 		"""Modelos que ``srv`` admite ahora (``model/list`` con los ocultos), el predeterminado primero.

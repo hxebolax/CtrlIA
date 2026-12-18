@@ -21,6 +21,7 @@ Arriba, Abajo, Izquierda y Derecha son las teclas de flecha. Aplicaciones es la 
 | F9 | Activar o desactivar los sonidos |
 | Escape | Desde los mensajes, el panel de lectura o el cuadro de respuesta, volver a la lista de sesiones; en la lista de sesiones filtrada, quitar el filtro |
 | Ctrl+N | Nueva sesión |
+| Ctrl+Alt+D | Nueva sesión en la app de Claude: carpeta, seguir su conversación o empezar otra, ventana y escritorio virtual |
 | Ctrl+Mayús+N | Continuar aquí la sesión elegida |
 | Ctrl+Alt+N | Nueva sesión a partir del mensaje elegido (o de lo seleccionado en el panel de lectura) |
 | Ctrl+Alt+R | Enviar la respuesta elegida, o la última del agente, a otra sesión |
@@ -278,6 +279,10 @@ Es el diálogo del menú Sesión, «Permisos de la sesión...» (Ctrl+Mayús+M).
 | Escape | Cerrar |
 
 Los botones y campos tienen su letra subrayada: Alt+P lleva al modo de permisos, Alt+M lo cambia, Alt+E lleva a la lista, Alt+R a las reglas de la configuración del agente, Alt+D a las decisiones de la revisión automática de Codex (si las hay), Alt+Q quita la regla elegida, Alt+T las quita todas y Alt+C cierra.
+
+## Nueva sesión en la app de Claude
+
+Es la ventana de Ctrl+Alt+D. Alt+B lleva a la carpeta de trabajo y Alt+X la elige con «Examinar»; Alt+O, a la conversación (seguir una de la carpeta o empezar una nueva); Alt+E, a cómo empezarla (en la app o con Ctrl+IA); con Ctrl+IA, Alt+M al modelo, Alt+F al esfuerzo y Alt+P al modo de permisos; Alt+N, al primer mensaje (Intro es línea nueva); Alt+V, a la ventana de Claude (la principal o una nueva); si tienes más de un escritorio virtual, Alt+T lleva al escritorio y Alt+I marca «Ir a ese escritorio». Alt+A pulsa «Abrir en Claude».
 
 ## Enviar la respuesta a otra sesión
 

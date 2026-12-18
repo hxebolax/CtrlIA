@@ -660,6 +660,10 @@ class Proveedor(ABC):
 	def esfuerzos(self) -> list[OpcionLista]:
 		return []
 
+	def esfuerzos_de(self, modelo: str) -> list[OpcionLista]:
+		"""Los esfuerzos que admite ``modelo`` («» = el predeterminado). De serie, todos los de :meth:`esfuerzos`."""
+		return self.esfuerzos()
+
 	def modos_permiso(self) -> list[OpcionLista]:
 		return []
 
@@ -719,3 +723,9 @@ class Proveedor(ABC):
 	def orden_inicio_sesion(self) -> list[str] | None:
 		"""Orden que abre el inicio de sesión del agente en una consola nueva."""
 		return None
+
+
+def esfuerzos_para(proveedor: Any, modelo: str) -> list[OpcionLista]:
+	"""``proveedor.esfuerzos_de(modelo)``, o todos sus esfuerzos si no lo tiene (agentes de fuera o de prueba)."""
+	por_modelo = getattr(proveedor, "esfuerzos_de", None)
+	return por_modelo(modelo) if callable(por_modelo) else proveedor.esfuerzos()

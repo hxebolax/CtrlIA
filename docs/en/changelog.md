@@ -2,6 +2,22 @@
 
 Each version has its own section, from newest to oldest. Changes are described in the words of the people who use the program: what you can do and where.
 
+## Version 1.8.2 - 2026-12-18
+
+### New
+
+- File, “New session in the Claude app” (Ctrl+Alt+D): you choose the folder and, if it already has Claude conversations (from the app, the terminal or Ctrl+IA), continuing the most recent one is suggested, with everything Claude remembers; otherwise you start a new one. The new one opens in the app with the folder and your first message already filled in, or Ctrl+IA starts it with the model, effort and permissions you choose and moves it to the app when Claude answers. You choose Claude's main window or a new one (the app only opens it blank) and, if you have several Windows virtual desktops, which one you want the window on and whether you go to it.
+- With Claude Code, the model list arrives live when you open “New session” and “Session options”, without sending anything, and each name says which version is behind it, for example “Opus (most capable), now Opus 5.5”.
+- “Effort” offers only the levels the chosen model supports, with Claude Code and with Codex, and keeps the one you had when you change the model if the new one supports it.
+- Claude Code stays open while a watch that Claude started with its Monitor tool lasts (a few minutes, an hour or the whole session), and Ctrl+IA tells you what it is watching.
+- On claude.ai and in the mobile app, sessions with Remote Control have “ (Ctrl+IA)” after the title, to tell them apart from other programs' sessions.
+- “Account usage limits” (Ctrl+Shift+Y) tells you your Claude plan, including whether it's Max 5x or Max 20x, and at the end the context of the open session: percentage used, how much has been used, how much is left and the model.
+- With Codex in the modes that write, the agent can ask you for more permissions when it needs them (its permission request tool is turned on).
+
+### Fixes
+
+- With Claude Code, the notice that a command finished arriving right after the answer no longer opens an empty turn.
+
 ## Version 1.8.1 - 2026-12-06
 
 ### New

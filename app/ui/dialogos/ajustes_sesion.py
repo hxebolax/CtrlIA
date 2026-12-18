@@ -13,7 +13,7 @@ from typing import Any
 
 import wx
 
-from app.services.agentes.base import OpcionLista
+from app.services.agentes.base import OpcionLista, esfuerzos_para
 from app.ui.accesibilidad.dialogos import crear_botonera, preparar_dialogo
 from app.ui.accesibilidad.nombres import crear_campo, habilitar
 from app.ui.comun import _
@@ -32,7 +32,10 @@ class DialogoAjustesSesion(wx.Dialog):
 		if sesion.modelo and sesion.modelo not in [m.id for m in self._modelos]:
 			opcion = getattr(proveedor, "opcion_modelo", None)
 			self._modelos.append(opcion(sesion.modelo) if callable(opcion) else OpcionLista(sesion.modelo, sesion.modelo))
-		self._esfuerzos = proveedor.esfuerzos() or [OpcionLista("", _("Predeterminado"))]
+		self._proveedor = proveedor
+		self._esfuerzos = esfuerzos_para(proveedor, sesion.modelo) or [OpcionLista("", _("Predeterminado"))]
+		if sesion.esfuerzo and sesion.esfuerzo not in [e.id for e in self._esfuerzos]:
+			self._esfuerzos.append(OpcionLista(sesion.esfuerzo, sesion.esfuerzo))
 		self._modos = proveedor.modos_permiso() or [OpcionLista("", _("Predeterminado"))]
 		raiz = wx.BoxSizer(wx.VERTICAL)
 		_e, self.titulo = crear_campo(self, _("&Título:"), wx.TextCtrl, value=sesion.titulo, sizer=raiz,
@@ -61,6 +64,7 @@ class DialogoAjustesSesion(wx.Dialog):
 			control.SetSelection(next((i for i, o in enumerate(opciones) if o.id == actual), 0))
 			habilitar(control, len(opciones) > 1)
 		self.modo.Bind(wx.EVT_CHOICE, lambda _e: self._ayuda_modo())
+		self.modelo.Bind(wx.EVT_CHOICE, lambda _e: self._poner_esfuerzos())
 		self._ayuda_modo()
 		from app.ui.dialogos.elegir_skills import PanelSkills
 
@@ -119,6 +123,21 @@ class DialogoAjustesSesion(wx.Dialog):
 		self.modelo.Set([m.etiqueta for m in modelos])
 		self.modelo.SetSelection(next(i for i, m in enumerate(modelos) if m.id == actual.id))
 		habilitar(self.modelo, len(modelos) > 1)
+		self._poner_esfuerzos()
+
+	def _poner_esfuerzos(self) -> None:
+		"""Deja en «Esfuerzo» los niveles que admite el modelo elegido; el elegido se conserva por su valor."""
+		indice = self.esfuerzo.GetSelection()
+		elegido = self._esfuerzos[indice].id if 0 <= indice < len(self._esfuerzos) else ""
+		indice = self.modelo.GetSelection()
+		modelo = self._modelos[indice].id if 0 <= indice < len(self._modelos) else ""
+		esfuerzos = esfuerzos_para(self._proveedor, modelo) or [OpcionLista("", _("Predeterminado"))]
+		if not any(e.id == elegido for e in esfuerzos):
+			elegido = ""
+		self._esfuerzos = esfuerzos
+		self.esfuerzo.Set([e.etiqueta for e in esfuerzos])
+		self.esfuerzo.SetSelection(next((i for i, e in enumerate(esfuerzos) if e.id == elegido), 0))
+		habilitar(self.esfuerzo, len(esfuerzos) > 1)
 
 	def _ayuda_modo(self) -> None:
 		indice = self.modo.GetSelection()

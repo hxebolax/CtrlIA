@@ -92,7 +92,7 @@ Everything is remembered and is also in Preferences, Window.
 
 Alt or F10 takes you to the menu bar. Each command says its shortcut.
 
-- **File:** new session, continue here, new session from the message, fork or retry from a message, clone from GitHub, export the session or several, import and delete the imported ones, open the folder in File Explorer (Ctrl+Shift+E), in Antigravity IDE (Ctrl+Shift+G; if you don't have it, its app) or in the code editor, open in the agent's app (Ctrl+O) and exit.
+- **File:** new session, new session in the Claude app (Ctrl+Alt+D), continue here, new session from the message, fork or retry from a message, clone from GitHub, export the session or several, import and delete the imported ones, open the folder in File Explorer (Ctrl+Shift+E), in Antigravity IDE (Ctrl+Shift+G; if you don't have it, its app) or in the code editor, open in the agent's app (Ctrl+O) and exit.
 - **Session:** send, send now, add to the turn, stop, reply to the agent, background activity, ask aside, compact the conversation, commands, attach, templates, send the reply to another session, the automatic conversation between sessions, quote, undo and redo file changes, session options and permissions, turn status, usage and limits, properties, “PR and checks”, agent tools, MCP servers, follow on claude.ai (remote control) and what the agent knows about you.
 - **View:** go to each area, read the status bar, layout, message view, session list views (“Show”), “Sort by”, columns, filter or search, search all sessions, read the whole conversation, go to the previous or next reply, read or copy the last reply, load messages, favorites, session lists, agent tasks, copy the last code block, show tools, refresh, repeat the last notice, notice history and mute speech.
 - **Organize:** rename, favorite, hide and unhide, delete, mark as finished, read or unread, groups.
@@ -205,8 +205,8 @@ Ctrl+N. The fields, in order:
 - “Working folder” (Alt+W): type it or choose a recent one with the arrow keys (it suggests the last one, the group's folder if you create the session from a group, or the one in Preferences if there is none). “Browse...” (Alt+B). With a “Projects base folder” (Preferences, General), the project name or a path that doesn't start with the drive is enough. “~\projects\web” (your personal folder) and a path pasted in quotation marks also work. If the folder doesn't exist, Ctrl+IA asks whether to create it.
 - “Work in an isolated copy (separate git branch)” (Alt+K) and “Branch name” (Alt+N): see the next section.
 - “Group” (Alt+G) and “Title (optional)” (Alt+T). Without a title, the beginning of the first message or the folder name is used.
-- “Model” (Alt+M): “… default” lets the agent decide. Codex, Antigravity and Ollama bring their real list, which arrives by itself; ACP agents, the one they announce when you chat.
-- “Effort” (Alt+E): how much it thinks before answering; more effort means more careful answers, but slower and with more usage.
+- “Model” (Alt+M): “… default” lets the agent decide. Claude Code, Codex, Antigravity and Ollama bring their real list, which arrives by itself; ACP agents, the one they announce when you chat. With Claude Code, each name says which version is behind it right now, for example “Opus (most capable), now Opus 5.5”.
+- “Effort” (Alt+E): how much it thinks before answering; more effort means more careful answers, but slower and with more usage. With Claude Code and Codex only the levels the chosen model supports are listed (Haiku 4.5, for example, has no effort) and, if you change the model, the one you had is kept if the new model supports it. The same goes for “Session options”.
 - “Permission mode” (Alt+P): what it can do without asking you (Ctrl+H explains the chosen one). It suggests the initial mode from the agent's settings for that folder (see “Agent settings”), and it changes with the folder unless you chose it by hand.
 - “Response style” (Alt+L), only with Claude Code: “Concise” (short and direct, comfortable to listen to), “Proactive”, “Explanatory”, “Learning” or your own.
 - “Skill category” (Alt+C), “Skills from the catalog for the session” (Alt+O) and “View and manage the skill catalog...” (Alt+V): see “Skills”.
@@ -216,6 +216,22 @@ Ctrl+N. The fields, in order:
 A drop-down list with only one option appears disabled, and its access key does nothing (it used to take you to the next field). Over SSH, the arrow keys in “Folder” offer the folders already used on that computer.
 
 For each agent, Ctrl+IA remembers the model, the effort and the style you chose last time, here or in “Session options”. If something is missing (the folder doesn't exist, the agent isn't installed), it tells you and takes you to the field. With a first message, it is sent and you go to the messages; without one, you go to the reply box.
+
+### New session in the Claude app
+
+File, “New session in the Claude app” (Ctrl+Alt+D) sets up a session of the Claude desktop app from here and opens it there. It needs the Claude app installed. The fields, in order:
+
+- “Working folder” (Alt+W), with “Browse...” (Alt+B): the arrows offer your recent folders and the ones that already have Claude conversations. The folder of the session selected in the list is suggested.
+- “Conversation” (Alt+O): if the folder already has Claude conversations (from the app, the terminal or Ctrl+IA), continuing the most recent one is suggested, and the app opens it with everything Claude remembers of it. Each one says its title, where it comes from and when it was used. “Start a new conversation” starts from scratch in that folder.
+- “How to start it” (Alt+S), only for a new conversation. The Claude app doesn't let another program set the model or the permissions of a new session, so there are two ways:
+  - “In the app”: the app opens the session with the folder already chosen and your first message typed in its box, without sending it. You choose the model, effort and permissions in the app.
+  - “With Ctrl+IA”: Ctrl+IA starts the session here with the “Model” (Alt+M), “Effort” (Alt+F) and “Permission mode” (Alt+P) you choose, sends the first message and, when Claude answers, stops keeping it open and opens it in the app. The app keeps its model and permission mode (except “Bypass permissions”, which the app turns into “Accept edits”); the effort goes back to the app's own. It needs a first message. If the first message doesn't finish well, it isn't opened in the app: Ctrl+IA tells you and you open it with Ctrl+O whenever you like.
+- “First message” (Alt+G; Enter is a new line).
+- “Claude window” (Alt+N): “The main window” or “A new window”. The Claude app only opens a new window blank: you choose the folder and everything else there, which is why the other fields are disabled. With the main window, whatever that window had stays in the app's session list.
+- “Virtual desktop” (Alt+V), only if you have more than one Windows virtual desktop: which one you want Claude's window on. Ctrl+IA moves it there as soon as the app opens it. “Go to that desktop” (Alt+T) also switches to that desktop; if you leave it unchecked, you stay on yours and the window waits for you there. If Ctrl+IA can't find the window or Windows doesn't allow moving it, it tells you and the window stays where the app opened it.
+- “Open in Claude” (Alt+A).
+
+Ctrl+IA remembers what you chose last time. If you choose a Ctrl+IA conversation, it first stops keeping it open, as with Ctrl+O.
 
 ### Isolated copy on a new branch
 
@@ -851,9 +867,11 @@ The **context** is the agent's working memory (the conversation, the files it ha
 
 - **Codex:** each limit and your plan (if it doesn't answer, the last data it saved, with its date). If your ChatGPT account has saved limit resets, it says so, for example “You have 2 saved Codex limit resets; the first one expires on 05/12/2026. They're used from chatgpt.com.”. Ctrl+IA only counts them: to use one, go to chatgpt.com.
 - **Antigravity:** the same per model group (Gemini; Claude and GPT) and the weekly limits of some models. It needs Antigravity CLI 1.1.11 or later (if not, it asks you to run `agy update`).
-- **Claude Code:** the 5-hour session, the week and, if your plan has it, the limit of a specific model, and below, “What is using up your limit”: requests and sessions in the last 24 hours and 7 days, the weight of subagents and context, and which subagents and MCP servers use the most (translated into the interface language; whatever it doesn't recognize stays in English, and it says so).
+- **Claude Code:** your plan (Pro, Max 5x, Max 20x, Ultra, Team...), the 5-hour session, the week and, if your plan has it, the limit of a specific model, each with its percentage and when it resets, and below, “What is using up your limit”: requests and sessions in the last 24 hours and 7 days, the weight of subagents and context, and which subagents and MCP servers use the most (translated into the interface language; whatever it doesn't recognize stays in English, and it says so).
 
 Gemini CLI has a daily quota that can only be seen inside Gemini (/stats), and Ollama has no limits.
+
+If you have a session open, “Context of the open session” also appears at the end: the percentage used, how many text units (tokens) have been used and how many are left, and the model. The same, with the session's cost and the limits the account reported during the conversation, is in Session, “Usage and limits” (Ctrl+Shift+U), without asking anything.
 
 ## What the agent knows about you
 

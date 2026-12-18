@@ -389,7 +389,7 @@ def test_control_remoto_y_volver_a_unirse(tmp_path, registro, monkeypatch):
 	assert conversacion.control_remoto(True) == "https://claude.ai/code/cse_puente1"
 	assert conversacion.ajustes.extra["control_remoto"]["bridge_session_id"] == "cse_puente1"
 	pedido = next(c for c in _controles(registro) if c["subtype"] == "remote_control")
-	assert pedido == {"subtype": "remote_control", "enabled": True, "name": "Mi sesión", "keep_session_on_exit": True}
+	assert pedido == {"subtype": "remote_control", "enabled": True, "name": "Mi sesión (Ctrl+IA)", "keep_session_on_exit": True}
 	# Un proceso nuevo (otro modelo) vuelve a unirse a la misma sesión remota.
 	conversacion.cambiar_ajustes(modelo="opus")
 	_turno(conversacion, recolector)

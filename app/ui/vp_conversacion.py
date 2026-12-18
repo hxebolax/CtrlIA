@@ -1004,9 +1004,32 @@ class MixinConversacion:
 			anterior = visor_ayuda._abiertos.get(titulo)
 			if anterior:
 				anterior.Close()  # el de la consulta anterior tiene datos viejos
-			visor_ayuda.mostrar_documento(self, titulo, servicio_limites.documento(resultados))
+			texto = servicio_limites.documento(resultados)
+			contexto = self._contexto_para_limites()
+			if contexto:
+				texto += "\n\n" + contexto
+			visor_ayuda.mostrar_documento(self, titulo, texto)
 
 		self.en_segundo_plano(self.gestor.leer_limites_todos, al_terminar=mostrar, clave="limites")
+
+	def _contexto_para_limites(self) -> str:
+		"""El apartado «Contexto de la sesión abierta» del documento de límites (vacío sin sesión abierta)."""
+		fila = self.fila_de(self.sesion_actual) if self.sesion_actual else None
+		if fila is None:
+			return ""
+		uso = self.gestor.uso(fila.clave)
+		usado, total = uso.get("contexto_usado"), uso.get("contexto_total")
+		lineas = ["## " + _("Contexto de la sesión abierta: {t}").format(t=fila.titulo), ""]
+		if usado and total:
+			lineas.append(_("- {p} % usado ({u} de {t} unidades de texto). Quedan {q}.").format(
+				p=round(100 * usado / total), u=usado, t=total, q=max(0, total - usado)))
+		elif usado:
+			lineas.append(_("- Contexto usado: {u} unidades de texto.").format(u=usado))
+		else:
+			lineas.append(_("- Todavía no hay datos de contexto: aparecen tras la primera respuesta."))
+		if fila.modelo:
+			lineas.append(_("- Modelo: {m}.").format(m=fila.modelo))
+		return "\n".join(lineas)
 
 	def accion_uso(self) -> None:
 		fila = self.fila_de(self.sesion_actual) if self.sesion_actual else self.fila_seleccionada()
@@ -1306,6 +1329,7 @@ class MixinConversacion:
 				avisos.notificar(evento.texto, _("Límite de uso"), padre=self)
 		elif tipo is TipoEvento.FIN_TURNO:
 			self._al_fin_turno(clave, fila, agente, evento)
+			self.pasar_a_app_claude_si_toca(clave, dict(evento.datos))
 		if "_conversacion_sesiones" in self.__dict__:
 			from app.ui.dialogos import dialogo_agentes
 

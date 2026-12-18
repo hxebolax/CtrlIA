@@ -301,6 +301,19 @@ VALORES_POR_DEFECTO: dict[str, dict[str, Any]] = {
 		"resaltar_foco": True,
 		"tema": "claro",
 	},
+	# Sesión, «Nueva sesión en la app de Claude»: lo elegido la última vez.
+	"app_claude": {
+		# Dónde se abre: «principal» (con la carpeta y lo demás) o «nueva» (ventana en blanco).
+		"ventana": "principal",
+		# Cómo empieza una conversación nueva: «app» (todo se elige en la app) o «ctrlia» (la empieza Ctrl+IA).
+		"forma": "app",
+		# Escritorio virtual al que se lleva la ventana (0: donde la deje Windows) y si se cambia a él.
+		"escritorio": 0,
+		"ir_escritorio": True,
+		"modelo": "",
+		"esfuerzo": "",
+		"modo": "",
+	},
 }
 
 
@@ -351,6 +364,12 @@ REGLAS: dict[str, Regla] = {
 	"agentes.claude_minutos_abierto": Regla(opciones=(0, 5, 15, 30, 60)),
 	"agentes.segundos_mcp_claude": Regla(opciones=(10, 30, 60, 120, 300)),
 	"agentes.control_remoto_claude": Regla(opciones=("claude", "siempre", "nunca")),
+	"app_claude.ventana": Regla(opciones=("principal", "nueva")),
+	"app_claude.forma": Regla(opciones=("app", "ctrlia")),
+	"app_claude.escritorio": Regla(minimo=0, maximo=64),
+	"app_claude.modelo": Regla(longitud_maxima=100),
+	"app_claude.esfuerzo": Regla(longitud_maxima=20),
+	"app_claude.modo": Regla(longitud_maxima=40),
 }
 
 

@@ -92,7 +92,7 @@ Todo se recuerda y también está en Preferencias, Ventana.
 
 Alt o F10 llevan a la barra de menús. Cada orden dice su atajo.
 
-- **Archivo:** nueva sesión, continuar aquí, nueva sesión a partir del mensaje, bifurcar o reintentar desde un mensaje, clonar de GitHub, exportar la sesión o varias, importar y borrar las importadas, abrir la carpeta en el Explorador (Ctrl+Mayús+E), en Antigravity IDE (Ctrl+Mayús+G; si no lo tienes, su app) o en el editor de código, abrir en la app del agente (Ctrl+O) y salir.
+- **Archivo:** nueva sesión, nueva sesión en la app de Claude (Ctrl+Alt+D), continuar aquí, nueva sesión a partir del mensaje, bifurcar o reintentar desde un mensaje, clonar de GitHub, exportar la sesión o varias, importar y borrar las importadas, abrir la carpeta en el Explorador (Ctrl+Mayús+E), en Antigravity IDE (Ctrl+Mayús+G; si no lo tienes, su app) o en el editor de código, abrir en la app del agente (Ctrl+O) y salir.
 - **Sesión:** enviar, enviar ahora, añadir al turno, detener, responder al agente, actividad en segundo plano, preguntar aparte, compactar la conversación, comandos, adjuntar, plantillas, enviar la respuesta a otra sesión, la conversación automática entre sesiones, citar, deshacer y rehacer cambios de archivos, opciones y permisos de la sesión, estado del turno, uso y límites, propiedades, «PR y comprobaciones», herramientas del agente, servidores MCP, seguir en claude.ai (control remoto) y lo que el agente sabe de ti.
 - **Ver:** ir a cada zona, leer la barra de estado, distribución, vista de los mensajes, vistas de la lista de sesiones («Mostrar»), «Ordenar por», columnas, filtrar o buscar, buscar en todas las sesiones, leer la conversación entera, ir a la respuesta anterior o siguiente, leer o copiar la última respuesta, cargar mensajes, favoritos, listas de la sesión, tareas del agente, copiar el último bloque de código, mostrar las herramientas, actualizar, repetir el último aviso, historial de avisos y silenciar la voz.
 - **Organizar:** renombrar, favorita, ocultar y volver a mostrar, borrar, dar por terminada, leída o no leída, grupos.
@@ -205,8 +205,8 @@ Ctrl+N. Los campos, en orden:
 - «Carpeta de trabajo» (Alt+B): escríbela o elige una reciente con las flechas (se propone la última, la del grupo si la creas desde un grupo o la de Preferencias si no hay ninguna). «Examinar...» (Alt+X). Con una «Carpeta base de proyectos» (Preferencias, General) basta con el nombre del proyecto o una ruta que no empiece por la unidad. También vale «~\proyectos\web» (tu carpeta personal) y una ruta pegada entre comillas. Si la carpeta no existe, Ctrl+IA pregunta si crearla.
 - «Trabajar en una copia aislada (rama de git nueva)» (Alt+I) y «Nombre de la rama» (Alt+R): ver el apartado siguiente.
 - «Grupo» (Alt+G) y «Título (opcional)» (Alt+T). Sin título, se usa el principio del primer mensaje o el nombre de la carpeta.
-- «Modelo» (Alt+M): «Predeterminado de…» deja decidir al agente. Codex, Antigravity y Ollama traen su lista real, que llega sola; los ACP, la que anuncian al conversar.
-- «Esfuerzo» (Alt+E): cuánto piensa antes de responder; más esfuerzo, respuestas más cuidadas pero más lentas y con más gasto.
+- «Modelo» (Alt+M): «Predeterminado de…» deja decidir al agente. Claude Code, Codex, Antigravity y Ollama traen su lista real, que llega sola; los ACP, la que anuncian al conversar. Con Claude Code, cada nombre dice qué versión hay detrás ahora, por ejemplo «Opus (el más capaz), ahora Opus 5.5».
+- «Esfuerzo» (Alt+E): cuánto piensa antes de responder; más esfuerzo, respuestas más cuidadas pero más lentas y con más gasto. Con Claude Code y Codex solo salen los niveles que admite el modelo elegido (Haiku 4.5, por ejemplo, no tiene esfuerzo) y, si cambias de modelo, se conserva el que tenías si el nuevo lo admite. Lo mismo en «Opciones de la sesión».
 - «Modo de permisos» (Alt+P): qué puede hacer sin preguntarte (Ctrl+H explica el elegido). Se propone el modo inicial de la configuración del agente para esa carpeta (ver «Configuración de los agentes»), y cambia con la carpeta salvo que lo hayas elegido a mano.
 - «Estilo de las respuestas» (Alt+L), solo con Claude Code: «Conciso» (breve y directo, cómodo de escuchar), «Proactivo», «Explicativo», «Aprendizaje» o los tuyos.
 - «Categoría de skills» (Alt+D), «Skills del catálogo para la sesión» (Alt+O) y «Ver y gestionar el catálogo de skills...» (Alt+V): ver «Skills».
@@ -216,6 +216,22 @@ Ctrl+N. Los campos, en orden:
 Un desplegable con una sola opción sale desactivado, y su letra de acceso no hace nada (antes te llevaba al campo siguiente). Por SSH, las flechas en «Carpeta» ofrecen las ya usadas en ese equipo.
 
 Ctrl+IA recuerda, para cada agente, el modelo, el esfuerzo y el estilo que elegiste la última vez, aquí o en «Opciones de la sesión». Si falta algo (la carpeta no existe, el agente no está instalado), te lo dice y te lleva al campo. Con un primer mensaje, se envía y vas a los mensajes; sin él, vas al cuadro de respuesta.
+
+### Nueva sesión en la app de Claude
+
+Archivo, «Nueva sesión en la app de Claude» (Ctrl+Alt+D) prepara desde aquí una sesión de la app de escritorio de Claude y la abre en ella. Necesita la app de Claude instalada. Los campos, en orden:
+
+- «Carpeta de trabajo» (Alt+B), con «Examinar...» (Alt+X): las flechas ofrecen las carpetas recientes y las que ya tienen conversaciones de Claude. Se propone la de la sesión elegida en la lista.
+- «Conversación» (Alt+O): si la carpeta ya tiene conversaciones de Claude (de la app, de la terminal o de Ctrl+IA), se propone seguir la más reciente, y la app la abre con todo lo que Claude recuerda de ella. Cada una dice su título, de dónde es y cuándo se usó. «Empezar una conversación nueva» empieza de cero en esa carpeta.
+- «Cómo empezarla» (Alt+E), solo para una conversación nueva. La app de Claude no deja que otro programa le diga el modelo ni los permisos de una sesión nueva, así que hay dos maneras:
+  - «En la app»: la app abre la sesión con la carpeta ya elegida y tu primer mensaje escrito en su cuadro, sin enviarlo. El modelo, el esfuerzo y los permisos los eliges en la app.
+  - «Con Ctrl+IA»: Ctrl+IA empieza la sesión aquí con el «Modelo» (Alt+M), el «Esfuerzo» (Alt+F) y el «Modo de permisos» (Alt+P) que elijas, envía el primer mensaje y, cuando Claude contesta, deja de tenerla abierta y la abre en la app. La app se queda con su modelo y su modo de permisos (salvo «Saltarse los permisos», que la app convierte en «Aceptar las ediciones»); el esfuerzo vuelve al que tenga la app. Necesita un primer mensaje. Si el primer mensaje no termina bien, no se abre en la app: te lo dice y la abres con Ctrl+O cuando quieras.
+- «Primer mensaje» (Alt+N; Intro es línea nueva).
+- «Ventana de Claude» (Alt+V): «La ventana principal» o «Una ventana nueva». La app de Claude solo abre una ventana nueva en blanco: allí eliges la carpeta y lo demás, y por eso los demás campos se desactivan. Con la ventana principal, lo que tuviera esa ventana sigue en la lista de sesiones de la app.
+- «Escritorio virtual» (Alt+T), solo si tienes más de un escritorio virtual de Windows: en cuál quieres la ventana de Claude. Ctrl+IA la lleva allí en cuanto la app la abre. «Ir a ese escritorio» (Alt+I) cambia también a ese escritorio; si no lo marcas, sigues en el tuyo y la ventana te espera allí. Si Ctrl+IA no encuentra la ventana o Windows no deja moverla, te lo dice y la ventana se queda donde la abrió la app.
+- «Abrir en Claude» (Alt+A).
+
+Ctrl+IA recuerda lo que elegiste la última vez. Si eliges una conversación de Ctrl+IA, antes deja de tenerla abierta, como con Ctrl+O.
 
 ### Copia aislada en una rama nueva
 
@@ -851,9 +867,11 @@ El **contexto** es la memoria de trabajo del agente (la conversación, los archi
 
 - **Codex:** cada límite y tu plan (si no contesta, el último dato que guardó, con su fecha). Si tu cuenta de ChatGPT tiene reinicios guardados del límite, lo dice, por ejemplo «Tienes 2 reinicios guardados del límite de Codex; el primero caduca el 05/12/2026. Se usan desde chatgpt.com.». Ctrl+IA solo los cuenta: para gastar uno, entra en chatgpt.com.
 - **Antigravity:** lo mismo por grupo de modelos (Gemini; Claude y GPT) y los límites semanales propios de algunos modelos. Necesita Antigravity CLI 1.1.11 o posterior (si no, pide `agy update`).
-- **Claude Code:** la sesión de 5 horas, la semana y, si tu plan lo tiene, la de un modelo concreto, y debajo «Qué está gastando tu límite»: peticiones y sesiones de las últimas 24 horas y 7 días, el peso de los subagentes y del contexto, y qué subagentes y servidores MCP gastan más (traducido al español; lo que no reconoce lo deja en inglés y lo avisa).
+- **Claude Code:** tu plan (Pro, Max 5x, Max 20x, Ultra, Team...), la sesión de 5 horas, la semana y, si tu plan lo tiene, la de un modelo concreto, cada uno con su porcentaje y cuándo se reinicia, y debajo «Qué está gastando tu límite»: peticiones y sesiones de las últimas 24 horas y 7 días, el peso de los subagentes y del contexto, y qué subagentes y servidores MCP gastan más (traducido al español; lo que no reconoce lo deja en inglés y lo avisa).
 
 Gemini CLI tiene una cuota diaria que solo se ve dentro de Gemini (/stats), y Ollama no tiene límites.
+
+Si tienes una sesión abierta, al final sale también «Contexto de la sesión abierta»: el porcentaje usado, cuántas unidades de texto (tokens) van y cuántas quedan, y el modelo. Lo mismo, con el coste de la sesión y los límites que ha dicho la cuenta durante la conversación, está en Sesión, «Uso y límites» (Ctrl+Mayús+U), sin preguntar nada.
 
 ## Lo que el agente sabe de ti
 

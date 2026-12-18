@@ -21,6 +21,7 @@ Up, Down, Left and Right are the arrow keys. Applications is the context menu ke
 | F9 | Turn sounds on or off |
 | Escape | From the messages, the reading pane or the reply box, go back to the session list; in a filtered session list, clear the filter |
 | Ctrl+N | New session |
+| Ctrl+Alt+D | New session in the Claude app: folder, continue its conversation or start another, window and virtual desktop |
 | Ctrl+Shift+N | Continue the selected session here |
 | Ctrl+Alt+N | New session from the selected message (or from the selection in the reading pane) |
 | Ctrl+Alt+R | Send the selected reply, or the agent's last one, to another session |
@@ -278,6 +279,10 @@ This is the dialog in the Session menu, “Session permissions...” (Ctrl+Shift
 | Escape | Close |
 
 The buttons and fields have their underlined letter: Alt+P takes you to the permission mode, Alt+M changes it, Alt+A takes you to the list, Alt+S to the rules in the agent's settings, Alt+D to the decisions of Codex's automatic review (if there are any), Alt+R removes the selected rule, Alt+L removes them all and Alt+C closes.
+
+## New session in the Claude app
+
+This is the Ctrl+Alt+D window. Alt+W goes to the working folder and Alt+B chooses it with “Browse”; Alt+O, to the conversation (continue one from the folder or start a new one); Alt+S, to how to start it (in the app or with Ctrl+IA); with Ctrl+IA, Alt+M to the model, Alt+F to the effort and Alt+P to the permission mode; Alt+G, to the first message (Enter is a new line); Alt+N, to the Claude window (the main one or a new one); if you have more than one virtual desktop, Alt+V goes to the desktop and Alt+T checks “Go to that desktop”. Alt+A presses “Open in Claude”.
 
 ## Send the reply to another session
 

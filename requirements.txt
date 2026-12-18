@@ -12,3 +12,6 @@ cryptography>=50.0
 tomlkit>=0.13
 # Cifrado AES-256 de las copias de seguridad, en un ZIP que 7-Zip y WinZip abren (trae pycryptodomex).
 pyzipper>=0.4
+# Escritorios virtuales de Windows: llevar la ventana de la app de Claude al escritorio elegido (opcional).
+pyvda>=0.6.0
+comtypes>=1.5
