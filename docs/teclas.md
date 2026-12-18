@@ -300,7 +300,7 @@ Alt+C lleva a la lista de carpetas, Alt+A añade una, Alt+Q quita la elegida, Al
 
 ## Nueva sesión en la app de Claude
 
-Es la ventana de Ctrl+Alt+D. Alt+B lleva a la carpeta de trabajo y Alt+X la elige con «Examinar»; Alt+O, a la conversación (seguir una de la carpeta o empezar una nueva); Alt+E, a cómo empezarla (en la app o con Ctrl+IA); con Ctrl+IA, Alt+M al modelo, Alt+F al esfuerzo y Alt+P al modo de permisos; Alt+N, al primer mensaje (Intro es línea nueva); Alt+V, a la ventana de Claude (la principal o una nueva); si tienes más de un escritorio virtual, Alt+T lleva al escritorio y Alt+I marca «Ir a ese escritorio». Alt+A pulsa «Abrir en Claude».
+Es la ventana de Ctrl+Alt+D. Alt+B lleva a la carpeta de trabajo y Alt+X la elige con «Examinar»; Alt+O, a la conversación (seguir una de la carpeta o empezar una nueva); Alt+E, a cómo empezarla (en la app o con Ctrl+IA); con Ctrl+IA, Alt+M al modelo, Alt+F al esfuerzo, Alt+P al modo de permisos y Alt+U marca «Usarla también desde el móvil»; Alt+N, al primer mensaje (Intro es línea nueva); Alt+V, a la ventana de Claude (la principal o una nueva); si tienes más de un escritorio virtual, Alt+T lleva al escritorio y Alt+I marca «Ir a ese escritorio». Alt+A pulsa «Abrir en Claude».
 
 ## Enviar la respuesta a otra sesión
 

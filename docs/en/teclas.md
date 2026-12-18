@@ -300,7 +300,7 @@ Alt+F goes to the folder list, Alt+A adds one, Alt+R removes the selected one, A
 
 ## New session in the Claude app
 
-This is the Ctrl+Alt+D window. Alt+W goes to the working folder and Alt+B chooses it with “Browse”; Alt+O, to the conversation (continue one from the folder or start a new one); Alt+S, to how to start it (in the app or with Ctrl+IA); with Ctrl+IA, Alt+M to the model, Alt+F to the effort and Alt+P to the permission mode; Alt+G, to the first message (Enter is a new line); Alt+N, to the Claude window (the main one or a new one); if you have more than one virtual desktop, Alt+V goes to the desktop and Alt+T checks “Go to that desktop”. Alt+A presses “Open in Claude”.
+This is the Ctrl+Alt+D window. Alt+W goes to the working folder and Alt+B chooses it with “Browse”; Alt+O, to the conversation (continue one from the folder or start a new one); Alt+S, to how to start it (in the app or with Ctrl+IA); with Ctrl+IA, Alt+M to the model, Alt+F to the effort, Alt+P to the permission mode and Alt+U checks “Also use it from your phone”; Alt+G, to the first message (Enter is a new line); Alt+N, to the Claude window (the main one or a new one); if you have more than one virtual desktop, Alt+V goes to the desktop and Alt+T checks “Go to that desktop”. Alt+A presses “Open in Claude”.
 
 ## Send the reply to another session
 

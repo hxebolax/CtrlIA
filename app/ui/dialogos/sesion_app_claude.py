@@ -48,6 +48,8 @@ class ResultadoAppClaude:
 	esfuerzo: str = ""
 	modo: str = ""
 	mensaje: str = ""
+	#: Con ``NUEVA_CON_CTRLIA``: activar el control remoto para usarla también desde el móvil.
+	remoto: bool = False
 	#: Escritorio virtual al que se lleva la ventana (0: no se mueve) y si se cambia a él.
 	escritorio: int = 0
 	ir_escritorio: bool = True
@@ -130,6 +132,12 @@ class DialogoAppClaude(wx.Dialog):
 		self._poner_esfuerzos(str(config.obtener("app_claude.esfuerzo", "") or ""))
 		modo = str(config.obtener("app_claude.modo", "") or "") or proveedor.modo_de_serie()
 		self._llenar(self.modo, self._modos, modo)
+		self.remoto = wx.CheckBox(panel, label=_("&Usarla también desde el móvil o claude.ai (control remoto)"))
+		self.remoto.SetHelpText(_("Solo con «Cómo empezarla: Con Ctrl+IA»: Ctrl+IA activa el control remoto al empezarla y la "
+			"app de Claude se lo queda al recibirla, así que puedes seguirla y continuarla desde la app del móvil o desde "
+			"claude.ai. «En la app» no deja que otro programa lo active: hazlo en la propia app."))
+		self.remoto.SetValue(bool(config.obtener("app_claude.remoto", False)))
+		raiz.Add(self.remoto, 0, wx.ALL, 5)
 
 		_e, self.mensaje = crear_campo(panel, _("Primer me&nsaje:"), wx.TextCtrl, style=wx.TE_MULTILINE, sizer=raiz,
 			ayuda=_("Lo que quieres que haga Claude. «En la app» lo deja escrito en el cuadro de la app, sin enviarlo; "
@@ -284,6 +292,7 @@ class DialogoAppClaude(wx.Dialog):
 		habilitar(self.modelo, ajustes and len(self._modelos) > 1)
 		habilitar(self.esfuerzo, ajustes and len(self._esfuerzos) > 1)
 		habilitar(self.modo, ajustes and len(self._modos) > 1)
+		habilitar(self.remoto, ajustes)
 		habilitar(self.mensaje, nueva)
 		if self.ir_escritorio is not None and self.escritorio is not None:
 			habilitar(self.ir_escritorio, self.escritorio.GetSelection() > 0)
@@ -329,9 +338,11 @@ class DialogoAppClaude(wx.Dialog):
 		modelo = self._elegido(self.modelo, self._modelos)
 		esfuerzo = self._elegido(self.esfuerzo, self._esfuerzos)
 		modo = self._elegido(self.modo, self._modos)
-		cambios.update({"app_claude.modelo": modelo, "app_claude.esfuerzo": esfuerzo, "app_claude.modo": modo})
+		remoto = bool(self.remoto.GetValue())
+		cambios.update({"app_claude.modelo": modelo, "app_claude.esfuerzo": esfuerzo, "app_claude.modo": modo,
+			"app_claude.remoto": remoto})
 		self._terminar(ResultadoAppClaude(NUEVA_CON_CTRLIA, str(carpeta), modelo=modelo, esfuerzo=esfuerzo, modo=modo,
-			mensaje=mensaje, escritorio=escritorio, ir_escritorio=ir), cambios)
+			mensaje=mensaje, remoto=remoto, escritorio=escritorio, ir_escritorio=ir), cambios)
 
 	def _terminar(self, resultado: ResultadoAppClaude, cambios: dict[str, Any]) -> None:
 		try:

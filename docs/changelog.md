@@ -2,6 +2,13 @@
 
 Cada versión tiene su apartado, de la más reciente a la más antigua. Los cambios se cuentan con palabras de quien usa el programa: qué puedes hacer y dónde.
 
+## Versión 1.8.4 - 2026-12-18
+
+### Novedades
+
+- «Nueva sesión», con Claude Code, tiene la casilla «Usarla también desde el móvil o claude.ai (control remoto)»: Ctrl+IA arranca Claude Code nada más crear la sesión, aunque no escribas nada, activa el control remoto y te dice su dirección, así que puedes usarla enseguida desde la app de Claude del móvil o desde claude.ai, con la carpeta, el modelo, el esfuerzo y los permisos que elegiste. Sigue en línea el tiempo de Preferencias, Agentes.
+- «Nueva sesión en la app de Claude» tiene la misma casilla para «Cómo empezarla: Con Ctrl+IA»: la app de Claude recibe la sesión con el control remoto ya activado.
+
 ## Versión 1.8.3 - 2026-12-18
 
 ### Novedades

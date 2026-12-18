@@ -196,3 +196,57 @@ def test_saltos_de_una_tecla(monkeypatch):
 	assert ventana.saltar_por_tecla("4", -1) and ventana.lista_mensajes.foco == 1
 	assert dichos == ["No hay más avisos ni errores hacia arriba."]
 	assert not ventana.saltar_por_tecla("9", 1)
+
+
+# ── 1.8.4: control remoto desde el principio ──────────────────────────────────
+
+def test_abrir_en_linea_no_abre_dos_veces(tmp_path, monkeypatch):
+	proveedor = agente_claude.ProveedorClaude(orden_base=["claude"])
+	conversacion = proveedor.crear_conversacion(AjustesSesion(carpeta=tmp_path, extra={"control_remoto": {"activo": True}}),
+		lambda e: None)
+	llamadas = []
+	monkeypatch.setattr(conversacion, "_lanzar_turno", lambda *a, **k: llamadas.append(k))
+	assert conversacion.abrir_en_linea()
+	assert llamadas == [{"solo_abrir": True}]
+	conversacion._cerrada = True
+	assert not conversacion.abrir_en_linea()
+
+
+def test_casilla_de_control_remoto_en_la_app(app_wx, monkeypatch, tmp_path):
+	from app.ui.dialogos import sesion_app_claude
+
+	class _Config(dict):
+		def obtener(self, clave, defecto=None):
+			return self.get(clave, defecto)
+
+		def establecer_varias(self, cambios):
+			self.update(cambios)
+
+	class _Prov:
+		def modelos(self):
+			return [OpcionLista("", "Predeterminado")]
+
+		def esfuerzos(self):
+			return [OpcionLista("", "Predeterminado")]
+
+		def modos_permiso(self):
+			return [OpcionLista("default", "Preguntar")]
+
+		def modo_de_serie(self):
+			return "default"
+
+	config = _Config()
+	monkeypatch.setattr(sesion_app_claude, "mostrar_error", lambda *a, **k: None)
+	dialogo = sesion_app_claude.DialogoAppClaude(None, _Prov(), config, [], [], [], carpeta=str(tmp_path))
+	try:
+		monkeypatch.setattr(dialogo, "EndModal", lambda codigo: None)
+		assert not dialogo.remoto.IsEnabled(), "solo con «Con Ctrl+IA»"
+		dialogo.forma.SetSelection(1)
+		dialogo._actualizar()
+		assert dialogo.remoto.IsEnabled()
+		dialogo.remoto.SetValue(True)
+		dialogo.mensaje.SetValue("Hola")
+		dialogo._aceptar()
+		assert dialogo.resultado.remoto and config["app_claude.remoto"] is True
+	finally:
+		dialogo.Destroy()

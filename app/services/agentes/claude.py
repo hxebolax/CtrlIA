@@ -2177,7 +2177,8 @@ class ConversacionClaude(Conversacion):
 		"""
 		guardado = self.ajustes.extra.get("control_remoto")
 		guardado = guardado if isinstance(guardado, dict) else {}
-		automatico = False
+		# Pedido al crear la sesión («Usarla también desde el móvil»): la primera vez se dice como el automático.
+		automatico = bool(guardado.get("activo")) and not guardado.get("bridge_session_id")
 		if not guardado.get("activo"):
 			if guardado.get("quitado") or inicio is None or not control_remoto_automatico(inicio):
 				return
@@ -2925,7 +2926,40 @@ class ConversacionClaude(Conversacion):
 			str(ajustes.extra.get(CLAVE_AGENTE) or ""),
 		)
 
-	def _lanzar_turno(self, texto: str, adjuntos: list[Adjunto], uuid_mensaje: str = "") -> None:
+	def abrir_en_linea(self) -> bool:
+		"""Arranca Claude Code sin enviar nada, para que una sesión con control remoto se pueda usar ya desde el móvil.
+
+		Activa el control remoto al terminar ``initialize`` (``extra["control_remoto"]["activo"]``) y deja el proceso
+		abierto el tiempo de Preferencias. ``False`` si ya estaba abierto o trabajando.
+		"""
+		with self._candado:
+			if self._cerrada or (self._turno is not None and not self._turno.terminado):
+				return False
+			if self._vivo is not None and self._vivo.vivo():
+				return False
+			self._lanzar_turno("", [], "", solo_abrir=True)
+		return True
+
+	def _abrir_tras_inicializar(self, turno: _Turno) -> None:
+		"""«Turno» de :meth:`abrir_en_linea`: espera a ``initialize`` y deja la sesión inactiva y abierta."""
+		maximo = ESPERA_INICIALIZAR + (self._proveedor.segundos_mcp() if self._proveedor.esperar_mcp() else 0)
+		listo = turno.inicializado.wait(maximo)
+		with self._candado:
+			if turno.terminado:
+				return
+			turno.terminado = True
+			cola = self._desencolar() if self._cola and not self._cerrada else None
+		if not listo:
+			self._emitir(TipoEvento.AVISO, _("Claude Code no ha terminado de arrancar a tiempo: el control remoto se activará "
+				"con tu primer mensaje."))
+		self._cambiar_estado(Estado.INACTIVA)
+		self._programar_cierre(turno.vivo)
+		if cola is not None:
+			with self._candado:
+				if not self._cerrada:
+					self._lanzar_turno(*cola)
+
+	def _lanzar_turno(self, texto: str, adjuntos: list[Adjunto], uuid_mensaje: str = "", solo_abrir: bool = False) -> None:
 		lista_tareas = self._proveedor.usar_lista_tareas()
 		esperar_mcp = self._proveedor.esperar_mcp()
 		segundos_mcp = self._proveedor.segundos_mcp()
@@ -2937,7 +2971,7 @@ class ConversacionClaude(Conversacion):
 		compactar = texto.strip() == ORDEN_COMPACTAR
 		con_creditos = uuid_mensaje in self._uuids_con_creditos
 		self._uuids_con_creditos.discard(uuid_mensaje)
-		if (anterior is not None and anterior.vivo() and self._mantener_abierto()
+		if (not solo_abrir and anterior is not None and anterior.vivo() and self._mantener_abierto()
 				and anterior.firma == firma and anterior.reglas == reglas and not anterior.relanzar):
 			# El mismo proceso sigue abierto y nada obliga a relanzarlo: el mensaje va directo.
 			anterior.cancelar_temporizador()
@@ -2984,7 +3018,8 @@ class ConversacionClaude(Conversacion):
 			nombre="claude",
 		)
 		self._vivo = vivo
-		self._cambiar_estado(Estado.TRABAJANDO)
+		if not solo_abrir:
+			self._cambiar_estado(Estado.TRABAJANDO)
 		try:
 			turno.proceso.iniciar()
 		except OSError as error:
@@ -2993,12 +3028,15 @@ class ConversacionClaude(Conversacion):
 			self._emitir(TipoEvento.ERROR, _("No se pudo iniciar Claude Code: {error}").format(error=error))
 			self._cambiar_estado(Estado.ERROR)
 			return
-		mensaje = self._mensaje_usuario(texto, adjuntos, uuid_mensaje)
 		inicio: dict[str, Any] = {"subtype": "initialize", "hooks": None}
 		if herramientas is not None:
 			# Servidores MCP «en proceso»: Claude Code les habla con «mcp_message» por esta misma conexión.
 			inicio["sdkMcpServers"] = self._servidores_en_proceso()
 		turno.proceso.escribir_json({"type": "control_request", "request_id": "ctrlia-inicio", "request": inicio})
+		if solo_abrir:
+			threading.Thread(target=self._abrir_tras_inicializar, args=(turno,), name="claude-abrir", daemon=True).start()
+			return
+		mensaje = self._mensaje_usuario(texto, adjuntos, uuid_mensaje)
 		threading.Thread(target=self._enviar_tras_inicializar, args=(turno, mensaje), name="claude-envio", daemon=True).start()
 
 	def _enviar_tras_inicializar(self, turno: _Turno, mensaje: dict[str, Any]) -> None:

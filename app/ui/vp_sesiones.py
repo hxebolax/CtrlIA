@@ -683,6 +683,9 @@ class MixinSesiones:
 		else:
 			avisos.anunciar(_("Sesión creada. Escribe tu primer mensaje."), interrumpir=True)
 			self.ir_a_respuesta()
+			if (resultado.ajustes.extra.get("control_remoto") or {}).get("activo") and self.gestor.abrir_en_linea(clave):
+				avisos.anunciar(_("Arrancando Claude Code para activar el control remoto: enseguida podrás usar la sesión "
+					"desde el móvil."))
 		return True
 
 	def seguira_la_original(self, fila: FilaSesion) -> bool:
@@ -1337,7 +1340,7 @@ class MixinSesiones:
 		from app.services.agentes.base import AjustesSesion
 
 		ajustes = AjustesSesion(carpeta=Path(resultado.carpeta), modelo=resultado.modelo, esfuerzo=resultado.esfuerzo,
-			modo_permiso=resultado.modo)
+			modo_permiso=resultado.modo, extra={"control_remoto": {"activo": True}} if resultado.remoto else {})
 		clave = self.gestor.nueva_sesion("claude", ajustes)
 		self.__dict__.setdefault("_pasar_a_app_claude", {})[clave] = (resultado.escritorio, resultado.ir_escritorio)
 		avisos.sonar("nueva")

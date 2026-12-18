@@ -316,6 +316,8 @@ VALORES_POR_DEFECTO: dict[str, dict[str, Any]] = {
 	"app_claude": {
 		# Dónde se abre: «principal» (con la carpeta y lo demás) o «nueva» (ventana en blanco).
 		"ventana": "principal",
+		# «Usarla también desde el móvil (control remoto)», en los dos diálogos de nueva sesión.
+		"remoto": False,
 		# Cómo empieza una conversación nueva: «app» (todo se elige en la app) o «ctrlia» (la empieza Ctrl+IA).
 		"forma": "app",
 		# Escritorio virtual al que se lleva la ventana (0: donde la deje Windows) y si se cambia a él.

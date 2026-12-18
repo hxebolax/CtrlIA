@@ -3,9 +3,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: ctrlia 1.8.3\n"
+"Project-Id-Version: ctrlia 1.8.4\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 10:32+0100\n"
+"POT-Creation-Date: 2026-12-18 10:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -98,44 +98,44 @@ msgstr ""
 msgid "Código fuente: {descripcion}"
 msgstr ""
 
-#: app/core/configuracion.py:523
+#: app/core/configuracion.py:525
 #, python-brace-format
 msgid "«{clave}» espera {esperado} y recibió {recibido}."
 msgstr ""
 
-#: app/core/configuracion.py:529
+#: app/core/configuracion.py:531
 #, python-brace-format
 msgid "«{clave}» solo admite: {opciones}."
 msgstr ""
 
-#: app/core/configuracion.py:533
+#: app/core/configuracion.py:535
 #, python-brace-format
 msgid "«{clave}» debe ser como mínimo {minimo}."
 msgstr ""
 
-#: app/core/configuracion.py:535
+#: app/core/configuracion.py:537
 #, python-brace-format
 msgid "«{clave}» debe ser como máximo {maximo}."
 msgstr ""
 
-#: app/core/configuracion.py:537
+#: app/core/configuracion.py:539
 #, python-brace-format
 msgid "«{clave}» admite como máximo {maximo} caracteres."
 msgstr ""
 
-#: app/core/configuracion.py:674
+#: app/core/configuracion.py:676
 msgid "La configuración estaba dañada y se ha recuperado la copia anterior."
 msgstr ""
 
-#: app/core/configuracion.py:677
+#: app/core/configuracion.py:679
 msgid "La configuración estaba dañada y se han restablecido los valores de fábrica."
 msgstr ""
 
-#: app/core/configuracion.py:684
+#: app/core/configuracion.py:686
 msgid "No se pudo leer la configuración; se usan valores de fábrica sin guardar."
 msgstr ""
 
-#: app/core/configuracion.py:937
+#: app/core/configuracion.py:939
 #, python-brace-format
 msgid "No se pudo guardar la configuración: {error}"
 msgstr ""
@@ -1029,7 +1029,7 @@ msgstr ""
 msgid "La actualización a la versión %s tuvo un problema. Consulta data/logs/actualizacion.log."
 msgstr ""
 
-#: app/services/agentes/acp.py:123 app/services/agentes/claude.py:4393 app/services/agentes/codex.py:330 app/services/agentes/codex.py:3178 app/services/agentes/codex.py:3179 app/services/agentes/codex.py:3180 app/services/agentes/elicitacion.py:160
+#: app/services/agentes/acp.py:123 app/services/agentes/claude.py:4431 app/services/agentes/codex.py:330 app/services/agentes/codex.py:3178 app/services/agentes/codex.py:3179 app/services/agentes/codex.py:3180 app/services/agentes/elicitacion.py:160
 msgid "Permitir una vez"
 msgstr ""
 
@@ -1037,7 +1037,7 @@ msgstr ""
 msgid "Permitir siempre"
 msgstr ""
 
-#: app/services/agentes/acp.py:125 app/services/agentes/claude.py:4396 app/services/agentes/claude.py:4426 app/services/agentes/codex.py:332 app/services/agentes/codex.py:3185 app/services/agentes/codex.py:3186 app/services/agentes/codex.py:3284 app/services/agentes/elicitacion.py:167
+#: app/services/agentes/acp.py:125 app/services/agentes/claude.py:4434 app/services/agentes/claude.py:4464 app/services/agentes/codex.py:332 app/services/agentes/codex.py:3185 app/services/agentes/codex.py:3186 app/services/agentes/codex.py:3284 app/services/agentes/elicitacion.py:167
 msgid "Denegar"
 msgstr ""
 
@@ -1121,7 +1121,7 @@ msgstr ""
 msgid "El turno ha terminado con un error."
 msgstr ""
 
-#: app/services/agentes/acp.py:759 app/services/agentes/claude.py:2887
+#: app/services/agentes/acp.py:759 app/services/agentes/claude.py:2888
 #, python-brace-format
 msgid "(Archivo adjunto que no se ha enviado porque está en Windows: {nombre})"
 msgstr ""
@@ -1371,7 +1371,7 @@ msgstr ""
 msgid "Preparado para usar. Formas de iniciar sesión: {formas}."
 msgstr ""
 
-#: app/services/agentes/acp.py:1720 app/services/agentes/base.py:658 app/ui/dialogos/ajustes_sesion.py:119 app/ui/dialogos/nueva_sesion.py:695 app/ui/vp_conversacion.py:731
+#: app/services/agentes/acp.py:1720 app/services/agentes/base.py:658 app/ui/dialogos/ajustes_sesion.py:119 app/ui/dialogos/nueva_sesion.py:703 app/ui/vp_conversacion.py:731
 msgid "Predeterminado del agente"
 msgstr ""
 
@@ -2037,7 +2037,7 @@ msgstr ""
 msgid "{agente} ha vuelto a mostrar la sesión «{titulo}»."
 msgstr ""
 
-#: app/services/agentes/base.py:700 app/services/gestor.py:1685
+#: app/services/agentes/base.py:700 app/services/gestor.py:1691
 msgid "Este agente no admite preguntas aparte"
 msgstr ""
 
@@ -2243,7 +2243,7 @@ msgstr ""
 msgid "Actualiza su lista de tareas"
 msgstr ""
 
-#: app/services/agentes/claude.py:470 app/services/agentes/claude.py:3563
+#: app/services/agentes/claude.py:470 app/services/agentes/claude.py:3601
 #, python-brace-format
 msgid "Usa {herramienta}"
 msgstr ""
@@ -2483,7 +2483,7 @@ msgstr ""
 msgid "Los turnos con {modelo} ya se cobran en créditos de uso, por encima de lo que incluye tu plan."
 msgstr ""
 
-#: app/services/agentes/claude.py:1019 app/services/agentes/claude.py:4016
+#: app/services/agentes/claude.py:1019 app/services/agentes/claude.py:4054
 msgid "el modelo predeterminado"
 msgstr ""
 
@@ -2495,7 +2495,7 @@ msgstr ""
 msgid "Ctrl+IA no enviará mensajes con Fable mientras tu plan no lo incluya. Elige otro modelo."
 msgstr ""
 
-#: app/services/agentes/claude.py:1110 app/services/agentes/claude.py:2533 app/services/agentes/claude.py:2582 app/services/agentes/claude.py:5190
+#: app/services/agentes/claude.py:1110 app/services/agentes/claude.py:2534 app/services/agentes/claude.py:2583 app/services/agentes/claude.py:5228
 msgid "Claude Code no ha contestado a tiempo."
 msgstr ""
 
@@ -2696,7 +2696,7 @@ msgstr ""
 msgid "Identificador de sesión no válido"
 msgstr ""
 
-#: app/services/agentes/claude.py:1865 app/services/agentes/claude.py:2497
+#: app/services/agentes/claude.py:1865 app/services/agentes/claude.py:2498
 msgid "La conversación está cerrada"
 msgstr ""
 
@@ -2737,7 +2737,7 @@ msgstr ""
 msgid "Claude Code no puede iniciar sesión en «{servidor}»: {motivo}"
 msgstr ""
 
-#: app/services/agentes/claude.py:2063 app/services/agentes/claude.py:2102 app/services/agentes/claude.py:2154 app/services/agentes/claude.py:3245
+#: app/services/agentes/claude.py:2063 app/services/agentes/claude.py:2102 app/services/agentes/claude.py:2154 app/services/agentes/claude.py:3283
 msgid "sin motivo"
 msgstr ""
 
@@ -2790,837 +2790,841 @@ msgstr ""
 msgid "Claude Code no ha podido quitar el control remoto: {motivo}"
 msgstr ""
 
-#: app/services/agentes/claude.py:2190
+#: app/services/agentes/claude.py:2191
 #, python-brace-format
 msgid "No se ha podido activar el control remoto de Claude: {error}"
 msgstr ""
 
-#: app/services/agentes/claude.py:2191
+#: app/services/agentes/claude.py:2192
 #, python-brace-format
 msgid "No se ha podido volver a activar el control remoto de Claude: {error}"
 msgstr ""
 
-#: app/services/agentes/claude.py:2198
+#: app/services/agentes/claude.py:2199
 msgid "Control remoto de Claude activado: puedes seguir esta sesión en claude.ai o en la app del móvil. Se quita en Sesión, «Seguir en claude.ai (control remoto)»."
 msgstr ""
 
-#: app/services/agentes/claude.py:2201
+#: app/services/agentes/claude.py:2202
 msgid "Lo activa la configuración de tu cuenta u organización en Claude; para no usarlo, elige «Nunca» en Preferencias, Agentes, «Control remoto de Claude Code»."
 msgstr ""
 
-#: app/services/agentes/claude.py:2308
+#: app/services/agentes/claude.py:2309
 #, python-brace-format
 msgid "La herramienta externa «{servidor}» de Claude ya está conectada."
 msgstr ""
 
-#: app/services/agentes/claude.py:2327
+#: app/services/agentes/claude.py:2328
 msgid "Claude está compactando la conversación: tu mensaje no se ha enviado para que no se mezcle con el resumen. El texto vuelve al cuadro de respuesta; envíalo cuando termine."
 msgstr ""
 
-#: app/services/agentes/claude.py:2343
+#: app/services/agentes/claude.py:2344
 msgid "Claude no está trabajando en un turno ahora mismo; tu mensaje no se ha enviado. El texto vuelve al cuadro de respuesta."
 msgstr ""
 
-#: app/services/agentes/claude.py:2346
+#: app/services/agentes/claude.py:2347
 msgid "Claude Code no ha confirmado que recibiera tu mensaje."
 msgstr ""
 
-#: app/services/agentes/claude.py:2421 app/ui/vp_mensajes.py:75 app/ui/vp_mensajes.py:77
+#: app/services/agentes/claude.py:2422 app/ui/vp_mensajes.py:75 app/ui/vp_mensajes.py:77
 #, python-brace-format
 msgid "También se ha permitido otra petición igual que esperaba respuesta."
 msgid_plural "También se han permitido {n} peticiones iguales que esperaban respuesta."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/services/agentes/claude.py:2494
+#: app/services/agentes/claude.py:2495
 msgid "Identificador de mensaje no válido"
 msgstr ""
 
-#: app/services/agentes/claude.py:2500
+#: app/services/agentes/claude.py:2501
 msgid "Claude está trabajando: detenlo antes de deshacer los cambios."
 msgstr ""
 
-#: app/services/agentes/claude.py:2504
+#: app/services/agentes/claude.py:2505
 msgid "Esta sesión todavía no existe en Claude Code: no hay cambios que deshacer."
 msgstr ""
 
-#: app/services/agentes/claude.py:2527 app/services/agentes/claude.py:2573
+#: app/services/agentes/claude.py:2528 app/services/agentes/claude.py:2574
 msgid "Claude Code se ha cerrado antes de recibir la petición."
 msgstr ""
 
-#: app/services/agentes/claude.py:2531 app/services/agentes/claude.py:2580
+#: app/services/agentes/claude.py:2532 app/services/agentes/claude.py:2581
 msgid "Claude Code se ha cerrado sin contestar."
 msgstr ""
 
-#: app/services/agentes/claude.py:2538
+#: app/services/agentes/claude.py:2539
 msgid "La conversación se ha cerrado sin respuesta de Claude Code."
 msgstr ""
 
-#: app/services/agentes/claude.py:2545 app/services/agentes/claude.py:2617
+#: app/services/agentes/claude.py:2546 app/services/agentes/claude.py:2618
 msgid "No se encuentra Claude Code"
 msgstr ""
 
-#: app/services/agentes/claude.py:2579
+#: app/services/agentes/claude.py:2580
 #, python-brace-format
 msgid "Claude Code se ha cerrado sin contestar. Detalle: {detalle}"
 msgstr ""
 
-#: app/services/agentes/claude.py:2588 app/services/agentes/claude.py:2993 app/services/agentes/claude.py:5173
+#: app/services/agentes/claude.py:2589 app/services/agentes/claude.py:3028 app/services/agentes/claude.py:5211
 #, python-brace-format
 msgid "No se pudo iniciar Claude Code: {error}"
 msgstr ""
 
-#: app/services/agentes/claude.py:2672
+#: app/services/agentes/claude.py:2673
 msgid "No se puede continuar esa sesión"
 msgstr ""
 
-#: app/services/agentes/claude.py:2708
+#: app/services/agentes/claude.py:2709
 #, python-brace-format
 msgid "La persona ha elegido para esta sesión estas skills, que tienes como habilidades: {nombres}. Cuando la tarea encaje con una o te pida usarla, ábrela con la herramienta Skill y sigue sus instrucciones; si te pregunta por ellas, ábrelas para responder. Sus archivos SKILL.md están en: {rutas}."
 msgstr ""
 
-#: app/services/agentes/claude.py:2719
+#: app/services/agentes/claude.py:2720
 msgid "Instrucciones de la persona para esta sesión:"
 msgstr ""
 
-#: app/services/agentes/claude.py:2839
+#: app/services/agentes/claude.py:2840
 msgid "No se sabe en qué mensaje cortar la conversación."
 msgstr ""
 
-#: app/services/agentes/claude.py:2842
+#: app/services/agentes/claude.py:2843
 msgid "Ese mensaje no se puede usar para cortar la conversación de Claude Code."
 msgstr ""
 
-#: app/services/agentes/claude.py:2846
+#: app/services/agentes/claude.py:2847
 #, python-brace-format
 msgid "Forma de cortar la conversación desconocida: {modo}"
 msgstr ""
 
-#: app/services/agentes/claude.py:2848
+#: app/services/agentes/claude.py:2849
 msgid "No se puede reintentar desde un mensaje en una sesión de otro equipo por SSH: su conversación está guardada allí. Usa «Bifurcar» desde la respuesta anterior."
 msgstr ""
 
-#: app/services/agentes/claude.py:2854
+#: app/services/agentes/claude.py:2855
 msgid "Claude Code ya no tiene guardada la conversación de origen: no se puede reintentar desde ese mensaje."
 msgstr ""
 
-#: app/services/agentes/claude.py:2858
+#: app/services/agentes/claude.py:2859
 #, python-brace-format
 msgid "No se ha podido leer la conversación de origen: {error}"
 msgstr ""
 
-#: app/services/agentes/claude.py:2860
+#: app/services/agentes/claude.py:2861
 msgid "Ese mensaje no está en la conversación de Claude Code: no se puede reintentar desde él."
 msgstr ""
 
-#: app/services/agentes/claude.py:2862
+#: app/services/agentes/claude.py:2863
 msgid "La conversación de Claude Code tiene un formato que no se esperaba."
 msgstr ""
 
 #. Traductores: no cambies @"{ruta}": así Claude Code abre el archivo.
-#: app/services/agentes/claude.py:2890
+#: app/services/agentes/claude.py:2891
 #, python-brace-format
 msgid "Archivo adjunto: @\"{ruta}\""
 msgstr ""
 
-#: app/services/agentes/claude.py:3009
+#: app/services/agentes/claude.py:2953
+msgid "Claude Code no ha terminado de arrancar a tiempo: el control remoto se activará con tu primer mensaje."
+msgstr ""
+
+#: app/services/agentes/claude.py:3047
 msgid "Claude Code está conectando tus herramientas externas (servidores MCP). Tu mensaje saldrá en cuanto estén listas."
 msgstr ""
 
-#: app/services/agentes/claude.py:3015
+#: app/services/agentes/claude.py:3053
 msgid "Claude Code se cerró antes de recibir el mensaje."
 msgstr ""
 
-#: app/services/agentes/claude.py:3049
+#: app/services/agentes/claude.py:3087
 #, python-brace-format
 msgid "Claude sugiere como siguiente mensaje: {texto}"
 msgstr ""
 
-#: app/services/agentes/claude.py:3077
+#: app/services/agentes/claude.py:3115
 msgid "Claude ya había terminado y ahora responde a tu mensaje."
 msgstr ""
 
-#: app/services/agentes/claude.py:3078
+#: app/services/agentes/claude.py:3116
 msgid "Claude ha recogido tu mensaje en el turno en marcha."
 msgstr ""
 
-#: app/services/agentes/claude.py:3151
+#: app/services/agentes/claude.py:3189
 msgid "Servidor MCP desconocido"
 msgstr ""
 
-#: app/services/agentes/claude.py:3187 app/services/agentes/claude.py:4248
+#: app/services/agentes/claude.py:3225 app/services/agentes/claude.py:4286
 msgid "Tu versión de Claude Code es demasiado antigua. Actualízala escribiendo «claude update» en una consola (en el equipo donde está Claude Code) y pulsa F5 en «Agentes instalados»."
 msgstr ""
 
-#: app/services/agentes/claude.py:3260
+#: app/services/agentes/claude.py:3298
 #, python-brace-format
 msgid "Claude Code solo admite el modo «{pedido}» desde el arranque: se aplicará con tu próximo mensaje, que reinicia Claude Code. Hasta entonces sigue en «{actual}»."
 msgstr ""
 
-#: app/services/agentes/claude.py:3265
+#: app/services/agentes/claude.py:3303
 #, python-brace-format
 msgid "Claude Code no ha aceptado el modo «{pedido}» y sigue en «{actual}»."
 msgstr ""
 
-#: app/services/agentes/claude.py:3277
+#: app/services/agentes/claude.py:3315
 msgid "Claude Code no ha podido cambiar de modelo ahora mismo: el modelo nuevo se usará desde tu próximo mensaje."
 msgstr ""
 
-#: app/services/agentes/claude.py:3283
+#: app/services/agentes/claude.py:3321
 msgid "Claude Code no ha podido pasar a segundo plano lo que está en marcha."
 msgstr ""
 
-#: app/services/agentes/claude.py:3286
+#: app/services/agentes/claude.py:3324
 msgid "Lo que estaba en marcha sigue en segundo plano; Claude continúa con el turno."
 msgstr ""
 
-#: app/services/agentes/claude.py:3288
+#: app/services/agentes/claude.py:3326
 msgid "Claude Code no ha aceptado tu decisión sobre el mensaje retenido."
 msgstr ""
 
-#: app/services/agentes/claude.py:3300
+#: app/services/agentes/claude.py:3338
 msgid "Claude Code iba a usar una clave de API y podría cobrarte por uso. Se ha detenido. Si de verdad quieres usarla, actívalo en Preferencias, Agentes."
 msgstr ""
 
-#: app/services/agentes/claude.py:3343
+#: app/services/agentes/claude.py:3381
 #, python-brace-format
 msgid "Claude ha compactado la conversación para liberar contexto. Pasó de {antes} a {despues} unidades de texto (tokens)."
 msgstr ""
 
-#: app/services/agentes/claude.py:3346
+#: app/services/agentes/claude.py:3384
 msgid "Claude ha compactado la conversación para liberar contexto."
 msgstr ""
 
-#: app/services/agentes/claude.py:3354
+#: app/services/agentes/claude.py:3392
 #, python-brace-format
 msgid "Acción denegada: {herramienta}. {mensaje}"
 msgstr ""
 
-#: app/services/agentes/claude.py:3360
+#: app/services/agentes/claude.py:3398
 msgid "el modelo ha fallado"
 msgstr ""
 
 #. Traductores: {nuevo} puede ser «de reserva» y {original}, «el elegido».
-#: app/services/agentes/claude.py:3362
+#: app/services/agentes/claude.py:3400
 #, python-brace-format
 msgid "Claude sigue este turno con el modelo {nuevo} en lugar de {original} porque {motivo}."
 msgstr ""
 
-#: app/services/agentes/claude.py:3363 app/services/agentes/claude.py:3374 app/services/agentes/claude.py:3385
+#: app/services/agentes/claude.py:3401 app/services/agentes/claude.py:3412 app/services/agentes/claude.py:3423
 msgid "de reserva"
 msgstr ""
 
-#: app/services/agentes/claude.py:3363 app/services/agentes/claude.py:3385
+#: app/services/agentes/claude.py:3401 app/services/agentes/claude.py:3423
 msgid "el elegido"
 msgstr ""
 
-#: app/services/agentes/claude.py:3368
+#: app/services/agentes/claude.py:3406
 #, python-brace-format
 msgid "El modelo {original} se ha negado a responder a un subagente o a una pregunta aparte; esa respuesta la ha dado {nuevo}. La sesión sigue con su modelo."
 msgstr ""
 
-#: app/services/agentes/claude.py:3370 app/services/agentes/claude.py:3374 app/services/agentes/claude.py:3380
+#: app/services/agentes/claude.py:3408 app/services/agentes/claude.py:3412 app/services/agentes/claude.py:3418
 msgid "elegido"
 msgstr ""
 
-#: app/services/agentes/claude.py:3370
+#: app/services/agentes/claude.py:3408
 msgid "otro modelo"
 msgstr ""
 
-#: app/services/agentes/claude.py:3373
+#: app/services/agentes/claude.py:3411
 #, python-brace-format
 msgid "El modelo {original} se ha negado a responder: Claude sigue la sesión con el modelo {nuevo}."
 msgstr ""
 
-#: app/services/agentes/claude.py:3378
+#: app/services/agentes/claude.py:3416
 #, python-brace-format
 msgid "El modelo {original} se ha negado a responder y no hay otro modelo con el que reintentarlo. Reformula tu mensaje o elige otro modelo en Opciones de la sesión."
 msgstr ""
 
-#: app/services/agentes/claude.py:3384
+#: app/services/agentes/claude.py:3422
 #, python-brace-format
 msgid "Claude sigue con el modelo {nuevo} en lugar de {original}."
 msgstr ""
 
-#: app/services/agentes/claude.py:3398
+#: app/services/agentes/claude.py:3436
 #, python-brace-format
 msgid "Advertencia de Claude Code: {texto}"
 msgstr ""
 
-#: app/services/agentes/claude.py:3399
+#: app/services/agentes/claude.py:3437
 #, python-brace-format
 msgid "Claude Code dice: {texto}"
 msgstr ""
 
-#: app/services/agentes/claude.py:3405
+#: app/services/agentes/claude.py:3443
 #, python-brace-format
 msgid "Aviso de Claude Code: {texto}"
 msgstr ""
 
-#: app/services/agentes/claude.py:3415
+#: app/services/agentes/claude.py:3453
 msgid "El modo automático está comprobando si la acción es segura…"
 msgstr ""
 
-#: app/services/agentes/claude.py:3423
+#: app/services/agentes/claude.py:3461
 #, python-brace-format
 msgid "Claude ha actualizado {n} recuerdo en su memoria."
 msgid_plural "Claude ha actualizado {n} recuerdos en su memoria."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/services/agentes/claude.py:3426
+#: app/services/agentes/claude.py:3464
 #, python-brace-format
 msgid "Claude ha guardado {n} recuerdo en su memoria."
 msgid_plural "Claude ha guardado {n} recuerdos en su memoria."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/services/agentes/claude.py:3436
+#: app/services/agentes/claude.py:3474
 msgid "Claude está compactando la conversación para liberar contexto. Puede tardar un poco."
 msgstr ""
 
-#: app/services/agentes/claude.py:3442
+#: app/services/agentes/claude.py:3480
 #, python-brace-format
 msgid "Claude no ha podido compactar la conversación. Motivo: {error}"
 msgstr ""
 
-#: app/services/agentes/claude.py:3443
+#: app/services/agentes/claude.py:3481
 msgid "Claude no ha podido compactar la conversación."
 msgstr ""
 
-#: app/services/agentes/claude.py:3453
+#: app/services/agentes/claude.py:3491
 #, python-brace-format
 msgid "Claude ha pasado al modo «{modo}»."
 msgstr ""
 
-#: app/services/agentes/claude.py:3463
+#: app/services/agentes/claude.py:3501
 #, python-brace-format
 msgid "el servicio ha respondido con el código {codigo}"
 msgstr ""
 
-#: app/services/agentes/claude.py:3465
+#: app/services/agentes/claude.py:3503
 msgid "no se ha podido conectar"
 msgstr ""
 
-#: app/services/agentes/claude.py:3467
+#: app/services/agentes/claude.py:3505
 msgid "el servicio no ha respondido a tiempo"
 msgstr ""
 
-#: app/services/agentes/claude.py:3468
+#: app/services/agentes/claude.py:3506
 #, python-brace-format
 msgid "Problema con el servicio de Claude: {motivo}."
 msgstr ""
 
-#: app/services/agentes/claude.py:3475
+#: app/services/agentes/claude.py:3513
 #, python-brace-format
 msgid "Problema con el servicio de Claude: {motivo}. Reintento {intento} de {maximo} dentro de {segundos} segundo."
 msgid_plural "Problema con el servicio de Claude: {motivo}. Reintento {intento} de {maximo} dentro de {segundos} segundos."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/services/agentes/claude.py:3479
+#: app/services/agentes/claude.py:3517
 #, python-brace-format
 msgid "Problema con el servicio de Claude: {motivo}. Reintento {intento} de {maximo}."
 msgstr ""
 
-#: app/services/agentes/claude.py:3482
+#: app/services/agentes/claude.py:3520
 #, python-brace-format
 msgid "Problema con el servicio de Claude: {motivo}. Reintento {intento} dentro de {segundos} segundo."
 msgid_plural "Problema con el servicio de Claude: {motivo}. Reintento {intento} dentro de {segundos} segundos."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/services/agentes/claude.py:3486
+#: app/services/agentes/claude.py:3524
 #, python-brace-format
 msgid "Problema con el servicio de Claude: {motivo}. Reintento {intento}."
 msgstr ""
 
-#: app/services/agentes/claude.py:3636
+#: app/services/agentes/claude.py:3674
 #, python-brace-format
 msgid "Claude ha consultado a su asesor ({modelo})."
 msgstr ""
 
-#: app/services/agentes/claude.py:3637
+#: app/services/agentes/claude.py:3675
 msgid "Claude ha consultado a su asesor."
 msgstr ""
 
-#: app/services/agentes/claude.py:3639
+#: app/services/agentes/claude.py:3677
 msgid "El asesor es Fable: puede gastar tu cuota de Fable o créditos de uso aunque la sesión use otro modelo."
 msgstr ""
 
-#: app/services/agentes/claude.py:3659
+#: app/services/agentes/claude.py:3697
 #, python-brace-format
 msgid "Dice: {texto}"
 msgstr ""
 
-#: app/services/agentes/claude.py:3661
+#: app/services/agentes/claude.py:3699
 msgid "sin salida"
 msgstr ""
 
-#: app/services/agentes/claude.py:3662
+#: app/services/agentes/claude.py:3700
 #, python-brace-format
 msgid "Falló: {texto}"
 msgstr ""
 
-#: app/services/agentes/claude.py:3662
+#: app/services/agentes/claude.py:3700
 #, python-brace-format
 msgid "Resultado: {texto}"
 msgstr ""
 
-#: app/services/agentes/claude.py:3672 app/services/agentes/claude.py:3681
+#: app/services/agentes/claude.py:3710 app/services/agentes/claude.py:3719
 msgid "Claude está pensando..."
 msgstr ""
 
-#: app/services/agentes/claude.py:3760
+#: app/services/agentes/claude.py:3798
 #, python-brace-format
 msgid "Claude ha programado volver a esto dentro de {n} minuto."
 msgid_plural "Claude ha programado volver a esto dentro de {n} minutos."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/services/agentes/claude.py:3764
+#: app/services/agentes/claude.py:3802
 msgid "Claude ha programado una tarea que se repite."
 msgstr ""
 
-#: app/services/agentes/claude.py:3768
+#: app/services/agentes/claude.py:3806
 #, python-brace-format
 msgid "Claude está vigilando: {d}."
 msgstr ""
 
-#: app/services/agentes/claude.py:3769
+#: app/services/agentes/claude.py:3807
 msgid "Claude ha empezado a vigilar algo en segundo plano."
 msgstr ""
 
-#: app/services/agentes/claude.py:3774
+#: app/services/agentes/claude.py:3812
 msgid "No llegará a hacerse: Claude Code se cierra al acabar cada mensaje (Preferencias, Agentes, «Mantener Claude Code abierto entre mensajes»)."
 msgstr ""
 
-#: app/services/agentes/claude.py:3777
+#: app/services/agentes/claude.py:3815
 msgid "Ctrl+IA mantiene Claude Code abierto hasta entonces."
 msgstr ""
 
-#: app/services/agentes/claude.py:3858
+#: app/services/agentes/claude.py:3896
 msgid "El modo rápido de Claude Code está activo: sus respuestas se cobran siempre en créditos de uso, aparte de tu plan. Para apagarlo, escribe /fast."
 msgstr ""
 
-#: app/services/agentes/claude.py:3862
+#: app/services/agentes/claude.py:3900
 msgid "El modo rápido de Claude Code se ha apagado."
 msgstr ""
 
-#: app/services/agentes/claude.py:3869
+#: app/services/agentes/claude.py:3907
 msgid "El turno se ha parado porque el modo automático no ha podido comprobar si una acción era segura. Vuelve a intentarlo, o cambia a «Preguntar antes de cada acción» en Opciones de la sesión para aprobarla tú."
 msgstr ""
 
-#: app/services/agentes/claude.py:3891
+#: app/services/agentes/claude.py:3929
 #, python-brace-format
 msgid "No se permitió: {accion}"
 msgstr ""
 
-#: app/services/agentes/claude.py:3897
+#: app/services/agentes/claude.py:3935
 msgid "Claude terminó con un error."
 msgstr ""
 
-#: app/services/agentes/claude.py:3903
+#: app/services/agentes/claude.py:3941
 msgid "Claude Code no tiene la sesión iniciada en este equipo. Ve a Herramientas, Agentes instalados, elige Claude Code y pulsa «Iniciar sesión»."
 msgstr ""
 
-#: app/services/agentes/claude.py:3906
+#: app/services/agentes/claude.py:3944
 #, python-brace-format
 msgid "Tu Claude Code (versión {version}) es demasiado antiguo para este modelo: hace falta la {necesaria} o posterior. Actualízalo escribiendo «claude update» en una consola y vuelve a enviar el mensaje, o elige otro modelo en «Opciones de la sesión» (Ctrl+Mayús+O). Si no se actualiza solo, puede que tengas desactivadas sus actualizaciones automáticas."
 msgstr ""
 
 #. Traductores: {ventana} es el nombre del límite, como «el límite de la semana».
-#: app/services/agentes/claude.py:3972
+#: app/services/agentes/claude.py:4010
 #, python-brace-format
 msgid "{ventana}: has usado el {porcentaje} %."
 msgstr ""
 
-#: app/services/agentes/claude.py:3980
+#: app/services/agentes/claude.py:4018
 msgid "el límite de tu suscripción"
 msgstr ""
 
 #. Traductores: {ventana} es «el límite de la semana»...; {cuando}, «a las 18:30» o «el 14/11 a las 18:30».
-#: app/services/agentes/claude.py:3984
+#: app/services/agentes/claude.py:4022
 #, python-brace-format
 msgid "Has llegado a {ventana}: Claude no puede seguir hasta que se reinicie {cuando}."
 msgstr ""
 
-#: app/services/agentes/claude.py:3987
+#: app/services/agentes/claude.py:4025
 #, python-brace-format
 msgid "Has llegado a {ventana}: Claude no puede seguir hasta que se reinicie."
 msgstr ""
 
-#: app/services/agentes/claude.py:4018
+#: app/services/agentes/claude.py:4056
 #, python-brace-format
 msgid "Claude Code dice que este turno ya se cobra en créditos de uso, por encima de lo que incluye tu plan para {modelo}, y Ctrl+IA lo ha detenido. La petición que lo pasó puede haberse cobrado. Para seguir, vuelve a enviar y elige «Usar créditos de uso», o cambia de modelo en Opciones de la sesión (Ctrl+Mayús+O)."
 msgstr ""
 
-#: app/services/agentes/claude.py:4028
+#: app/services/agentes/claude.py:4066
 msgid "Claude está gastando créditos de uso: has pasado lo que incluye tu plan y lo que sigue se cobra aparte. Puedes detenerlo con Control+punto."
 msgstr ""
 
-#: app/services/agentes/claude.py:4088
+#: app/services/agentes/claude.py:4126
 #, python-brace-format
 msgid "Ya hay {n} sesiones con control remoto en línea, el máximo de Preferencias, Agentes: esta no se queda en línea tras responder."
 msgstr ""
 
-#: app/services/agentes/claude.py:4095
+#: app/services/agentes/claude.py:4133
 #, python-brace-format
 msgid "Sigue en línea para el control remoto hasta las {hora}: puedes escribirle desde claude.ai o el móvil. Control+punto la desconecta."
 msgstr ""
 
-#: app/services/agentes/claude.py:4183
+#: app/services/agentes/claude.py:4221
 msgid "Claude Code se ha cerrado sin confirmar que recogiera tu mensaje."
 msgstr ""
 
-#: app/services/agentes/claude.py:4199
+#: app/services/agentes/claude.py:4237
 msgid "Claude Code se cerró antes de que terminara."
 msgstr ""
 
-#: app/services/agentes/claude.py:4233
+#: app/services/agentes/claude.py:4271
 #, python-brace-format
 msgid "Claude Code se ha cerrado con {n} tarea en segundo plano sin terminar ({tareas}): se ha perdido."
 msgid_plural "Claude Code se ha cerrado con {n} tareas en segundo plano sin terminar ({tareas}): se han perdido."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/services/agentes/claude.py:4237
+#: app/services/agentes/claude.py:4275
 #, python-brace-format
 msgid "Claude Code se ha cerrado con {n} tarea en segundo plano sin terminar: se ha perdido."
 msgid_plural "Claude Code se ha cerrado con {n} tareas en segundo plano sin terminar: se han perdido."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/services/agentes/claude.py:4251
+#: app/services/agentes/claude.py:4289
 msgid "Claude Code necesita que inicies sesión. Usa «Iniciar sesión» en «Agentes instalados»."
 msgstr ""
 
-#: app/services/agentes/claude.py:4253
+#: app/services/agentes/claude.py:4291
 #, python-brace-format
 msgid "Claude Code se cerró sin responder (código {codigo}). Detalle: {detalle}"
 msgstr ""
 
-#: app/services/agentes/claude.py:4255
+#: app/services/agentes/claude.py:4293
 #, python-brace-format
 msgid "Claude Code se cerró sin responder (código {codigo})."
 msgstr ""
 
-#: app/services/agentes/claude.py:4264
+#: app/services/agentes/claude.py:4302
 msgid "Tu mensaje en cola no se ha enviado: vuelve al cuadro de respuesta. Envíalo otra vez si quieres seguir con créditos de uso."
 msgstr ""
 
-#: app/services/agentes/claude.py:4293
+#: app/services/agentes/claude.py:4331
 msgid "Ctrl+IA no admite esta petición"
 msgstr ""
 
-#: app/services/agentes/claude.py:4316
+#: app/services/agentes/claude.py:4354
 #, python-brace-format
 msgid "El subagente «{subagente}» te propone un plan"
 msgstr ""
 
-#: app/services/agentes/claude.py:4317
+#: app/services/agentes/claude.py:4355
 msgid "Claude te propone un plan"
 msgstr ""
 
-#: app/services/agentes/claude.py:4322
+#: app/services/agentes/claude.py:4360
 msgid "Aprobar y aceptar las ediciones"
 msgstr ""
 
-#: app/services/agentes/claude.py:4323
+#: app/services/agentes/claude.py:4361
 msgid "Claude empieza a trabajar y modifica archivos sin preguntar cada vez."
 msgstr ""
 
-#: app/services/agentes/claude.py:4324
+#: app/services/agentes/claude.py:4362
 msgid "Aprobar y preguntar cada cambio"
 msgstr ""
 
-#: app/services/agentes/claude.py:4325
+#: app/services/agentes/claude.py:4363
 msgid "Claude empieza a trabajar pero sigue pidiendo permiso para cada acción."
 msgstr ""
 
-#: app/services/agentes/claude.py:4327
+#: app/services/agentes/claude.py:4365
 msgid "Aprobar sin empezar todavía"
 msgstr ""
 
-#: app/services/agentes/claude.py:4328
+#: app/services/agentes/claude.py:4366
 msgid "El plan está bien, pero Claude sigue en «Solo planificar» y no cambia nada hasta que se lo pidas."
 msgstr ""
 
-#: app/services/agentes/claude.py:4330
+#: app/services/agentes/claude.py:4368
 msgid "Seguir planificando"
 msgstr ""
 
-#: app/services/agentes/claude.py:4331
+#: app/services/agentes/claude.py:4369
 msgid "Claude no hace nada todavía; puedes escribirle qué cambiar del plan."
 msgstr ""
 
-#: app/services/agentes/claude.py:4358 app/services/agentes/claude.py:4360 app/services/agentes/claude.py:4362
+#: app/services/agentes/claude.py:4396 app/services/agentes/claude.py:4398 app/services/agentes/claude.py:4400
 msgctxt "subagente"
 msgid "sin nombre"
 msgstr ""
 
-#: app/services/agentes/claude.py:4373 app/services/agentes/codex.py:2135 app/services/agentes/codex.py:2158 app/services/agentes/codex.py:2554 app/services/agentes/codex.py:2711 app/services/agentes/codex.py:2780 app/services/agentes/codex.py:3274 app/services/agentes/codex.py:3316
+#: app/services/agentes/claude.py:4411 app/services/agentes/codex.py:2135 app/services/agentes/codex.py:2158 app/services/agentes/codex.py:2554 app/services/agentes/codex.py:2711 app/services/agentes/codex.py:2780 app/services/agentes/codex.py:3274 app/services/agentes/codex.py:3316
 #, python-brace-format
 msgid "Motivo: {motivo}"
 msgstr ""
 
-#: app/services/agentes/claude.py:4380
+#: app/services/agentes/claude.py:4418
 #, python-brace-format
 msgid "El subagente «{subagente}» quiere usar «{herramienta}» del servidor MCP «{servidor}»"
 msgstr ""
 
-#: app/services/agentes/claude.py:4383
+#: app/services/agentes/claude.py:4421
 #, python-brace-format
 msgid "Claude quiere usar «{herramienta}» del servidor MCP «{servidor}»"
 msgstr ""
 
-#: app/services/agentes/claude.py:4384
+#: app/services/agentes/claude.py:4422
 #, python-brace-format
 msgid ""
 "Servidor MCP: {servidor}\n"
 "Herramienta: {herramienta}"
 msgstr ""
 
-#: app/services/agentes/claude.py:4386
+#: app/services/agentes/claude.py:4424
 #, python-brace-format
 msgid "El subagente «{subagente}» quiere usar «{herramienta}»"
 msgstr ""
 
-#: app/services/agentes/claude.py:4388
+#: app/services/agentes/claude.py:4426
 #, python-brace-format
 msgid "Claude quiere usar «{herramienta}»"
 msgstr ""
 
-#: app/services/agentes/claude.py:4389 app/services/agentes/codex.py:2552 app/services/agentes/codex.py:3272 app/services/agentes/codex.py:3308
+#: app/services/agentes/claude.py:4427 app/services/agentes/codex.py:2552 app/services/agentes/codex.py:3272 app/services/agentes/codex.py:3308
 #, python-brace-format
 msgid "Carpeta: {carpeta}"
 msgstr ""
 
-#: app/services/agentes/claude.py:4391
+#: app/services/agentes/claude.py:4429
 msgid "En el modo «Solo planificar», Claude Code pregunta siempre por las herramientas MCP que pueden cambiar algo, aunque las hayas permitido antes."
 msgstr ""
 
-#: app/services/agentes/claude.py:4402
+#: app/services/agentes/claude.py:4440
 #, python-brace-format
 msgid "No volverá a preguntar por esta misma acción mientras dure esta sesión. Además, Claude podrá trabajar en {carpetas} como en la carpeta de la sesión."
 msgstr ""
 
-#: app/services/agentes/claude.py:4404
+#: app/services/agentes/claude.py:4442
 #, python-brace-format
 msgid "Si lo permites durante esta sesión, Claude podrá trabajar también en: {carpetas}"
 msgstr ""
 
-#: app/services/agentes/claude.py:4406
+#: app/services/agentes/claude.py:4444
 msgid "No volverá a preguntar por esta misma acción mientras dure esta sesión."
 msgstr ""
 
-#: app/services/agentes/claude.py:4407 app/services/agentes/codex.py:331 app/services/agentes/codex.py:3181 app/services/agentes/codex.py:3182 app/services/agentes/codex.py:3183 app/services/agentes/codex.py:3283 app/services/agentes/elicitacion.py:162
+#: app/services/agentes/claude.py:4445 app/services/agentes/codex.py:331 app/services/agentes/codex.py:3181 app/services/agentes/codex.py:3182 app/services/agentes/codex.py:3183 app/services/agentes/codex.py:3283 app/services/agentes/elicitacion.py:162
 msgid "Permitir durante esta sesión"
 msgstr ""
 
-#: app/services/agentes/claude.py:4411
+#: app/services/agentes/claude.py:4449
 #, python-brace-format
 msgid "Permitir todo «{servidor}» durante esta sesión"
 msgstr ""
 
-#: app/services/agentes/claude.py:4412
+#: app/services/agentes/claude.py:4450
 #, python-brace-format
 msgid "Todas las herramientas del servidor MCP «{servidor}», sin preguntar, mientras dure esta sesión."
 msgstr ""
 
-#: app/services/agentes/claude.py:4415
+#: app/services/agentes/claude.py:4453
 msgid "Permitir siempre en esta carpeta"
 msgstr ""
 
-#: app/services/agentes/claude.py:4416
+#: app/services/agentes/claude.py:4454
 msgid "Claude Code lo apunta en el archivo .claude\\settings.local.json de la carpeta y no volverá a preguntar por esto en ninguna conversación de esa carpeta. Se quita en Herramientas, Configuración de los agentes."
 msgstr ""
 
-#: app/services/agentes/claude.py:4420
+#: app/services/agentes/claude.py:4458
 #, python-brace-format
 msgid "Permitir todo «{servidor}» siempre en esta carpeta"
 msgstr ""
 
-#: app/services/agentes/claude.py:4421
+#: app/services/agentes/claude.py:4459
 #, python-brace-format
 msgid "Todas las herramientas del servidor MCP «{servidor}», sin preguntar, en todas las conversaciones de esta carpeta. Claude Code lo apunta en .claude\\settings.local.json."
 msgstr ""
 
-#: app/services/agentes/claude.py:4424
+#: app/services/agentes/claude.py:4462
 msgid "Permitir y aceptar todas las ediciones"
 msgstr ""
 
-#: app/services/agentes/claude.py:4425
+#: app/services/agentes/claude.py:4463
 msgid "Cambia la sesión al modo «Aceptar las ediciones de archivos»."
 msgstr ""
 
-#: app/services/agentes/claude.py:4465 app/services/agentes/claude.py:4542
+#: app/services/agentes/claude.py:4503 app/services/agentes/claude.py:4580
 msgid "otra sesión de Claude"
 msgstr ""
 
-#: app/services/agentes/claude.py:4470
+#: app/services/agentes/claude.py:4508
 #, python-brace-format
 msgid "Claude Code ha retenido un mensaje de {remitente}; todavía no le llega a Claude."
 msgstr ""
 
-#: app/services/agentes/claude.py:4478
+#: app/services/agentes/claude.py:4516
 msgid "Entregar a Claude"
 msgstr ""
 
-#: app/services/agentes/claude.py:4481
+#: app/services/agentes/claude.py:4519
 msgid "Entregar este y los siguientes de tus sesiones"
 msgstr ""
 
-#: app/services/agentes/claude.py:4482
+#: app/services/agentes/claude.py:4520
 msgid "Entregar este y los siguientes de cualquier sesión"
 msgstr ""
 
-#: app/services/agentes/claude.py:4483
+#: app/services/agentes/claude.py:4521
 msgid "Hasta que acabe esta conversación, los mensajes así llegan a Claude sin preguntar."
 msgstr ""
 
-#: app/services/agentes/claude.py:4485
+#: app/services/agentes/claude.py:4523
 msgid "Cuidado: esta sesión trabaja sin pedir permiso, así que Claude hará lo que le pidan sin preguntarte."
 msgstr ""
 
-#: app/services/agentes/claude.py:4488
+#: app/services/agentes/claude.py:4526
 msgid "Descartar"
 msgstr ""
 
-#: app/services/agentes/claude.py:4489
+#: app/services/agentes/claude.py:4527
 #, python-brace-format
 msgid "Otra sesión de Claude ({remitente}) quiere escribir a esta. Claude Code lo ha retenido: solo le llega si lo entregas. Lo que pida no es tuyo: no lo entregues si no sabes de dónde viene."
 msgstr ""
 
-#: app/services/agentes/claude.py:4492
+#: app/services/agentes/claude.py:4530
 #, python-brace-format
 msgid "Mensaje: {texto}"
 msgstr ""
 
-#: app/services/agentes/claude.py:4493
+#: app/services/agentes/claude.py:4531
 #, python-brace-format
 msgid "Mensaje retenido de {remitente}"
 msgstr ""
 
-#: app/services/agentes/claude.py:4503
+#: app/services/agentes/claude.py:4541
 #, python-brace-format
 msgid "El mensaje de {remitente} ha llegado a Claude."
 msgstr ""
 
-#: app/services/agentes/claude.py:4505
+#: app/services/agentes/claude.py:4543
 msgid "no se ha entregado"
 msgstr ""
 
-#: app/services/agentes/claude.py:4506
+#: app/services/agentes/claude.py:4544
 #, python-brace-format
 msgid "El mensaje retenido de {remitente} {final}."
 msgstr ""
 
-#: app/services/agentes/claude.py:4543
+#: app/services/agentes/claude.py:4581
 #, python-brace-format
 msgid "Mensaje de otra sesión de Claude ({remitente})"
 msgstr ""
 
-#: app/services/agentes/claude.py:4545
+#: app/services/agentes/claude.py:4583
 #, python-brace-format
 msgid "Mensaje del canal {canal}"
 msgstr ""
 
-#: app/services/agentes/claude.py:4591
+#: app/services/agentes/claude.py:4629
 #, python-brace-format
 msgid "El subagente «{subagente}» te hace una pregunta"
 msgstr ""
 
-#: app/services/agentes/claude.py:4592
+#: app/services/agentes/claude.py:4630
 msgid "Claude te hace una pregunta"
 msgstr ""
 
-#: app/services/agentes/claude.py:4597 app/services/agentes/codex.py:3261 app/services/preguntas_escritas.py:290
+#: app/services/agentes/claude.py:4635 app/services/agentes/codex.py:3261 app/services/preguntas_escritas.py:290
 msgid "Responder"
 msgstr ""
 
-#: app/services/agentes/claude.py:4598 app/services/agentes/codex.py:3262 app/services/preguntas_escritas.py:292
+#: app/services/agentes/claude.py:4636 app/services/agentes/codex.py:3262 app/services/preguntas_escritas.py:292
 msgid "No responder"
 msgstr ""
 
-#: app/services/agentes/claude.py:4612
+#: app/services/agentes/claude.py:4650
 msgid "El usuario no ha querido responder."
 msgstr ""
 
-#: app/services/agentes/claude.py:4627
+#: app/services/agentes/claude.py:4665
 msgid "Has aprobado el plan sin empezarlo: Claude sigue en «Solo planificar» y no cambiará nada hasta que se lo pidas."
 msgstr ""
 
-#: app/services/agentes/claude.py:4629
+#: app/services/agentes/claude.py:4667
 msgid "El usuario aprueba el plan, pero no empieces a ponerlo en marcha todavía. Sigue en modo plan y no cambies nada. Si te pidió una incidencia o un plan escrito, dilo y para; te dirá cuándo empezar."
 msgstr ""
 
-#: app/services/agentes/claude.py:4632
+#: app/services/agentes/claude.py:4670
 msgid "Sigue planificando; el usuario aún no aprueba el plan."
 msgstr ""
 
-#: app/services/agentes/claude.py:4702
+#: app/services/agentes/claude.py:4740
 msgid "Claude Code no tiene activado guardar el estado de los archivos en esta sesión."
 msgstr ""
 
-#: app/services/agentes/claude.py:4709
+#: app/services/agentes/claude.py:4747
 msgid "Claude Code no guardó el estado de los archivos de ese mensaje: no se puede deshacer."
 msgstr ""
 
-#: app/services/agentes/claude.py:4714
+#: app/services/agentes/claude.py:4752
 #, python-brace-format
 msgid "Claude Code no ha podido deshacer los cambios: {error}"
 msgstr ""
 
-#: app/services/agentes/claude.py:4714
+#: app/services/agentes/claude.py:4752
 msgid "error sin detalle"
 msgstr ""
 
-#: app/services/agentes/claude.py:4960
+#: app/services/agentes/claude.py:4998
 msgid "Todavía no hay ninguna respuesta terminada en esta conversación: espera a que Claude responda y vuelve a preguntar."
 msgstr ""
 
-#: app/services/agentes/claude.py:5110 app/ui/dialogos/preguntar_aparte.py:40
+#: app/services/agentes/claude.py:5148 app/ui/dialogos/preguntar_aparte.py:40
 #, python-brace-format
 msgid ""
 "Pregunta: {pregunta}\n"
 "Respuesta: {respuesta}"
 msgstr ""
 
-#: app/services/agentes/claude.py:5117
+#: app/services/agentes/claude.py:5155
 msgid "[Contexto: preguntas aparte que ya te hice sobre esta conversación, con tus respuestas. No forman parte de la conversación.]"
 msgstr ""
 
-#: app/services/agentes/claude.py:5118
+#: app/services/agentes/claude.py:5156
 msgid "[Fin del contexto. Mi pregunta nueva es:]"
 msgstr ""
 
-#: app/services/agentes/claude.py:5142
+#: app/services/agentes/claude.py:5180
 msgid "Una pregunta aparte no puede pedir nada"
 msgstr ""
 
-#: app/services/agentes/claude.py:5145
+#: app/services/agentes/claude.py:5183
 msgid "Claude Code iba a usar una clave de API y podría cobrarte por uso: no se ha preguntado. Si de verdad quieres usarla, actívalo en Preferencias, Agentes."
 msgstr ""
 
-#: app/services/agentes/claude.py:5180 app/services/agentes/claude.py:5182 app/services/agentes/claude.py:5188
+#: app/services/agentes/claude.py:5218 app/services/agentes/claude.py:5220 app/services/agentes/claude.py:5226
 msgid "Pregunta cancelada."
 msgstr ""
 
-#: app/services/agentes/claude.py:5202
+#: app/services/agentes/claude.py:5240
 msgid "Claude Code no encuentra la última respuesta terminada de esta conversación: vuelve a preguntar cuando Claude haya respondido otra vez."
 msgstr ""
 
-#: app/services/agentes/claude.py:5205
+#: app/services/agentes/claude.py:5243
 msgid "Claude Code ya no tiene guardada esta conversación: no se puede preguntar sobre ella."
 msgstr ""
 
-#: app/services/agentes/claude.py:5207
+#: app/services/agentes/claude.py:5245
 #, python-brace-format
 msgid "Claude no ha podido responder a la pregunta. Detalle: {detalle}"
 msgstr ""
 
-#: app/services/agentes/claude.py:5208
+#: app/services/agentes/claude.py:5246
 msgid "Claude no ha podido responder a la pregunta."
 msgstr ""
 
@@ -4952,11 +4956,11 @@ msgstr ""
 msgid "Rechazar"
 msgstr ""
 
-#: app/services/agentes/elicitacion.py:216 app/services/informe.py:359 app/services/informe.py:399 app/services/informe.py:399 app/services/informe.py:400 app/services/informe.py:400 app/ui/dialogos/equipos_ssh.py:190 app/ui/dialogos/memoria.py:221 app/ui/vp_sesiones.py:1665 app/ui/vp_sesiones.py:1666 app/ui/vp_sesiones.py:1667
+#: app/services/agentes/elicitacion.py:216 app/services/informe.py:359 app/services/informe.py:399 app/services/informe.py:399 app/services/informe.py:400 app/services/informe.py:400 app/ui/dialogos/equipos_ssh.py:190 app/ui/dialogos/memoria.py:221 app/ui/vp_sesiones.py:1668 app/ui/vp_sesiones.py:1669 app/ui/vp_sesiones.py:1670
 msgid "Sí"
 msgstr ""
 
-#: app/services/agentes/elicitacion.py:216 app/services/informe.py:399 app/services/informe.py:399 app/services/informe.py:400 app/services/informe.py:400 app/ui/dialogo_preferencias.py:358 app/ui/dialogos/equipos_ssh.py:190 app/ui/dialogos/memoria.py:221 app/ui/vp_sesiones.py:145 app/ui/vp_sesiones.py:1665 app/ui/vp_sesiones.py:1666 app/ui/vp_sesiones.py:1667
+#: app/services/agentes/elicitacion.py:216 app/services/informe.py:399 app/services/informe.py:399 app/services/informe.py:400 app/services/informe.py:400 app/ui/dialogo_preferencias.py:358 app/ui/dialogos/equipos_ssh.py:190 app/ui/dialogos/memoria.py:221 app/ui/vp_sesiones.py:145 app/ui/vp_sesiones.py:1668 app/ui/vp_sesiones.py:1669 app/ui/vp_sesiones.py:1670
 msgid "No"
 msgstr ""
 
@@ -6575,7 +6579,7 @@ msgstr ""
 msgid "Detallado"
 msgstr ""
 
-#: app/services/config_agentes/catalogo_codex.py:56 app/services/config_agentes/catalogo_codex.py:139 app/services/informe.py:357 app/services/informe.py:361 app/ui/dialogos/informe.py:116 app/ui/dialogos/nueva_sesion.py:351 app/ui/vp_sesiones.py:147 app/ui/vp_sesiones.py:1664
+#: app/services/config_agentes/catalogo_codex.py:56 app/services/config_agentes/catalogo_codex.py:139 app/services/informe.py:357 app/services/informe.py:361 app/ui/dialogos/informe.py:116 app/ui/dialogos/nueva_sesion.py:351 app/ui/vp_sesiones.py:147 app/ui/vp_sesiones.py:1667
 msgid "Ninguno"
 msgstr ""
 
@@ -8493,15 +8497,15 @@ msgstr ""
 msgid "No se pueden usar los escritorios virtuales en esta versión de Windows."
 msgstr ""
 
-#: app/services/exportar.py:60 app/services/exportar.py:449 app/services/filtro_sesiones.py:18 app/services/gestor.py:153 app/services/informe.py:345 app/services/informe.py:384 app/ui/dialogo_preferencias.py:329 app/ui/dialogo_preferencias.py:352 app/ui/dialogos/agentes.py:106 app/ui/dialogos/copias.py:236 app/ui/dialogos/informe.py:41 app/ui/dialogos/informe.py:65 app/ui/dialogos/intercambio.py:79 app/ui/dialogos/memoria.py:140 app/ui/vp_sesiones.py:37 app/ui/vp_sesiones.py:1054
+#: app/services/exportar.py:60 app/services/exportar.py:449 app/services/filtro_sesiones.py:18 app/services/gestor.py:153 app/services/informe.py:345 app/services/informe.py:384 app/ui/dialogo_preferencias.py:329 app/ui/dialogo_preferencias.py:352 app/ui/dialogos/agentes.py:106 app/ui/dialogos/copias.py:236 app/ui/dialogos/informe.py:41 app/ui/dialogos/informe.py:65 app/ui/dialogos/intercambio.py:79 app/ui/dialogos/memoria.py:140 app/ui/vp_sesiones.py:37 app/ui/vp_sesiones.py:1057
 msgid "Agente"
 msgstr ""
 
-#: app/services/exportar.py:61 app/services/exportar.py:449 app/services/informe.py:356 app/services/informe.py:386 app/ui/dialogo_preferencias.py:330 app/ui/dialogo_preferencias.py:353 app/ui/dialogos/copias.py:236 app/ui/dialogos/gestor_skills.py:449 app/ui/dialogos/informe.py:43 app/ui/dialogos/informe.py:66 app/ui/dialogos/listas.py:351 app/ui/vp_sesiones.py:38 app/ui/vp_sesiones.py:1054
+#: app/services/exportar.py:61 app/services/exportar.py:449 app/services/informe.py:356 app/services/informe.py:386 app/ui/dialogo_preferencias.py:330 app/ui/dialogo_preferencias.py:353 app/ui/dialogos/copias.py:236 app/ui/dialogos/gestor_skills.py:449 app/ui/dialogos/informe.py:43 app/ui/dialogos/informe.py:66 app/ui/dialogos/listas.py:351 app/ui/vp_sesiones.py:38 app/ui/vp_sesiones.py:1057
 msgid "Carpeta"
 msgstr ""
 
-#: app/services/exportar.py:63 app/services/exportar.py:449 app/services/filtro_sesiones.py:20 app/services/informe.py:346 app/services/informe.py:384 app/ui/dialogo_preferencias.py:330 app/ui/dialogo_preferencias.py:353 app/ui/dialogos/informe.py:41 app/ui/dialogos/intercambio.py:79 app/ui/dialogos/servidores_mcp.py:34 app/ui/vp_sesiones.py:40 app/ui/vp_sesiones.py:1054
+#: app/services/exportar.py:63 app/services/exportar.py:449 app/services/filtro_sesiones.py:20 app/services/informe.py:346 app/services/informe.py:384 app/ui/dialogo_preferencias.py:330 app/ui/dialogo_preferencias.py:353 app/ui/dialogos/informe.py:41 app/ui/dialogos/intercambio.py:79 app/ui/dialogos/servidores_mcp.py:34 app/ui/vp_sesiones.py:40 app/ui/vp_sesiones.py:1057
 msgid "Origen"
 msgstr ""
 
@@ -9099,7 +9103,7 @@ msgstr ""
 msgid "El equipo de esta sesión ya no está en Herramientas, «Equipos por SSH»."
 msgstr ""
 
-#: app/services/gestor.py:791 app/services/gestor.py:837 app/services/gestor.py:838 app/services/gestor.py:960 app/services/gestor.py:1762 app/ui/dialogos/agentes.py:107 app/ui/dialogos/buscar.py:129 app/ui/dialogos/favoritos.py:32
+#: app/services/gestor.py:791 app/services/gestor.py:837 app/services/gestor.py:838 app/services/gestor.py:960 app/services/gestor.py:1768 app/ui/dialogos/agentes.py:107 app/ui/dialogos/buscar.py:129 app/ui/dialogos/favoritos.py:32
 msgid "Sesión"
 msgstr ""
 
@@ -9124,7 +9128,7 @@ msgstr ""
 msgid "Esa sesión todavía no tiene nada que continuar"
 msgstr ""
 
-#: app/services/gestor.py:942 app/services/gestor.py:960 app/services/gestor.py:965 app/ui/vp_sesiones.py:746 app/ui/vp_sesiones.py:765 app/ui/vp_sesiones.py:805
+#: app/services/gestor.py:942 app/services/gestor.py:960 app/services/gestor.py:965 app/ui/vp_sesiones.py:749 app/ui/vp_sesiones.py:768 app/ui/vp_sesiones.py:808
 #, python-brace-format
 msgid "{t} (continuación)"
 msgstr ""
@@ -9133,7 +9137,7 @@ msgstr ""
 msgid "Ese agente no está disponible"
 msgstr ""
 
-#: app/services/gestor.py:982 app/services/gestor.py:1185 app/services/gestor.py:1760
+#: app/services/gestor.py:982 app/services/gestor.py:1185 app/services/gestor.py:1766
 msgid "La carpeta de esa sesión ya no existe"
 msgstr ""
 
@@ -9209,138 +9213,138 @@ msgstr ""
 msgid "Solo se puede añadir un mensaje al turno de una conversación abierta"
 msgstr ""
 
-#: app/services/gestor.py:1654
+#: app/services/gestor.py:1660
 msgid "Solo se puede compactar una sesión de Ctrl+IA"
 msgstr ""
 
-#: app/services/gestor.py:1656
+#: app/services/gestor.py:1662
 msgid "Todavía no hay nada que compactar: la conversación no ha empezado"
 msgstr ""
 
-#: app/services/gestor.py:1659
+#: app/services/gestor.py:1665
 msgid "Este agente no deja compactar la conversación desde Ctrl+IA"
 msgstr ""
 
-#: app/services/gestor.py:1661
+#: app/services/gestor.py:1667
 msgid "El agente está trabajando: espera a que termine o detenlo antes de compactar"
 msgstr ""
 
-#: app/services/gestor.py:1662
+#: app/services/gestor.py:1668
 msgid "Has pedido compactar la conversación."
 msgstr ""
 
-#: app/services/gestor.py:1669
+#: app/services/gestor.py:1675
 msgid "La conversación ya no está abierta: sus tareas se detuvieron al cerrarla"
 msgstr ""
 
-#: app/services/gestor.py:1676
+#: app/services/gestor.py:1682
 msgid "La sesión no está trabajando"
 msgstr ""
 
-#: app/services/gestor.py:1688
+#: app/services/gestor.py:1694
 msgid "Esta sesión todavía no tiene ninguna respuesta del agente"
 msgstr ""
 
-#: app/services/gestor.py:1698
+#: app/services/gestor.py:1704
 msgid "Una sesión importada no existe en el agente de este equipo"
 msgstr ""
 
-#: app/services/gestor.py:1702
+#: app/services/gestor.py:1708
 msgid "La sesión ya no existe"
 msgstr ""
 
-#: app/services/gestor.py:1704 app/services/gestor.py:1712
+#: app/services/gestor.py:1710 app/services/gestor.py:1718
 msgid "Esto todavía no se puede hacer con una sesión de otro equipo"
 msgstr ""
 
-#: app/services/gestor.py:1745
+#: app/services/gestor.py:1751
 msgid "Modo desconocido"
 msgstr ""
 
-#: app/services/gestor.py:1749
+#: app/services/gestor.py:1755
 msgid "Este agente no sabe empezar una conversación desde un mensaje"
 msgstr ""
 
-#: app/services/gestor.py:1751
+#: app/services/gestor.py:1757
 msgid "«Reintentar desde aquí» se hace sobre un mensaje tuyo"
 msgstr ""
 
-#: app/services/gestor.py:1754
+#: app/services/gestor.py:1760
 msgid "Ese mensaje no tiene la marca que necesita el agente para cortar ahí la conversación. Suele pasar con mensajes de antes de la versión 1.6.0 de Ctrl+IA o que no llegaron al agente."
 msgstr ""
 
-#: app/services/gestor.py:1758
+#: app/services/gestor.py:1764
 msgid "Esta sesión todavía no existe en el agente"
 msgstr ""
 
-#: app/services/gestor.py:1775
+#: app/services/gestor.py:1781
 #, python-brace-format
 msgid "{t} (reintento)"
 msgstr ""
 
 #. Traductores: título de una sesión copiada desde un mensaje de otra.
-#: app/services/gestor.py:1778
+#: app/services/gestor.py:1784
 #, python-brace-format
 msgid "{t} (bifurcada)"
 msgstr ""
 
-#: app/services/gestor.py:1859
+#: app/services/gestor.py:1865
 msgid "Solo se pueden borrar las sesiones de Ctrl+IA; las demás se pueden ocultar."
 msgstr ""
 
-#: app/services/gestor.py:2000
+#: app/services/gestor.py:2006
 msgid "El agente ha terminado de responder: ya no hace falta volver a enviar tu mensaje cuando se reinicie el límite de uso."
 msgstr ""
 
-#: app/services/gestor.py:2030
+#: app/services/gestor.py:2036
 msgid "Has llegado al límite de uso, pero el agente no ha dicho cuándo se reinicia: Ctrl+IA no volverá a enviar tu mensaje solo. Envíalo otra vez cuando quieras."
 msgstr ""
 
-#: app/services/gestor.py:2048
+#: app/services/gestor.py:2054
 #, python-brace-format
 msgid "Has llegado al límite de uso. Ctrl+IA volverá a enviar tu mensaje cuando se reinicie, a las {hora}. Control+punto lo cancela."
 msgstr ""
 
-#: app/services/gestor.py:2092
+#: app/services/gestor.py:2098
 msgid "El límite de uso se ha reiniciado, pero la sesión ya no es la misma conversación: no se vuelve a enviar tu mensaje."
 msgstr ""
 
-#: app/services/gestor.py:2105
+#: app/services/gestor.py:2111
 #, python-brace-format
 msgid "El límite de uso se ha reiniciado, pero tu mensaje no se ha vuelto a enviar: {motivo}"
 msgstr ""
 
-#: app/services/gestor.py:2110
+#: app/services/gestor.py:2116
 #, python-brace-format
 msgid "El límite de uso se ha reiniciado, pero no se ha podido volver a enviar tu mensaje: {error}"
 msgstr ""
 
-#: app/services/gestor.py:2115
+#: app/services/gestor.py:2121
 msgid "El límite de uso se ha reiniciado: vuelvo a enviar tu mensaje."
 msgstr ""
 
-#: app/services/gestor.py:2259
+#: app/services/gestor.py:2265
 msgid "Permitir y reintentar"
 msgstr ""
 
-#: app/services/gestor.py:2260
+#: app/services/gestor.py:2266
 msgid "Añade la regla de permiso y pide a Antigravity que lo vuelva a intentar."
 msgstr ""
 
-#: app/services/gestor.py:2264
+#: app/services/gestor.py:2270
 msgid "Permitir todo el servidor y reintentar"
 msgstr ""
 
-#: app/services/gestor.py:2265
+#: app/services/gestor.py:2271
 #, python-brace-format
 msgid "Añade la regla {regla}, que permite todas las herramientas de ese servidor MCP, y pide a Antigravity que lo vuelva a intentar."
 msgstr ""
 
-#: app/services/gestor.py:2267
+#: app/services/gestor.py:2273
 msgid "No permitir"
 msgstr ""
 
-#: app/services/gestor.py:2270
+#: app/services/gestor.py:2276
 #, python-brace-format
 msgid "Regla que se añadiría: {regla}"
 msgstr ""
@@ -10232,7 +10236,7 @@ msgstr ""
 msgid "Última actividad"
 msgstr ""
 
-#: app/services/informe.py:356 app/ui/dialogos/copias.py:262 app/ui/dialogos/informe.py:116 app/ui/vp_sesiones.py:139 app/ui/vp_sesiones.py:1660
+#: app/services/informe.py:356 app/ui/dialogos/copias.py:262 app/ui/dialogos/informe.py:116 app/ui/vp_sesiones.py:139 app/ui/vp_sesiones.py:1663
 msgid "Sin carpeta"
 msgstr ""
 
@@ -10240,7 +10244,7 @@ msgstr ""
 msgid "Grupos"
 msgstr ""
 
-#: app/services/informe.py:358 app/ui/dialogo_preferencias.py:359 app/ui/dialogos/ajustes_sesion.py:31 app/ui/dialogos/ajustes_sesion.py:36 app/ui/dialogos/ajustes_sesion.py:39 app/ui/dialogos/ajustes_sesion.py:143 app/ui/dialogos/nueva_sesion.py:587 app/ui/dialogos/nueva_sesion.py:592 app/ui/dialogos/nueva_sesion.py:595 app/ui/dialogos/nueva_sesion.py:686 app/ui/dialogos/sesion_app_claude.py:118 app/ui/dialogos/sesion_app_claude.py:120 app/ui/dialogos/sesion_app_claude.py:205 app/ui/vp_sesiones.py:156 app/ui/vp_sesiones.py:1661 app/ui/vp_sesiones.py:1688
+#: app/services/informe.py:358 app/ui/dialogo_preferencias.py:359 app/ui/dialogos/ajustes_sesion.py:31 app/ui/dialogos/ajustes_sesion.py:36 app/ui/dialogos/ajustes_sesion.py:39 app/ui/dialogos/ajustes_sesion.py:143 app/ui/dialogos/nueva_sesion.py:595 app/ui/dialogos/nueva_sesion.py:600 app/ui/dialogos/nueva_sesion.py:603 app/ui/dialogos/nueva_sesion.py:694 app/ui/dialogos/sesion_app_claude.py:120 app/ui/dialogos/sesion_app_claude.py:122 app/ui/dialogos/sesion_app_claude.py:213 app/ui/vp_sesiones.py:156 app/ui/vp_sesiones.py:1664 app/ui/vp_sesiones.py:1691
 msgid "Predeterminado"
 msgstr ""
 
@@ -10264,7 +10268,7 @@ msgstr ""
 msgid "Problemas al leerla"
 msgstr ""
 
-#: app/services/informe.py:368 app/ui/dialogos/informe.py:128 app/ui/dialogos/informe.py:328 app/ui/vp_sesiones.py:1619
+#: app/services/informe.py:368 app/ui/dialogos/informe.py:128 app/ui/dialogos/informe.py:328 app/ui/vp_sesiones.py:1622
 msgid "Informe de sesiones"
 msgstr ""
 
@@ -12146,7 +12150,7 @@ msgstr ""
 msgid "de esta sesión"
 msgstr ""
 
-#: app/services/servidores_mcp.py:35 app/ui/dialogos/sesion_app_claude.py:61 app/ui/dialogos/sonidos.py:108
+#: app/services/servidores_mcp.py:35 app/ui/dialogos/sesion_app_claude.py:63 app/ui/dialogos/sonidos.py:108
 msgid "de Ctrl+IA"
 msgstr ""
 
@@ -12525,7 +12529,7 @@ msgstr ""
 msgid "&Seleccionar..."
 msgstr ""
 
-#: app/ui/accesibilidad/nombres.py:391 app/ui/dialogo_preferencias.py:731 app/ui/dialogos/config_agentes.py:343 app/ui/dialogos/gestor_skills.py:149 app/ui/dialogos/grupos.py:114 app/ui/dialogos/nueva_sesion.py:321 app/ui/dialogos/sesion_app_claude.py:98
+#: app/ui/accesibilidad/nombres.py:391 app/ui/dialogo_preferencias.py:731 app/ui/dialogos/config_agentes.py:343 app/ui/dialogos/gestor_skills.py:149 app/ui/dialogos/grupos.py:114 app/ui/dialogos/nueva_sesion.py:321 app/ui/dialogos/sesion_app_claude.py:100
 msgid "E&xaminar..."
 msgstr ""
 
@@ -14962,7 +14966,7 @@ msgstr ""
 msgid "Nombre de la sesión en la lista."
 msgstr ""
 
-#: app/ui/dialogos/ajustes_sesion.py:43 app/ui/dialogos/nueva_sesion.py:358 app/ui/dialogos/sesion_app_claude.py:121
+#: app/ui/dialogos/ajustes_sesion.py:43 app/ui/dialogos/nueva_sesion.py:358 app/ui/dialogos/sesion_app_claude.py:123
 msgid "&Modelo:"
 msgstr ""
 
@@ -14978,7 +14982,7 @@ msgstr ""
 msgid "Cuánto piensa el agente antes de responder."
 msgstr ""
 
-#: app/ui/dialogos/ajustes_sesion.py:47 app/ui/dialogos/nueva_sesion.py:363 app/ui/dialogos/sesion_app_claude.py:126
+#: app/ui/dialogos/ajustes_sesion.py:47 app/ui/dialogos/nueva_sesion.py:363 app/ui/dialogos/sesion_app_claude.py:128
 msgid "Modo de &permisos:"
 msgstr ""
 
@@ -14999,7 +15003,7 @@ msgstr ""
 msgid "Cómo escribe el agente sus respuestas en esta sesión: conciso, explicativo... Vale desde el próximo mensaje y no cambia la configuración del agente."
 msgstr ""
 
-#: app/ui/dialogos/ajustes_sesion.py:73 app/ui/dialogos/nueva_sesion.py:382
+#: app/ui/dialogos/ajustes_sesion.py:73 app/ui/dialogos/nueva_sesion.py:390
 msgid "Categoría &de skills:"
 msgstr ""
 
@@ -15007,7 +15011,7 @@ msgstr ""
 msgid "&Skills de la sesión:"
 msgstr ""
 
-#: app/ui/dialogos/ajustes_sesion.py:74 app/ui/dialogos/nueva_sesion.py:383
+#: app/ui/dialogos/ajustes_sesion.py:74 app/ui/dialogos/nueva_sesion.py:391
 msgid "&Ver y gestionar el catálogo de skills..."
 msgstr ""
 
@@ -15942,7 +15946,7 @@ msgstr ""
 msgid "El archivo todavía no existe. Se crea al guardar algún cambio."
 msgstr ""
 
-#: app/ui/dialogos/config_agentes.py:647 app/ui/dialogos/config_agentes.py:652 app/ui/vp_sesiones.py:1160
+#: app/ui/dialogos/config_agentes.py:647 app/ui/dialogos/config_agentes.py:652 app/ui/vp_sesiones.py:1163
 msgid "Abrir en el editor"
 msgstr ""
 
@@ -16479,7 +16483,7 @@ msgstr ""
 msgid "{t}, {a}, {c}"
 msgstr ""
 
-#: app/ui/dialogos/dialogo_agentes.py:415 app/ui/vp_mensajes.py:691 app/ui/vp_sesiones.py:1120
+#: app/ui/dialogos/dialogo_agentes.py:415 app/ui/vp_mensajes.py:691 app/ui/vp_sesiones.py:1123
 msgid "sin carpeta"
 msgstr ""
 
@@ -16965,7 +16969,7 @@ msgstr ""
 msgid "Nota quitada."
 msgstr ""
 
-#: app/ui/dialogos/favoritos.py:189 app/ui/dialogos/grupo.py:528 app/ui/vp_sesiones.py:1383
+#: app/ui/dialogos/favoritos.py:189 app/ui/dialogos/grupo.py:528 app/ui/vp_sesiones.py:1386
 msgid "Copiado."
 msgstr ""
 
@@ -17343,7 +17347,7 @@ msgstr ""
 msgid "Ruta copiada"
 msgstr ""
 
-#: app/ui/dialogos/gestor_skills.py:632 app/ui/dialogos/grupo.py:530 app/ui/dialogos/informar_fallo.py:148 app/ui/dialogos/informe.py:348 app/ui/dialogos/memoria.py:442 app/ui/vp_sesiones.py:1385
+#: app/ui/dialogos/gestor_skills.py:632 app/ui/dialogos/grupo.py:530 app/ui/dialogos/informar_fallo.py:148 app/ui/dialogos/informe.py:348 app/ui/dialogos/memoria.py:442 app/ui/vp_sesiones.py:1388
 msgid "No se pudo usar el portapapeles."
 msgstr ""
 
@@ -17923,7 +17927,7 @@ msgstr ""
 msgid "{n} sesiones quitadas del grupo."
 msgstr ""
 
-#: app/ui/dialogos/grupo.py:441 app/ui/vp_sesiones.py:999
+#: app/ui/dialogos/grupo.py:441 app/ui/vp_sesiones.py:1002
 #, python-brace-format
 msgid "Mover «{t}» a otro grupo"
 msgstr ""
@@ -17964,15 +17968,15 @@ msgstr ""
 msgid "Grupo ordenado."
 msgstr ""
 
-#: app/ui/dialogos/grupo.py:508 app/ui/vp_sesiones.py:826
+#: app/ui/dialogos/grupo.py:508 app/ui/vp_sesiones.py:829
 msgid "&Nuevo título:"
 msgstr ""
 
-#: app/ui/dialogos/grupo.py:508 app/ui/vp_sesiones.py:826
+#: app/ui/dialogos/grupo.py:508 app/ui/vp_sesiones.py:829
 msgid "Renombrar sesión"
 msgstr ""
 
-#: app/ui/dialogos/grupo.py:517 app/ui/vp_sesiones.py:834
+#: app/ui/dialogos/grupo.py:517 app/ui/vp_sesiones.py:837
 msgid "Renombrada."
 msgstr ""
 
@@ -18584,7 +18588,7 @@ msgstr ""
 msgid "Lo exportado lleva todo lo que se dijo en esas sesiones: tus mensajes, las respuestas y, si lo marcas, lo que hicieron las herramientas (órdenes, su salida y los cambios en archivos), donde a veces aparecen contraseñas o claves. Guárdalo en un sitio seguro y no lo compartas. Ctrl+IA no lo sube a ningún sitio: llevarlo al otro equipo es cosa tuya (un lápiz USB, una carpeta compartida...)."
 msgstr ""
 
-#: app/ui/dialogos/intercambio.py:58 app/ui/dialogos/intercambio.py:198 app/ui/dialogos/intercambio.py:207 app/ui/vp_sesiones.py:1436 app/ui/vp_sesiones.py:1473 app/ui/vp_sesiones.py:1491 app/ui/vp_sesiones.py:1494
+#: app/ui/dialogos/intercambio.py:58 app/ui/dialogos/intercambio.py:198 app/ui/dialogos/intercambio.py:207 app/ui/vp_sesiones.py:1439 app/ui/vp_sesiones.py:1476 app/ui/vp_sesiones.py:1494 app/ui/vp_sesiones.py:1497
 msgid "Exportar sesiones"
 msgstr ""
 
@@ -20517,7 +20521,7 @@ msgstr ""
 msgid "«{r}» no puede ser una carpeta de trabajo: quítala de la lista."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:272 app/ui/dialogos/nueva_sesion.py:738 app/ui/dialogos/nueva_sesion.py:748 app/ui/dialogos/nueva_sesion.py:758 app/ui/dialogos/nueva_sesion.py:762 app/ui/dialogos/nueva_sesion.py:765 app/ui/dialogos/nueva_sesion.py:771 app/ui/dialogos/nueva_sesion.py:791 app/ui/dialogos/nueva_sesion.py:861 app/ui/dialogos/nueva_sesion.py:867 app/ui/vp_sesiones.py:674
+#: app/ui/dialogos/nueva_sesion.py:272 app/ui/dialogos/nueva_sesion.py:747 app/ui/dialogos/nueva_sesion.py:757 app/ui/dialogos/nueva_sesion.py:767 app/ui/dialogos/nueva_sesion.py:771 app/ui/dialogos/nueva_sesion.py:774 app/ui/dialogos/nueva_sesion.py:780 app/ui/dialogos/nueva_sesion.py:800 app/ui/dialogos/nueva_sesion.py:870 app/ui/dialogos/nueva_sesion.py:876 app/ui/vp_sesiones.py:674
 msgid "Nueva sesión"
 msgstr ""
 
@@ -20539,11 +20543,11 @@ msgstr ""
 msgid "Dónde trabaja el agente: en este equipo o en uno de los equipos de Herramientas, «Equipos por SSH». Claude Code y Codex funcionan por SSH de forma estable; Gemini CLI, Antigravity CLI y los agentes ACP personalizados, de forma experimental."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:319 app/ui/dialogos/sesion_app_claude.py:94
+#: app/ui/dialogos/nueva_sesion.py:319 app/ui/dialogos/sesion_app_claude.py:96
 msgid "Carpeta de tra&bajo:"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:322 app/ui/dialogos/sesion_app_claude.py:99
+#: app/ui/dialogos/nueva_sesion.py:322 app/ui/dialogos/sesion_app_claude.py:101
 msgid "Abre el cuadro para elegir la carpeta de trabajo."
 msgstr ""
 
@@ -20623,125 +20627,133 @@ msgstr ""
 msgid "Con Claude Code, la sesión entera puede ser uno de sus agentes (los tuyos, los de tus complementos o los suyos, como Explore): trabaja con sus instrucciones y sus herramientas y, si el agente tiene modelo propio, con ese modelo. «Ninguno» es Claude Code como siempre. La lista llega sola al abrir el diálogo."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:383
+#: app/ui/dialogos/nueva_sesion.py:378
+msgid "Usarla también desde el móvil o claude.ai (control remoto)"
+msgstr ""
+
+#: app/ui/dialogos/nueva_sesion.py:379
+msgid "Con Claude Code: la sesión se puede seguir y continuar también desde la app de Claude del móvil o desde claude.ai, con tu cuenta. Ctrl+IA arranca Claude Code nada más crearla, aunque no escribas nada, activa el control remoto y la deja en línea tras cada respuesta el tiempo de Preferencias, Agentes. La conversación pasa a estar también en claude.ai. Se quita en Sesión, «Seguir en claude.ai (control remoto)»."
+msgstr ""
+
+#: app/ui/dialogos/nueva_sesion.py:391
 msgid "Skills del catál&ogo para la sesión:"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:385
+#: app/ui/dialogos/nueva_sesion.py:393
 msgid "Primer me&nsaje (opcional):"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:386
+#: app/ui/dialogos/nueva_sesion.py:394
 msgid "Lo que quieres que haga el agente. Si lo dejas vacío, la sesión se crea y escribes después."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:394
+#: app/ui/dialogos/nueva_sesion.py:402
 msgid "Crear la &sesión"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:395
+#: app/ui/dialogos/nueva_sesion.py:403
 msgid "Crea la sesión y, si has escrito un mensaje, se lo envía al agente."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:428
+#: app/ui/dialogos/nueva_sesion.py:436
 msgid "Carpeta del proyecto donde trabajará el agente. Escríbela, elige una reciente con las flechas o pulsa Examinar."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:430
+#: app/ui/dialogos/nueva_sesion.py:438
 #, python-brace-format
 msgid "Si escribes solo un nombre (o una ruta que no empieza por la unidad), se busca dentro de tu carpeta base de proyectos, {base}; si no existe, se te ofrece crearla."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:463
+#: app/ui/dialogos/nueva_sesion.py:471
 msgid "(la carpeta de trabajo no existe)"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:472
+#: app/ui/dialogos/nueva_sesion.py:480
 msgid "Buscando ramas…"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:497
+#: app/ui/dialogos/nueva_sesion.py:505
 msgid "(no hay ramas)"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:502
+#: app/ui/dialogos/nueva_sesion.py:510
 #, python-brace-format
 msgid "{n} ramas"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:557
+#: app/ui/dialogos/nueva_sesion.py:565
 msgid "Carpeta del proyecto en el otro equipo (Windows), por ejemplo C:\\Users\\ana\\proyectos\\web o ~\\proyectos\\web. Las flechas muestran las que ya has usado allí."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:561
+#: app/ui/dialogos/nueva_sesion.py:569
 msgid "Carpeta del proyecto en el otro equipo, con barras normales, por ejemplo ~/proyectos/web o /Users/ana/proyectos/web. Las flechas muestran las que ya has usado allí."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:725
+#: app/ui/dialogos/nueva_sesion.py:734
 #, python-brace-format
 msgid "Ahora: {a}"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:728 app/ui/dialogos/sesion_app_claude.py:239 app/ui/dialogos/sesion_app_claude.py:310
+#: app/ui/dialogos/nueva_sesion.py:737 app/ui/dialogos/sesion_app_claude.py:247 app/ui/dialogos/sesion_app_claude.py:319
 msgid "Carpeta de trabajo"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:758
+#: app/ui/dialogos/nueva_sesion.py:767
 #, python-brace-format
 msgid "«{r}» es un archivo, no una carpeta."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:762
+#: app/ui/dialogos/nueva_sesion.py:771
 #, python-brace-format
 msgid "«{r}» no puede ser la carpeta de trabajo."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:765
+#: app/ui/dialogos/nueva_sesion.py:774
 #, python-brace-format
 msgid "La carpeta «{r}» no existe. ¿Crearla?"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:771
+#: app/ui/dialogos/nueva_sesion.py:780
 #, python-brace-format
 msgid "No se pudo crear la carpeta «{r}»: {e}"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:774
+#: app/ui/dialogos/nueva_sesion.py:783
 msgid "Carpeta creada"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:779
+#: app/ui/dialogos/nueva_sesion.py:788
 msgid "Se está preparando la copia aislada; espera un momento."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:789
+#: app/ui/dialogos/nueva_sesion.py:798
 #, python-brace-format
 msgid "{n} no está instalado en este equipo. Instálalo desde Herramientas, Agentes instalados, o elige otro agente."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:808
+#: app/ui/dialogos/nueva_sesion.py:817
 msgid "Elige una rama de la lista «Rama que ya existe» (o espera a que termine de buscarlas)."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:809 app/ui/dialogos/nueva_sesion.py:816 app/ui/dialogos/nueva_sesion.py:850
+#: app/ui/dialogos/nueva_sesion.py:818 app/ui/dialogos/nueva_sesion.py:825 app/ui/dialogos/nueva_sesion.py:859
 msgid "Copia aislada"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:827
+#: app/ui/dialogos/nueva_sesion.py:836
 msgid "Trayendo la rama principal de origin y preparando la copia aislada…"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:860
+#: app/ui/dialogos/nueva_sesion.py:869
 #, python-brace-format
 msgid "{n} no se puede usar en otro equipo por SSH. Por SSH funcionan Claude Code, Codex, Gemini CLI, Antigravity CLI y los agentes ACP personalizados."
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:871
+#: app/ui/dialogos/nueva_sesion.py:880
 #, python-brace-format
 msgid "{n} en otro equipo por SSH es experimental: puede fallar al arrancar, al iniciar sesión o al pedir permisos. Si falla, usa Claude Code o Codex, que funcionan de forma estable. ¿Crear la sesión igualmente?"
 msgstr ""
 
-#: app/ui/dialogos/nueva_sesion.py:874
+#: app/ui/dialogos/nueva_sesion.py:883
 msgid "Función experimental"
 msgstr ""
 
@@ -21508,7 +21520,7 @@ msgstr ""
 msgid "Servidor: {v}"
 msgstr ""
 
-#: app/ui/dialogos/servidores_mcp.py:45 app/ui/vp_sesiones.py:1657
+#: app/ui/dialogos/servidores_mcp.py:45 app/ui/vp_sesiones.py:1660
 #, python-brace-format
 msgid "Estado: {v}"
 msgstr ""
@@ -21518,7 +21530,7 @@ msgstr ""
 msgid "Herramientas: {v}"
 msgstr ""
 
-#: app/ui/dialogos/servidores_mcp.py:49 app/ui/vp_sesiones.py:1658
+#: app/ui/dialogos/servidores_mcp.py:49 app/ui/vp_sesiones.py:1661
 #, python-brace-format
 msgid "Origen: {v}"
 msgstr ""
@@ -21712,132 +21724,140 @@ msgstr ""
 msgid "Act&ualizar\tF5"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:63
+#: app/ui/dialogos/sesion_app_claude.py:65
 msgid "de la app de Claude"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:65
+#: app/ui/dialogos/sesion_app_claude.py:67
 msgid "de la terminal"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:80 app/ui/vp_sesiones.py:1260 app/ui/vp_sesiones.py:1311
+#: app/ui/dialogos/sesion_app_claude.py:82 app/ui/vp_sesiones.py:1263 app/ui/vp_sesiones.py:1314
 msgid "Nueva sesión en la app de Claude"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:95
+#: app/ui/dialogos/sesion_app_claude.py:97
 msgid "La carpeta en la que trabajará Claude. La lista tiene las carpetas recientes y las que ya tienen conversaciones de Claude. Puedes escribir una carpeta nueva o elegirla con «Examinar»."
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:103
+#: app/ui/dialogos/sesion_app_claude.py:105
 msgid "C&onversación:"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:103
+#: app/ui/dialogos/sesion_app_claude.py:105
 msgid "Si la carpeta ya tiene conversaciones de Claude (de la app, de la terminal o de Ctrl+IA), se propone seguir la más reciente: la app la abre con lo que Claude ya recuerda de ella. Elige «Empezar una conversación nueva» para empezar de cero en esa carpeta."
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:107
+#: app/ui/dialogos/sesion_app_claude.py:109
 msgid "Cómo &empezarla:"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:108
+#: app/ui/dialogos/sesion_app_claude.py:110
 msgid "En la app: la carpeta y el primer mensaje ya puestos; el modelo y los permisos se eligen allí"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:109
+#: app/ui/dialogos/sesion_app_claude.py:111
 msgid "Con Ctrl+IA: con el modelo, el esfuerzo y los permisos de aquí; pasa a la app al responder Claude"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:110
+#: app/ui/dialogos/sesion_app_claude.py:112
 msgid "La app de Claude no deja que otro programa le diga el modelo ni los permisos de una sesión nueva. «En la app» abre la sesión con la carpeta y el primer mensaje escrito, sin enviarlo, y el modelo, el esfuerzo y los permisos los eliges tú en la app. «Con Ctrl+IA» la empieza Ctrl+IA con lo que elijas aquí, envía el primer mensaje y, cuando Claude contesta, la abre en la app, que se queda con su modelo y su modo de permisos (el esfuerzo vuelve al de la app). Necesita un primer mensaje."
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:121
+#: app/ui/dialogos/sesion_app_claude.py:123
 msgid "Modelo de Claude para la sesión. Solo con «Cómo empezarla: Con Ctrl+IA»."
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:123
+#: app/ui/dialogos/sesion_app_claude.py:125
 msgid "Es&fuerzo:"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:123
+#: app/ui/dialogos/sesion_app_claude.py:125
 msgid "Cuánto piensa Claude antes de responder; solo salen los niveles que admite el modelo elegido. Vale para el primer mensaje: después, la app usa el suyo."
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:126
+#: app/ui/dialogos/sesion_app_claude.py:128
 msgid "Qué puede hacer Claude sin preguntarte. La app se queda con este modo al abrir la sesión, salvo «Saltarse los permisos», que la app convierte en «Aceptar las ediciones»."
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:134
-msgid "Primer me&nsaje:"
-msgstr ""
-
 #: app/ui/dialogos/sesion_app_claude.py:135
-msgid "Lo que quieres que haga Claude. «En la app» lo deja escrito en el cuadro de la app, sin enviarlo; «Con Ctrl+IA» lo envía."
+msgid "&Usarla también desde el móvil o claude.ai (control remoto)"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:139
-msgid "&Ventana de Claude:"
-msgstr ""
-
-#: app/ui/dialogos/sesion_app_claude.py:140
-msgid "La ventana principal"
-msgstr ""
-
-#: app/ui/dialogos/sesion_app_claude.py:141
-msgid "Una ventana nueva, en blanco: la carpeta y lo demás se eligen en ella"
+#: app/ui/dialogos/sesion_app_claude.py:136
+msgid "Solo con «Cómo empezarla: Con Ctrl+IA»: Ctrl+IA activa el control remoto al empezarla y la app de Claude se lo queda al recibirla, así que puedes seguirla y continuarla desde la app del móvil o desde claude.ai. «En la app» no deja que otro programa lo active: hazlo en la propia app."
 msgstr ""
 
 #: app/ui/dialogos/sesion_app_claude.py:142
+msgid "Primer me&nsaje:"
+msgstr ""
+
+#: app/ui/dialogos/sesion_app_claude.py:143
+msgid "Lo que quieres que haga Claude. «En la app» lo deja escrito en el cuadro de la app, sin enviarlo; «Con Ctrl+IA» lo envía."
+msgstr ""
+
+#: app/ui/dialogos/sesion_app_claude.py:147
+msgid "&Ventana de Claude:"
+msgstr ""
+
+#: app/ui/dialogos/sesion_app_claude.py:148
+msgid "La ventana principal"
+msgstr ""
+
+#: app/ui/dialogos/sesion_app_claude.py:149
+msgid "Una ventana nueva, en blanco: la carpeta y lo demás se eligen en ella"
+msgstr ""
+
+#: app/ui/dialogos/sesion_app_claude.py:150
 msgid "Dónde se abre la sesión. La app de Claude solo abre una ventana nueva en blanco: si la quieres con la carpeta ya elegida o con una conversación anterior, tiene que ser la ventana principal, y lo que tuviera esa ventana sigue en la lista de sesiones de la app."
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:151
+#: app/ui/dialogos/sesion_app_claude.py:159
 msgid "Donde la deje Windows (sin moverla)"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:152
+#: app/ui/dialogos/sesion_app_claude.py:160
 msgid "Escri&torio virtual:"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:153
+#: app/ui/dialogos/sesion_app_claude.py:161
 msgid "En qué escritorio virtual de Windows quieres la ventana de Claude. Ctrl+IA la lleva allí en cuanto la app la abre."
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:157
+#: app/ui/dialogos/sesion_app_claude.py:165
 msgid "&Ir a ese escritorio"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:158
+#: app/ui/dialogos/sesion_app_claude.py:166
 msgid "Además de llevar allí la ventana de Claude, cambia a ese escritorio. Si no lo marcas, sigues en este y la ventana te espera allí."
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:165
+#: app/ui/dialogos/sesion_app_claude.py:173
 msgid "&Abrir en Claude"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:166
+#: app/ui/dialogos/sesion_app_claude.py:174
 msgid "Abre la sesión en la app de Claude tal como la has preparado."
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:255
+#: app/ui/dialogos/sesion_app_claude.py:263
 msgid "Empezar una conversación nueva"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:256
+#: app/ui/dialogos/sesion_app_claude.py:264
 #, python-brace-format
 msgid "Seguir: {c}"
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:310
+#: app/ui/dialogos/sesion_app_claude.py:319
 msgid "Escribe o elige una carpeta que exista, con su ruta completa."
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:325
+#: app/ui/dialogos/sesion_app_claude.py:334
 msgid "Para empezarla con Ctrl+IA escribe el primer mensaje: la app la recibe cuando Claude lo contesta."
 msgstr ""
 
-#: app/ui/dialogos/sesion_app_claude.py:326
+#: app/ui/dialogos/sesion_app_claude.py:335
 msgid "Primer mensaje"
 msgstr ""
 
@@ -23823,7 +23843,7 @@ msgstr ""
 msgid "Claude Code dijo (en inglés): {t}"
 msgstr ""
 
-#: app/ui/vp_avanzado.py:424 app/ui/vp_sesiones.py:1263
+#: app/ui/vp_avanzado.py:424 app/ui/vp_sesiones.py:1266
 msgid "Claude Code no está entre los agentes de Ctrl+IA."
 msgstr ""
 
@@ -24063,7 +24083,7 @@ msgstr ""
 msgid "Esta sesión se importó de otro equipo y es de solo lectura: el agente de este equipo no la tiene. ¿Quieres continuarla en una sesión nueva de este equipo? Elegirás el agente y la carpeta; la nueva tendrá sus mensajes y tu mensaje le llegará al agente con la conversación anterior delante."
 msgstr ""
 
-#: app/ui/vp_conversacion.py:441 app/ui/vp_conversacion.py:453 app/ui/vp_sesiones.py:710 app/ui/vp_sesiones.py:767 app/ui/vp_sesiones.py:804 app/ui/vp_sesiones.py:808
+#: app/ui/vp_conversacion.py:441 app/ui/vp_conversacion.py:453 app/ui/vp_sesiones.py:713 app/ui/vp_sesiones.py:770 app/ui/vp_sesiones.py:807 app/ui/vp_sesiones.py:811
 msgid "Continuar aquí"
 msgstr ""
 
@@ -24368,7 +24388,7 @@ msgstr ""
 msgid "- Modelo: {m}."
 msgstr ""
 
-#: app/ui/vp_conversacion.py:1043 app/ui/vp_sesiones.py:432 app/ui/vp_sesiones.py:1244
+#: app/ui/vp_conversacion.py:1043 app/ui/vp_sesiones.py:432 app/ui/vp_sesiones.py:1247
 msgid "No hay ninguna sesión elegida."
 msgstr ""
 
@@ -25460,7 +25480,7 @@ msgstr ""
 msgid "Esta sesión está importada de otro equipo: su carpeta no está en este."
 msgstr ""
 
-#: app/ui/vp_pr.py:324 app/ui/vp_sesiones.py:1112
+#: app/ui/vp_pr.py:324 app/ui/vp_sesiones.py:1115
 msgid "La carpeta de esta sesión no existe o no se conoce."
 msgstr ""
 
@@ -25794,58 +25814,62 @@ msgstr ""
 msgid "Sesión creada. Escribe tu primer mensaje."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:702
+#: app/ui/vp_sesiones.py:687
+msgid "Arrancando Claude Code para activar el control remoto: enseguida podrás usar la sesión desde el móvil."
+msgstr ""
+
+#: app/ui/vp_sesiones.py:705
 msgid "Leyendo la conversación conservada..."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:710
+#: app/ui/vp_sesiones.py:713
 #, python-brace-format
 msgid "No se ha podido leer la conversación: {e}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:726
+#: app/ui/vp_sesiones.py:729
 #, python-brace-format
 msgid "{a}, el agente de esa sesión, no está en este equipo: elige otro en «Nueva sesión»."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:749
+#: app/ui/vp_sesiones.py:752
 #, python-brace-format
 msgid "Sesión creada a partir de «{t}», con sus mensajes para leerlos. Con tu primer mensaje, el agente recibirá la conversación anterior recortada (es larga). Escribe tu mensaje."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:752
+#: app/ui/vp_sesiones.py:755
 #, python-brace-format
 msgid "Sesión creada a partir de «{t}», con sus mensajes para leerlos. Con tu primer mensaje, el agente recibirá la conversación anterior entera. Escribe tu mensaje."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:766
+#: app/ui/vp_sesiones.py:769
 msgid "&Título de la sesión:"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:766
+#: app/ui/vp_sesiones.py:769
 msgid "&Título de la nueva sesión:"
-msgstr ""
-
-#: app/ui/vp_sesiones.py:774
-#, python-brace-format
-msgid "«{t}» sigue ahora en Ctrl+IA. Es la misma conversación de Antigravity CLI, no una copia. Escribe tu mensaje."
 msgstr ""
 
 #: app/ui/vp_sesiones.py:777
 #, python-brace-format
-msgid "«{t}» sigue ahora en Ctrl+IA. Es la misma sesión, no una copia: lo que hables aquí aparecerá también en {o}. Escribe tu mensaje."
+msgid "«{t}» sigue ahora en Ctrl+IA. Es la misma conversación de Antigravity CLI, no una copia. Escribe tu mensaje."
 msgstr ""
 
 #: app/ui/vp_sesiones.py:780
 #, python-brace-format
+msgid "«{t}» sigue ahora en Ctrl+IA. Es la misma sesión, no una copia: lo que hables aquí aparecerá también en {o}. Escribe tu mensaje."
+msgstr ""
+
+#: app/ui/vp_sesiones.py:783
+#, python-brace-format
 msgid "Sesión creada a partir de «{t}». Escribe tu mensaje: el agente recuerda toda la conversación."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:794
+#: app/ui/vp_sesiones.py:797
 msgid "Preparando la sesión..."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:803
+#: app/ui/vp_sesiones.py:806
 #, python-brace-format
 msgid ""
 "{e}\n"
@@ -25853,567 +25877,567 @@ msgid ""
 "¿Quieres continuar en una copia? La original no cambiará."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:805
+#: app/ui/vp_sesiones.py:808
 msgid " (continuación)"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:843
+#: app/ui/vp_sesiones.py:846
 msgid "Marcada como favorita."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:843
+#: app/ui/vp_sesiones.py:846
 msgid "Quitada de favoritas."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:855
+#: app/ui/vp_sesiones.py:858
 msgid "Sesión oculta. Está en Ver, Mostrar, Ocultas."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:864
+#: app/ui/vp_sesiones.py:867
 msgid "La sesión vuelve a estar en la lista."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:871
+#: app/ui/vp_sesiones.py:874
 msgid "Esta sesión pertenece al agente, no a Ctrl+IA, así que no se borra desde aquí. Puedes ocultarla con Suprimir."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:873 app/ui/vp_sesiones.py:884
+#: app/ui/vp_sesiones.py:876 app/ui/vp_sesiones.py:887
 msgid "Borrar sesión"
-msgstr ""
-
-#: app/ui/vp_sesiones.py:876
-#, python-brace-format
-msgid "¿Borrar la copia conservada de «{t}»? Claude Code ya borró el original, así que la conversación se perderá para siempre, salvo que la tengas en una copia de seguridad."
 msgstr ""
 
 #: app/ui/vp_sesiones.py:879
 #, python-brace-format
-msgid "¿Borrar la copia importada de «{t}»? Solo se borra la copia de Ctrl+IA; si la necesitas, puedes volver a importarla desde el archivo."
+msgid "¿Borrar la copia conservada de «{t}»? Claude Code ya borró el original, así que la conversación se perderá para siempre, salvo que la tengas en una copia de seguridad."
 msgstr ""
 
 #: app/ui/vp_sesiones.py:882
 #, python-brace-format
+msgid "¿Borrar la copia importada de «{t}»? Solo se borra la copia de Ctrl+IA; si la necesitas, puedes volver a importarla desde el archivo."
+msgstr ""
+
+#: app/ui/vp_sesiones.py:885
+#, python-brace-format
 msgid "¿Borrar para siempre la sesión «{t}» y todos sus mensajes guardados en Ctrl+IA? No se puede deshacer."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:891
+#: app/ui/vp_sesiones.py:894
 msgid "Sesión borrada."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:908
+#: app/ui/vp_sesiones.py:911
 msgid "Dada por terminada. Ya no saldrá en «Te necesitan»; está en Ver, Mostrar, Terminadas."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:910
+#: app/ui/vp_sesiones.py:913
 msgid "Dada por terminada."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:912
+#: app/ui/vp_sesiones.py:915
 msgid "Vuelve a estar activa."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:921
+#: app/ui/vp_sesiones.py:924
 msgid "Las sesiones importadas no tienen respuestas nuevas."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:926
+#: app/ui/vp_sesiones.py:929
 msgid "Marcada como leída."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:930
+#: app/ui/vp_sesiones.py:933
 msgid "Marcada como no leída."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:938
+#: app/ui/vp_sesiones.py:941
 msgid "No hay ninguna sesión con respuestas sin leer."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:944
+#: app/ui/vp_sesiones.py:947
 #, python-brace-format
 msgid "{n} sesiones marcadas como leídas."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:952
+#: app/ui/vp_sesiones.py:955
 #, python-brace-format
 msgid "Añadir «{t}» a un grupo"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:960
+#: app/ui/vp_sesiones.py:963
 #, python-brace-format
 msgid "Añadida al grupo {g}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:967
+#: app/ui/vp_sesiones.py:970
 msgid "Esta sesión no está en ningún grupo."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:969 app/ui/vp_sesiones.py:990
+#: app/ui/vp_sesiones.py:972 app/ui/vp_sesiones.py:993
 msgid "¿De qué grupo quieres sacarla?"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:969
+#: app/ui/vp_sesiones.py:972
 msgid "Quitar de un grupo"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:978
+#: app/ui/vp_sesiones.py:981
 #, python-brace-format
 msgid "Quitada del grupo {g}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:985
+#: app/ui/vp_sesiones.py:988
 msgid "Esta sesión no está en ningún grupo. Usa Añadir a un grupo (Control+G)."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:990
+#: app/ui/vp_sesiones.py:993
 msgid "Mover a otro grupo"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1006
+#: app/ui/vp_sesiones.py:1009
 #, python-brace-format
 msgid "Movida del grupo {o} al grupo {d}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1027 app/ui/vp_sesiones.py:1393
+#: app/ui/vp_sesiones.py:1030 app/ui/vp_sesiones.py:1396
 msgid "Markdown (*.md)|*.md|Página web (*.html)|*.html|Texto (*.txt)|*.txt"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1029
+#: app/ui/vp_sesiones.py:1032
 #, python-brace-format
 msgid "Exportar el grupo «{g}»"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1038 app/ui/vp_sesiones.py:1458 app/ui/vp_sesiones.py:1479
+#: app/ui/vp_sesiones.py:1041 app/ui/vp_sesiones.py:1461 app/ui/vp_sesiones.py:1482
 #, python-brace-format
 msgid "Exportando {n} sesiones..."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1059
+#: app/ui/vp_sesiones.py:1062
 #, python-brace-format
 msgid "Grupo exportado en {r}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1086
+#: app/ui/vp_sesiones.py:1089
 msgid "El grupo que mostraba la lista ya no existe: se muestran todas las sesiones."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1108 app/ui/vp_sesiones.py:1112
+#: app/ui/vp_sesiones.py:1111 app/ui/vp_sesiones.py:1115
 msgid "Abrir carpeta"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1117
+#: app/ui/vp_sesiones.py:1120
 #, python-brace-format
 msgid "Esta sesión es de «{e}», por SSH: su carpeta ({c}) está en ese equipo, no en Windows. Para verla, abre Herramientas, «Equipos por SSH», elige el equipo y pulsa «Abrir una consola en el equipo»."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1136
+#: app/ui/vp_sesiones.py:1139
 msgid "Abriendo la carpeta en Antigravity IDE..."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1138
+#: app/ui/vp_sesiones.py:1141
 msgid "No se encuentra Antigravity IDE en este equipo. Puedes descargarlo de antigravity.google y comprobarlo después en Herramientas, Agentes instalados."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1141
+#: app/ui/vp_sesiones.py:1144
 msgid "Antigravity IDE"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1158
+#: app/ui/vp_sesiones.py:1161
 msgid "No hay ningún editor configurado. Elige el programa en Preferencias, Agentes, «Editor de código»."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1167 app/ui/vp_sesiones.py:1207
+#: app/ui/vp_sesiones.py:1170 app/ui/vp_sesiones.py:1210
 msgid "Abrir en la app del agente"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1182
+#: app/ui/vp_sesiones.py:1185
 msgid "Claude Code ya ha borrado esta conversación: no se puede abrir en su app. Aquí sigues pudiendo leerla y continuarla en una sesión nueva."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1192 app/ui/vp_sesiones.py:1293 app/ui/vp_sesiones.py:1377
+#: app/ui/vp_sesiones.py:1195 app/ui/vp_sesiones.py:1296 app/ui/vp_sesiones.py:1380
 #, python-brace-format
 msgid "Abriendo «{t}» en la app de Claude."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1202
+#: app/ui/vp_sesiones.py:1205
 #, python-brace-format
 msgid "Abriendo «{t}» en la app de Codex."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1204
+#: app/ui/vp_sesiones.py:1207
 msgid "Esta sesión no se puede abrir en la app de escritorio del agente. Para seguir con ella en Ctrl+IA usa «Continuar aquí»; para ver sus archivos, «Abrir la carpeta en el Explorador»."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1227
+#: app/ui/vp_sesiones.py:1230
 #, python-brace-format
 msgid "{a} sigue trabajando en esta sesión; ábrela en la app cuando termine para no mezclar las dos."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1247
+#: app/ui/vp_sesiones.py:1250
 msgid "Solo las conversaciones de Claude Code de este equipo se abren en la app de Claude. Para las demás usa «Abrir en la app del agente» (Ctrl+O)."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1248
+#: app/ui/vp_sesiones.py:1251
 msgid "Abrir en la app de Claude con opciones"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1266
+#: app/ui/vp_sesiones.py:1269
 msgid "La app de escritorio de Claude no está instalada en este equipo, o Windows no sabe abrir sus enlaces. Instálala desde claude.ai/download o desde Microsoft Store y vuelve a intentarlo."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1284
+#: app/ui/vp_sesiones.py:1287
 msgid "Abriendo una ventana nueva de Claude."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1289
+#: app/ui/vp_sesiones.py:1292
 msgid "Esa conversación no se puede abrir en la app de Claude."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1296
+#: app/ui/vp_sesiones.py:1299
 #, python-brace-format
 msgid "Abriendo una sesión nueva de Claude en {c}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1310
+#: app/ui/vp_sesiones.py:1313
 #, python-brace-format
 msgid "Windows no ha podido abrir la app de Claude: {e}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1322
+#: app/ui/vp_sesiones.py:1325
 msgid "No se ha podido llevar la ventana de Claude a otro escritorio."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1348
+#: app/ui/vp_sesiones.py:1351
 msgid "Claude empieza aquí con lo que has elegido. Cuando conteste, la sesión se abrirá en la app de Claude."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1360
+#: app/ui/vp_sesiones.py:1363
 #, python-brace-format
 msgid "«{t}» no se ha abierto en la app de Claude porque el primer mensaje no ha terminado bien. Cuando quieras, ábrela con Ctrl+O."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1374
+#: app/ui/vp_sesiones.py:1377
 #, python-brace-format
 msgid "«{t}» no se ha podido pasar a la app de Claude. Ábrela con Ctrl+O cuando quieras."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1394
+#: app/ui/vp_sesiones.py:1397
 msgid "Exportar la sesión"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1407
+#: app/ui/vp_sesiones.py:1410
 #, python-brace-format
 msgid "Sesión exportada en {r}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1419
+#: app/ui/vp_sesiones.py:1422
 #, python-brace-format
 msgid "La sesión elegida: {t}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1421
+#: app/ui/vp_sesiones.py:1424
 #, python-brace-format
 msgid "Las que se ven ahora en la lista ({n})"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1423
+#: app/ui/vp_sesiones.py:1426
 #, python-brace-format
 msgid "Todas, también las ocultas y archivadas ({n})"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1428
+#: app/ui/vp_sesiones.py:1431
 #, python-brace-format
 msgid "Grupo {g} ({n})"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1436
+#: app/ui/vp_sesiones.py:1439
 msgid "No hay sesiones que exportar."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1452
+#: app/ui/vp_sesiones.py:1455
 #, python-brace-format
 msgid "Sesiones de {e} {f}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1453
+#: app/ui/vp_sesiones.py:1456
 msgid "Guardar las sesiones en un archivo"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1454 app/ui/vp_sesiones.py:1520
+#: app/ui/vp_sesiones.py:1457 app/ui/vp_sesiones.py:1523
 msgid "Archivo de sesiones de Ctrl+IA (*.zip)|*.zip"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1459 app/ui/vp_sesiones.py:1480
+#: app/ui/vp_sesiones.py:1462 app/ui/vp_sesiones.py:1483
 #, python-brace-format
 msgid "Exportando {i} de {n}..."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1469
+#: app/ui/vp_sesiones.py:1472
 #, python-brace-format
 msgid "{n} sesiones exportadas en {r}. Guarda el archivo en un sitio seguro: lleva todo lo que se dijo en ellas."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1472
+#: app/ui/vp_sesiones.py:1475
 #, python-brace-format
 msgid "No se pudieron leer los mensajes de: {t}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1494
+#: app/ui/vp_sesiones.py:1497
 #, python-brace-format
 msgid "No se pudieron exportar las sesiones: {e}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1519
+#: app/ui/vp_sesiones.py:1522
 msgid "Sesiones de Ctrl+IA y conversaciones de BasiliskLLM y VoLlama (*.zip; *.bskc; *.json)|*.zip;*.bskc;*.json"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1521
+#: app/ui/vp_sesiones.py:1524
 msgid "Conversación de BasiliskLLM (*.bskc)|*.bskc"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1522
+#: app/ui/vp_sesiones.py:1525
 msgid "Conversaciones de VoLlama (*.json)|*.json"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1524
+#: app/ui/vp_sesiones.py:1527
 msgid "Importar sesiones de un archivo"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1531
+#: app/ui/vp_sesiones.py:1534
 msgid "Importando sesiones..."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1532
+#: app/ui/vp_sesiones.py:1535
 #, python-brace-format
 msgid "Importando {i} de {n}..."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1573
+#: app/ui/vp_sesiones.py:1576
 #, python-brace-format
 msgid "Sesiones nuevas: {n}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1574
+#: app/ui/vp_sesiones.py:1577
 #, python-brace-format
 msgid "Actualizadas: {n}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1575
+#: app/ui/vp_sesiones.py:1578
 #, python-brace-format
 msgid "Sin cambios: {n}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1577
+#: app/ui/vp_sesiones.py:1580
 #, python-brace-format
 msgid "Omitidas por ser de este mismo equipo: {n}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1579
+#: app/ui/vp_sesiones.py:1582
 #, python-brace-format
 msgid "No se pudieron leer: {t}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1581
+#: app/ui/vp_sesiones.py:1584
 #, python-brace-format
 msgid "Vienen de: {e}."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1584
+#: app/ui/vp_sesiones.py:1587
 msgid "Son de solo lectura y están en Ver, Mostrar, Importadas de otro equipo; también aparecen en Buscar en todas las sesiones."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1587 app/ui/vp_sesiones.py:1590
+#: app/ui/vp_sesiones.py:1590 app/ui/vp_sesiones.py:1593
 msgid "Importar sesiones"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1590
+#: app/ui/vp_sesiones.py:1593
 #, python-brace-format
 msgid "No se pudieron importar las sesiones: {e}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1598
+#: app/ui/vp_sesiones.py:1601
 msgid "No hay sesiones importadas."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1598 app/ui/vp_sesiones.py:1602
+#: app/ui/vp_sesiones.py:1601 app/ui/vp_sesiones.py:1605
 msgid "Borrar las sesiones importadas"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1600
+#: app/ui/vp_sesiones.py:1603
 #, python-brace-format
 msgid "¿Borrar las {n} sesiones importadas? Solo se borran las copias de Ctrl+IA; tus sesiones y las de los agentes no se tocan, y puedes volver a importarlas desde el archivo."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1609
+#: app/ui/vp_sesiones.py:1612
 #, python-brace-format
 msgid "{n} sesiones importadas borradas."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1619
+#: app/ui/vp_sesiones.py:1622
 msgid "Todavía no hay sesiones."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1621
+#: app/ui/vp_sesiones.py:1624
 #, python-brace-format
 msgid "Preparando el informe de {n} sesiones..."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1622
+#: app/ui/vp_sesiones.py:1625
 #, python-brace-format
 msgid "Leyendo {i} de {n}..."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1655
+#: app/ui/vp_sesiones.py:1658
 #, python-brace-format
 msgid "Título: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1656
+#: app/ui/vp_sesiones.py:1659
 #, python-brace-format
 msgid "Agente: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1659
+#: app/ui/vp_sesiones.py:1662
 #, python-brace-format
 msgid "Equipo: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1660 app/ui/vp_sesiones.py:1722
+#: app/ui/vp_sesiones.py:1663 app/ui/vp_sesiones.py:1725
 #, python-brace-format
 msgid "Carpeta: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1661
+#: app/ui/vp_sesiones.py:1664
 #, python-brace-format
 msgid "Modelo: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1662
+#: app/ui/vp_sesiones.py:1665
 #, python-brace-format
 msgid "Creada: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1663
+#: app/ui/vp_sesiones.py:1666
 #, python-brace-format
 msgid "Última actividad: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1664
+#: app/ui/vp_sesiones.py:1667
 #, python-brace-format
 msgid "Grupos: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1665
+#: app/ui/vp_sesiones.py:1668
 #, python-brace-format
 msgid "Favorita: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1666
+#: app/ui/vp_sesiones.py:1669
 #, python-brace-format
 msgid "Oculta: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1667
+#: app/ui/vp_sesiones.py:1670
 #, python-brace-format
 msgid "Terminada: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1668
+#: app/ui/vp_sesiones.py:1671
 #, python-brace-format
 msgid "Respuestas sin leer: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1669
+#: app/ui/vp_sesiones.py:1672
 #, python-brace-format
 msgid "Identificador en Ctrl+IA: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1670
+#: app/ui/vp_sesiones.py:1673
 #, python-brace-format
 msgid "Identificador en el agente: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1670
+#: app/ui/vp_sesiones.py:1673
 msgid "Todavía no tiene"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1676
+#: app/ui/vp_sesiones.py:1679
 #, python-brace-format
 msgid "Importada del equipo: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1676
+#: app/ui/vp_sesiones.py:1679
 msgid "Desconocido"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1677
+#: app/ui/vp_sesiones.py:1680
 #, python-brace-format
 msgid "Identificador original: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1678
+#: app/ui/vp_sesiones.py:1681
 #, python-brace-format
 msgid "Importada el: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1679
+#: app/ui/vp_sesiones.py:1682
 msgid "Es de solo lectura: se puede leer, buscar, agrupar y exportar, pero no continuar."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1681
+#: app/ui/vp_sesiones.py:1684
 #, python-brace-format
 msgid "Trabaja en otro equipo por SSH: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1683
+#: app/ui/vp_sesiones.py:1686
 #, python-brace-format
 msgid "Está en otro equipo, {v}: Ctrl+IA la lee por SSH y «Continuar aquí» la sigue en ese equipo."
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1688
+#: app/ui/vp_sesiones.py:1691
 #, python-brace-format
 msgid "Esfuerzo: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1692
+#: app/ui/vp_sesiones.py:1695
 #, python-brace-format
 msgid "Modo de permisos: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1692
+#: app/ui/vp_sesiones.py:1695
 msgid "El de la configuración del agente"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1694
+#: app/ui/vp_sesiones.py:1697
 #, python-brace-format
 msgid "Permitido durante la sesión: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1696
+#: app/ui/vp_sesiones.py:1699
 #, python-brace-format
 msgid "Continúa la sesión: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1698
+#: app/ui/vp_sesiones.py:1701
 #, python-brace-format
 msgid "Contexto usado: {v} unidades de texto (tokens)"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1703
+#: app/ui/vp_sesiones.py:1706
 #, python-brace-format
 msgid "Lista de tareas del agente: {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1705
+#: app/ui/vp_sesiones.py:1708
 #, python-brace-format
 msgid "Conversación: no disponible. {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1707
+#: app/ui/vp_sesiones.py:1710
 #, python-brace-format
 msgid "Conversación: copia conservada por Ctrl+IA, solo para leer. {v}"
 msgstr ""
 
-#: app/ui/vp_sesiones.py:1717
+#: app/ui/vp_sesiones.py:1720
 #, python-brace-format
 msgid "Propiedades de «{t}»"
 msgstr ""

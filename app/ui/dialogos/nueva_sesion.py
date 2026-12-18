@@ -374,6 +374,14 @@ class DialogoNuevaSesion(wx.Dialog):
 				"tiene modelo propio, con ese modelo. «Ninguno» es Claude Code como siempre. La lista llega sola al abrir el "
 				"diálogo."))
 		self._agentes_claude: list[OpcionLista] = []
+		# Solo con Claude Code: control remoto desde el principio. Sin letra de acceso: no queda ninguna libre.
+		self.remoto = wx.CheckBox(panel, label=_("Usarla también desde el móvil o claude.ai (control remoto)"))
+		self.remoto.SetHelpText(_("Con Claude Code: la sesión se puede seguir y continuar también desde la app de Claude del "
+			"móvil o desde claude.ai, con tu cuenta. Ctrl+IA arranca Claude Code nada más crearla, aunque no escribas nada, "
+			"activa el control remoto y la deja en línea tras cada respuesta el tiempo de Preferencias, Agentes. La "
+			"conversación pasa a estar también en claude.ai. Se quita en Sesión, «Seguir en claude.ai (control remoto)»."))
+		self.remoto.SetValue(bool(config.obtener("app_claude.remoto", False)))
+		raiz.Add(self.remoto, 0, wx.ALL, 5)
 		self.panel_instrucciones = PanelInstrucciones(panel)
 		raiz.Add(self.panel_instrucciones, 0, wx.EXPAND)
 		from app.ui.dialogos.elegir_skills import PanelSkills
@@ -714,9 +722,10 @@ class DialogoNuevaSesion(wx.Dialog):
 			indice = self.agente_claude.GetSelection()
 			if 0 <= indice < len(self._agentes_claude) and self._agentes_claude[indice].ayuda:
 				self.agente_claude.SetHelpText(self._agentes_claude[indice].ayuda)
-		if visible != self.agente_claude.IsShown():
+		if visible != self.agente_claude.IsShown() or visible != self.remoto.IsShown():
 			self.etiqueta_agente_claude.Show(visible)
 			self.agente_claude.Show(visible)
+			self.remoto.Show(visible)
 			self.Layout()
 
 	def _al_cambiar_modo(self) -> None:
@@ -897,6 +906,12 @@ class DialogoNuevaSesion(wx.Dialog):
 		estilo = self._estilos[self.estilo.GetSelection()].id if self._estilos and self.estilo.GetSelection() >= 0 else ""
 		if estilo:
 			ajustes.extra["estilo"] = estilo
+		if self.remoto.IsShown() and self.remoto.GetValue():
+			ajustes.extra["control_remoto"] = {"activo": True}
+		try:
+			self.config.establecer("app_claude.remoto", bool(self.remoto.IsShown() and self.remoto.GetValue()))
+		except (ValueError, KeyError, TypeError):
+			log.debug("No se pudo recordar la casilla del control remoto", exc_info=True)
 		indice_agente = self.agente_claude.GetSelection()
 		if self.agente_claude.IsShown() and 0 <= indice_agente < len(self._agentes_claude) and self._agentes_claude[indice_agente].id:
 			ajustes.extra["agente_claude"] = self._agentes_claude[indice_agente].id
