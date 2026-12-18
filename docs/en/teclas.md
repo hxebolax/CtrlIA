@@ -56,6 +56,7 @@ Up, Down, Left and Right are the arrow keys. Applications is the context menu ke
 | Ctrl+E | Export the session |
 | Ctrl+Shift+E | Open the session folder in File Explorer |
 | Ctrl+O | Open the session in the agent's app |
+| Ctrl+Alt+Shift+O | Open the selected Claude session in the Claude app with options: window and virtual desktop |
 | Ctrl+Shift+G | Open the session folder in Antigravity IDE |
 | Ctrl+Enter | Send the message |
 | Ctrl+Shift+Enter | Send now, interrupting the agent |
@@ -97,6 +98,7 @@ Up, Down, Left and Right are the arrow keys. Applications is the context menu ke
 | Ctrl+G | Add the session to a group |
 | Ctrl+Shift+L | Group list, to open groups and work with their sessions |
 | Ctrl+Shift+W | Agent settings (their settings.json and config.toml) |
+| Ctrl+Alt+Shift+V | Filter sessions by category: agent, status, origin, computer and group |
 | Ctrl+Shift+Y | Account usage limits: how much of the 5-hour limit and the weekly limit of each agent you have used |
 | Ctrl+I | Session report: sizes, messages and totals |
 | Ctrl+, | Preferences |
@@ -126,6 +128,7 @@ Up, Down, Left and Right are the arrow keys. Applications is the context menu ke
 | Alt+Enter | Properties |
 | Ctrl+Shift+N | Continue here |
 | Ctrl+O | Open in the agent's app |
+| Ctrl+Alt+Shift+O | Open in the Claude app with options (Claude Code sessions on this computer) |
 | Ctrl+Shift+G | Open the folder in Antigravity IDE |
 | Ctrl+Shift+E | Open the folder in File Explorer |
 | Ctrl+F | Filter the list by some text |
@@ -145,6 +148,8 @@ Up, Down, Left and Right are the arrow keys. Applications is the context menu ke
 | Ctrl+C | Copy the message, with its details |
 | Ctrl+R | Quote the message in the reply box |
 | Ctrl+Alt+N | New session from the message |
+| 1 to 4 | Jump to the next message of that kind: 1 yours, 2 agent reply, 3 action, 4 notice or error |
+| Shift+1 to Shift+4 | Jump to the previous one of that kind |
 | Ctrl+Alt+R | Send the reply to another session |
 | Ctrl+Alt+F | Mark the message as favorite, or unmark it |
 | Ctrl+Alt+Shift+N | Write, change or remove the note on the favorite |
@@ -279,6 +284,19 @@ This is the dialog in the Session menu, “Session permissions...” (Ctrl+Shift
 | Escape | Close |
 
 The buttons and fields have their underlined letter: Alt+P takes you to the permission mode, Alt+M changes it, Alt+A takes you to the list, Alt+S to the rules in the agent's settings, Alt+D to the decisions of Codex's automatic review (if there are any), Alt+R removes the selected rule, Alt+L removes them all and Alt+C closes.
+
+## Filter sessions by category
+
+This is the Ctrl+Alt+Shift+V window. Alt+A goes to the agent checkboxes, Alt+S to the status ones, Alt+O to the origin ones, Alt+U to the computer ones and Alt+G to the group ones; in each list, Space checks or unchecks, Ctrl+A checks all and Ctrl+Shift+A none. Alt+R goes to the result, Alt+W shows all again and Alt+F filters.
+
+## Project launcher for your phone
+
+Alt+F goes to the folder list, Alt+A adds one, Alt+R removes the selected one, Alt+T starts or stops it, Alt+P goes to the permission mode and Alt+O checks “Start them when Ctrl+IA opens”.
+
+| Shortcut | Action |
+|---|---|
+| Insert | In the folder list, add a folder to the launcher |
+| Delete | In the folder list, remove the selected folder from the launcher |
 
 ## New session in the Claude app
 

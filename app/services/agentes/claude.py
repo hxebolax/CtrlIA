@@ -605,6 +605,30 @@ def es_fable(modelo: Any) -> bool:
 	return "fable" in str(modelo or "").lower()
 
 
+#: ``organizationRateLimitTier`` del perfil → ``planTier`` de ``claude auth status`` (los Claude Code antiguos no lo dan).
+_NIVELES_PERFIL = {"default_claude_max_5x": "max_5x", "default_claude_max_20x": "max_20x"}
+
+
+def perfil_plan(ruta: Path | None = None) -> tuple[str, str]:
+	"""Nombre comercial del plan (``planDisplayName``) y su nivel según el perfil que guarda Claude Code.
+
+	Lee solo esos dos datos de ``oauthAccount`` en ``~/.claude.json``: nunca tokens ni credenciales (no están ahí).
+	"""
+	ruta = ruta or Path.home() / ".claude.json"
+	try:
+		if ruta.stat().st_size > 20_000_000:
+			return "", ""
+		perfil = (json.loads(ruta.read_text(encoding="utf-8")) or {}).get("oauthAccount") or {}
+	except (OSError, ValueError, AttributeError):
+		log.debug("No se pudo leer el perfil de Claude Code", exc_info=True)
+		return "", ""
+	if not isinstance(perfil, dict):
+		return "", ""
+	nombre = " ".join(str(perfil.get("planDisplayName") or "").split())[:40]
+	nivel = _NIVELES_PERFIL.get(str(perfil.get("organizationRateLimitTier") or perfil.get("userRateLimitTier") or ""), "")
+	return nombre, nivel
+
+
 def nombre_plan(plan: str, nivel: str = "") -> str:
 	"""«Max», «Pro»... para la persona; con ``nivel`` (``planTier`` de ``claude auth status --json``), «Max 20x»."""
 	nombre = NOMBRES_PLAN.get(str(plan or "").lower(), str(plan or ""))
@@ -889,6 +913,8 @@ class ProveedorClaude(Proveedor):
 		self._modelos_cc: list[OpcionLista] = []
 		#: Lo que dijo ``initialize`` de cada modelo (``datos_modelos_de_initialize``): versión real y esfuerzos.
 		self._datos_modelos: dict[str, DatosModelo] = {}
+		#: Agentes de Claude Code (``agents`` de ``initialize``) para «Ejecutar como agente» (``--agent``).
+		self._agentes_cc: list[OpcionLista] = []
 		#: Estilos de respuesta que dio Claude Code en su último ``initialize`` (vacío: los conocidos).
 		self._estilos: list[str] = []
 		#: Plan de la cuenta (``subscriptionType`` de ``claude auth status --json``); «» si aún no se sabe.
@@ -1052,10 +1078,17 @@ class ProveedorClaude(Proveedor):
 			log.debug("No se pudo leer el plan de Claude", exc_info=True)
 			return nombre_plan(self.plan, self.nivel_plan)
 		datos = _primer_json(salida, "loggedIn")
-		if datos and datos.get("loggedIn"):
-			self.fijar_plan(str(datos.get("subscriptionType") or ""))
-			self.nivel_plan = str(datos.get("planTier") or "").strip().lower()
-		return nombre_plan(self.plan, self.nivel_plan)
+		if not datos or not datos.get("loggedIn"):
+			return nombre_plan(self.plan, self.nivel_plan)
+		self.fijar_plan(str(datos.get("subscriptionType") or ""))
+		self.nivel_plan = str(datos.get("planTier") or "").strip().lower()
+		nombre, nivel = perfil_plan()
+		self.nivel_plan = self.nivel_plan or nivel
+		texto = nombre_plan(self.plan, self.nivel_plan)
+		if nombre and nombre.lower() not in texto.lower():
+			# El nombre comercial (p. ej. «Ultra») con lo que dice Claude Code entre paréntesis: «Ultra (Max 20x)».
+			return "%s (%s)" % (nombre, texto) if texto else nombre
+		return texto or nombre
 
 	def leer_limites(self) -> Any:
 		"""Límite de 5 horas y semanales con ``claude -p /usage``: Claude Code lo contesta sin llamar al modelo.
@@ -1086,15 +1119,19 @@ class ProveedorClaude(Proveedor):
 		resultado = next((m for m in mensajes if m.get("type") == "result"), {})
 		if resultado.get("num_turns") or resultado.get("total_cost_usd"):
 			log.warning("claude -p /usage no se resolvió como comando: num_turns=%s", resultado.get("num_turns"))
-		informe = limites.desde_claude(limites.buscar_clave(mensajes, "usage_report"))
-		if informe is not None:
-			informe.plan = self._plan_para_limites(orden)
-			return informe
 		texto = "\n".join(
 			str(bloque.get("text") or "")
 			for m in mensajes if m.get("type") == "assistant"
 			for bloque in ((m.get("message") or {}).get("content") or []) if isinstance(bloque, dict)
 		).strip()
+		informe = limites.desde_claude(limites.buscar_clave(mensajes, "usage_report"))
+		if informe is not None:
+			informe.plan = self._plan_para_limites(orden)
+			# El informe no trae «Qué está gastando tu límite»: sale del texto del propio Claude.
+			del_texto = limites.desde_texto_claude(texto) if texto else None
+			if del_texto is not None and not informe.detalle:
+				informe.detalle = del_texto.detalle
+			return informe
 		traducido = limites.desde_texto_claude(texto) if texto else None
 		if traducido is not None:
 			traducido.plan = traducido.plan or self._plan_para_limites(orden)
@@ -1173,10 +1210,12 @@ class ProveedorClaude(Proveedor):
 		]
 		with self._candado_creditos:
 			datos = dict(self._datos_modelos)
-		# «Opus (el más capaz), ahora Opus 5.5»: la versión que hay hoy detrás de cada nombre, según Claude Code.
+			ayudas = {o.id: o.ayuda for o in self._modelos_cc if o.ayuda}
+		# «Opus (el más capaz), ahora Opus 5.5»: la versión que hay hoy detrás de cada nombre, según Claude Code, y
+		# para qué sirve cada uno con sus palabras (``description`` de ``initialize``).
 		opciones = [
-			OpcionLista(o.id, _("{etiqueta}, ahora {version}").format(etiqueta=o.etiqueta, version=datos[o.id].version), o.ayuda)
-			if o.id in datos and datos[o.id].version else o
+			OpcionLista(o.id, _("{etiqueta}, ahora {version}").format(etiqueta=o.etiqueta, version=datos[o.id].version)
+				if o.id in datos and datos[o.id].version else o.etiqueta, o.ayuda or ayudas.get(o.id or "default", ""))
 			for o in opciones
 		]
 		if self.plan_incluye_fable():
@@ -1207,6 +1246,16 @@ class ProveedorClaude(Proveedor):
 		modelos = modelos_de_initialize(respuesta)
 		if modelos:
 			self.recordar_modelos(modelos, datos_modelos_de_initialize(respuesta))
+		agentes = agentes_de_initialize(respuesta)
+		if agentes:
+			with self._candado_creditos:
+				self._agentes_cc = agentes
+
+	def agentes_claude(self) -> list[OpcionLista]:
+		"""Los agentes con los que se puede ejecutar la sesión (``--agent``); el primero, vacío, es Claude Code normal."""
+		with self._candado_creditos:
+			agentes = list(self._agentes_cc)
+		return [OpcionLista("", _("Ninguno: Claude Code como siempre")), *agentes]
 
 	def listar_modelos(self) -> list[OpcionLista]:
 		"""Pregunta a Claude Code su lista de modelos (``initialize``: no envía nada ni cuesta) y la recuerda.
@@ -1427,6 +1476,62 @@ def modelos_de_initialize(respuesta: dict[str, Any]) -> list[OpcionLista]:
 	return modelos
 
 
+#: Procesos que siguen en línea para el control remoto (de todas las sesiones), para el tope de Preferencias.
+_EN_LINEA: set[int] = set()
+_CANDADO_EN_LINEA = threading.Lock()
+
+
+def horas_control_remoto() -> int:
+	"""Horas que una sesión con control remoto sigue en línea tras cada turno (Preferencias, Agentes)."""
+	try:
+		return max(0, min(24, int(_preferencia("agentes.horas_control_remoto", 3))))
+	except (TypeError, ValueError):
+		return 3
+
+
+def max_en_linea() -> int:
+	"""Sesiones con control remoto en línea a la vez, como mucho (Preferencias, Agentes)."""
+	try:
+		return max(1, int(_preferencia("agentes.max_en_linea", 3)))
+	except (TypeError, ValueError):
+		return 3
+
+
+def _reservar_en_linea(vivo: Any, maximo: int) -> bool:
+	"""Apunta ``vivo`` entre los que siguen en línea si cabe (o si ya estaba). Los ya cerrados dejan su sitio."""
+	ahora = time.time()
+	with _CANDADO_EN_LINEA:
+		vigentes = {i for i in _EN_LINEA if i in _VIVOS_EN_LINEA and _VIVOS_EN_LINEA[i].vivo()
+			and _VIVOS_EN_LINEA[i].en_linea_hasta > ahora}
+		for caducado in _EN_LINEA - vigentes:
+			_VIVOS_EN_LINEA.pop(caducado, None)
+		_EN_LINEA.intersection_update(vigentes)
+		if id(vivo) in _EN_LINEA:
+			return True
+		if len(_EN_LINEA) >= maximo:
+			return False
+		_EN_LINEA.add(id(vivo))
+		_VIVOS_EN_LINEA[id(vivo)] = vivo
+		return True
+
+
+def _quitar_de_en_linea(vivo: Any) -> None:
+	with _CANDADO_EN_LINEA:
+		_EN_LINEA.discard(id(vivo))
+		_VIVOS_EN_LINEA.pop(id(vivo), None)
+
+
+_VIVOS_EN_LINEA: dict[int, Any] = {}
+
+
+def en_linea_ahora() -> int:
+	"""Cuántas sesiones siguen en línea para el control remoto."""
+	ahora = time.time()
+	with _CANDADO_EN_LINEA:
+		return sum(1 for i in _EN_LINEA if i in _VIVOS_EN_LINEA and _VIVOS_EN_LINEA[i].vivo()
+			and _VIVOS_EN_LINEA[i].en_linea_hasta > ahora)
+
+
 #: Lo más que Ctrl+IA mantiene abierto Claude Code por una vigilancia sin plazo (``Monitor`` con ``persistent``).
 MAX_VIGILANCIA = 7 * 86400
 
@@ -1456,6 +1561,29 @@ def nombre_control_remoto(titulo: str) -> str:
 	if not titulo:
 		return "Ctrl+IA"
 	return titulo[: 120 - len(sufijo)] + sufijo
+
+
+#: ``extra`` de la sesión con el agente de Claude Code con el que se ejecuta (``--agent``).
+CLAVE_AGENTE = "agente_claude"
+#: Nombre de un agente de Claude Code: «Explore», «egm:egm-style», «mi-revisor»...
+_RE_AGENTE = re.compile(r"^[A-Za-z0-9][\w.:-]{0,99}$")
+
+
+def agentes_de_initialize(respuesta: dict[str, Any]) -> list[OpcionLista]:
+	"""Los agentes de ``agents`` de ``initialize`` (``name``, ``description``, ``model``), sin el «claude» genérico."""
+	agentes = []
+	for fila in respuesta.get("agents") or []:
+		if not isinstance(fila, dict):
+			continue
+		nombre = str(fila.get("name") or "")
+		if not _RE_AGENTE.match(nombre) or nombre == "claude":
+			continue
+		descripcion = " ".join(str(fila.get("description") or "").split())[:300]
+		modelo = str(fila.get("model") or "")
+		if modelo and modelo != "inherit" and _RE_MODELO.match(modelo):
+			descripcion = (descripcion + " " + _("Usa su propio modelo: {m}.").format(m=modelo)).strip()
+		agentes.append(OpcionLista(nombre, nombre, descripcion))
+	return agentes
 
 
 @dataclass(frozen=True, slots=True)
@@ -1577,6 +1705,10 @@ class _ProcesoClaude:
 		self.tareas_cron = 0
 		#: Hasta cuándo dura la vigilancia más larga que Claude abrió con Monitor (``time.time()``); 0 si ninguna.
 		self.vigilar_hasta = 0.0
+		#: Hasta cuándo sigue en línea para el control remoto (``time.time()``); 0 si no lo está.
+		self.en_linea_hasta = 0.0
+		#: Ya se ha dicho que está en línea (o que no cabe): se dice una vez por proceso.
+		self.avisado_en_linea = False
 		#: Hay un hilo revisando sus servidores MCP (``ConversacionClaude._revisar_mcp``).
 		self.revisando_mcp = False
 		#: Servidores que ya se han reintentado solos en este proceso: un reintento por servidor.
@@ -2500,6 +2632,10 @@ class ConversacionClaude(Conversacion):
 			orden += ["--model", ajustes.modelo]
 		if ajustes.esfuerzo:
 			orden += ["--effort", ajustes.esfuerzo]
+		agente = str(ajustes.extra.get(CLAVE_AGENTE) or "")
+		if agente and _RE_AGENTE.match(agente):
+			# «Ejecutar como agente»: sus instrucciones, sus herramientas y, si lo dice, su modelo (gana al de la sesión).
+			orden += ["--agent", agente]
 		ajustes_cli = self._ajustes_cli()
 		if ajustes_cli:
 			# Solo para esta sesión: nunca se cambia el settings.json de la persona. Claude Code se queda solo con el
@@ -2786,6 +2922,7 @@ class ConversacionClaude(Conversacion):
 			bool(ajustes.extra.get(CLAVE_PREGUNTAS_HERRAMIENTA)),
 			# Sugerencias de mensaje: opción de la orden y variable del entorno (cambiarla lo relanza).
 			self._proveedor.usar_sugerencias(),
+			str(ajustes.extra.get(CLAVE_AGENTE) or ""),
 		)
 
 	def _lanzar_turno(self, texto: str, adjuntos: list[Adjunto], uuid_mensaje: str = "") -> None:
@@ -2800,7 +2937,7 @@ class ConversacionClaude(Conversacion):
 		compactar = texto.strip() == ORDEN_COMPACTAR
 		con_creditos = uuid_mensaje in self._uuids_con_creditos
 		self._uuids_con_creditos.discard(uuid_mensaje)
-		if (anterior is not None and anterior.vivo() and self._proveedor.minutos_abierto() > 0
+		if (anterior is not None and anterior.vivo() and self._mantener_abierto()
 				and anterior.firma == firma and anterior.reglas == reglas and not anterior.relanzar):
 			# El mismo proceso sigue abierto y nada obliga a relanzarlo: el mensaje va directo.
 			anterior.cancelar_temporizador()
@@ -3903,20 +4040,72 @@ class ConversacionClaude(Conversacion):
 		if turno.temporizador is not None:
 			turno.temporizador.cancel()
 		vivo = turno.vivo
-		if (vivo is not None and vivo.vivo() and vivo is self._vivo and self._proveedor.minutos_abierto() > 0
+		if (vivo is not None and vivo.vivo() and vivo is self._vivo and self._mantener_abierto()
 				and not turno.abortado and not self._cerrada):
 			self._cerrar_turno(turno)  # el proceso sigue abierto para el mensaje siguiente
 			return
 		if turno.proceso is not None:
 			turno.proceso.cerrar_entrada()
 
+	def _mantener_abierto(self) -> bool:
+		"""Si Claude Code sigue abierto entre turnos: por Preferencias o porque está en línea para el control remoto."""
+		return self._proveedor.minutos_abierto() > 0 or (horas_control_remoto() > 0 and self._con_control_remoto())
+
+	def _con_control_remoto(self) -> bool:
+		guardado = self.ajustes.extra.get("control_remoto")
+		return isinstance(guardado, dict) and bool(guardado.get("activo"))
+
+	def en_linea_hasta(self) -> float:
+		"""Hasta cuándo sigue en línea para el control remoto (``time.time()``); 0 si no lo está."""
+		vivo = self._vivo
+		if vivo is None or not vivo.vivo() or vivo.en_linea_hasta <= time.time():
+			return 0.0
+		return vivo.en_linea_hasta
+
+	def desconectar(self) -> bool:
+		"""Control+punto en una sesión parada que sigue en línea: cierra Claude Code. ``True`` si lo estaba."""
+		with self._candado:
+			turno = self._turno
+			vivo = self._vivo
+			if vivo is None or (turno is not None and not turno.terminado):
+				return False
+		if vivo.en_linea_hasta <= time.time():
+			return False
+		_quitar_de_en_linea(vivo)
+		self._retirar_proceso(vivo)
+		return True
+
+	def _segundos_en_linea(self, vivo: _ProcesoClaude) -> float:
+		"""Con control remoto, cuánto sigue en línea tras este turno (0: lo normal). Respeta el tope de sesiones."""
+		horas = horas_control_remoto()
+		if horas <= 0 or not self._con_control_remoto():
+			_quitar_de_en_linea(vivo)
+			vivo.en_linea_hasta = 0.0
+			return 0.0
+		if not _reservar_en_linea(vivo, max_en_linea()):
+			if not vivo.avisado_en_linea:
+				vivo.avisado_en_linea = True
+				self._emitir(TipoEvento.AVISO, _("Ya hay {n} sesiones con control remoto en línea, el máximo de Preferencias, "
+					"Agentes: esta no se queda en línea tras responder.").format(n=max_en_linea()))
+			return 0.0
+		vivo.en_linea_hasta = time.time() + horas * 3600
+		if not vivo.avisado_en_linea:
+			vivo.avisado_en_linea = True
+			hora = time.strftime("%H:%M", time.localtime(vivo.en_linea_hasta))
+			self._emitir(TipoEvento.AVISO, _("Sigue en línea para el control remoto hasta las {hora}: puedes escribirle desde "
+				"claude.ai o el móvil. Control+punto la desconecta.").format(hora=hora), en_linea=vivo.en_linea_hasta)
+		return horas * 3600.0
+
 	def _programar_cierre(self, vivo: _ProcesoClaude | None) -> None:
-		"""Cierra el proceso si pasa el tiempo de Preferencias sin ningún mensaje."""
+		"""Cierra el proceso si pasa el tiempo de Preferencias sin ningún mensaje (con control remoto, sus horas)."""
 		minutos = self._proveedor.minutos_abierto()
-		if vivo is None or minutos <= 0 or not vivo.vivo():
+		if vivo is None or not vivo.vivo():
+			return
+		en_linea = self._segundos_en_linea(vivo)
+		if minutos <= 0 and not en_linea:
 			return
 		vivo.cancelar_temporizador()
-		vivo.temporizador = threading.Timer(minutos * SEGUNDOS_POR_MINUTO, self._cerrar_sin_uso, args=(vivo,))
+		vivo.temporizador = threading.Timer(max(minutos * SEGUNDOS_POR_MINUTO, en_linea), self._cerrar_sin_uso, args=(vivo,))
 		vivo.temporizador.daemon = True
 		vivo.temporizador.start()
 
@@ -3935,6 +4124,7 @@ class ConversacionClaude(Conversacion):
 			vivo.temporizador.start()
 			return
 		log.info("Claude Code llevaba un rato sin mensajes; se cierra hasta el siguiente")
+		_quitar_de_en_linea(vivo)
 		self._retirar_proceso(vivo)
 
 	def _retirar_proceso(self, vivo: _ProcesoClaude) -> None:

@@ -294,12 +294,42 @@ class MixinSesiones:
 			return vista.split(":", 1)[1] in fila.grupos
 		return True
 
+	def _pasa_vista_y_texto(self, fila: FilaSesion) -> bool:
+		"""Si ``fila`` está en la vista de Ver, Mostrar y coincide con el filtro de texto (sin las categorías)."""
+		if not self._pasa_vista(fila, self.opcion("lista.vista", "todas")):
+			return False
+		return not self._filtro or coincide(" ".join((fila.titulo, fila.carpeta, fila.ultimo_mensaje,
+			nombre_agente(fila.proveedor), " ".join(fila.grupos), fila.equipo)), self._filtro)
+
+	def accion_filtrar_categorias(self) -> None:
+		"""Ver, «Filtrar las sesiones por categorías» (Ctrl+Alt+Mayús+V)."""
+		from app.services import filtro_sesiones
+		from app.ui.dialogos.filtro_sesiones import DialogoFiltroSesiones, contar_con
+
+		quitados = filtro_sesiones.limpiar(self.opcion("lista.filtro_categorias", {}))
+		opciones = filtro_sesiones.opciones(self._todas, [nombre for _id, nombre in self.almacen.grupos()])
+		dialogo = DialogoFiltroSesiones(self, opciones, quitados, contar_con(list(self._todas), self._pasa_vista_y_texto),
+			nombre_agente)
+		try:
+			if dialogo.ShowModal() != wx.ID_OK:
+				return
+			nuevos = dialogo.quitados
+		finally:
+			dialogo.Destroy()
+		self.poner_opcion("lista.filtro_categorias", nuevos)
+		self.mostrar_sesiones(True)
+		if filtro_sesiones.activo(nuevos):
+			avisos.anunciar(_("{n} sesiones. Filtradas por {f}.").format(n=len(self._visibles),
+				f=filtro_sesiones.resumen(nuevos, nombre_agente)), interrumpir=True)
+		else:
+			avisos.anunciar(_("Sin filtro por categorías: {n} sesiones.").format(n=len(self._visibles)), interrumpir=True)
+		self.ir_a_sesiones()
+
 	def _filtrar_y_ordenar(self) -> list[FilaSesion]:
-		vista = self.opcion("lista.vista", "todas")
-		filas = [f for f in self._todas if self._pasa_vista(f, vista)]
-		if self._filtro:
-			filas = [f for f in filas if coincide(" ".join((f.titulo, f.carpeta, f.ultimo_mensaje, nombre_agente(f.proveedor),
-				" ".join(f.grupos), f.equipo)), self._filtro)]
+		from app.services import filtro_sesiones
+
+		quitados = filtro_sesiones.limpiar(self.opcion("lista.filtro_categorias", {}))
+		filas = [f for f in self._todas if self._pasa_vista_y_texto(f) and filtro_sesiones.pasa(f, quitados)]
 		funcion, inverso = _clave_orden(self.opcion("lista.orden", "recientes"))
 		filas.sort(key=funcion, reverse=inverso)
 		return filas
@@ -342,6 +372,11 @@ class MixinSesiones:
 		vista = self.opcion("lista.vista", "todas")
 		nombre = next((_(e) for v, e in VISTAS if v == vista), vista.split(":", 1)[-1]).replace("&", "")
 		texto = _("Sesiones ({n}, vista: {vista})").format(n=len(self._visibles), vista=nombre)
+		from app.services import filtro_sesiones
+
+		categorias = filtro_sesiones.resumen(filtro_sesiones.limpiar(self.opcion("lista.filtro_categorias", {})), nombre_agente)
+		if categorias:
+			texto += _(", categorías: {c}").format(c=categorias)
 		if self._filtro:
 			texto += _(", filtro: {f}").format(f=self._filtro)
 		self.lista_sesiones.SetName(texto)
@@ -432,6 +467,8 @@ class MixinSesiones:
 			# En una importada, «Continuar aquí» crea una sesión nueva de este equipo (#228).
 			anadir(_("&Continuar aquí\tCtrl+Mayús+N"), self.accion_continuar_aqui)
 		anadir(_("Abrir en la app del &agente\tCtrl+O"), self.accion_abrir_en_agente)
+		if fila.proveedor == "claude" and not (fila.remota or fila.importada or fila.conservada):
+			anadir(_("Abrir en la app de Claude con opciones...\tCtrl+Alt+Mayús+O"), self.accion_abrir_en_app_claude_con_opciones)
 		anadir(_("Abrir la carpeta en Antigravity &IDE\tCtrl+Mayús+G"), self.accion_abrir_en_antigravity)
 		anadir(_("Abrir la carpeta en el &Explorador\tCtrl+Mayús+E"), self.accion_abrir_explorador)
 		menu.AppendSeparator()
@@ -1196,8 +1233,27 @@ class MixinSesiones:
 	# Nueva sesión en la app de Claude
 	# ------------------------------------------------------------------
 
-	def accion_nueva_sesion_app_claude(self) -> None:
-		"""Archivo, «Nueva sesión en la app de Claude» (Ctrl+Alt+D)."""
+	def accion_abrir_en_app_claude_con_opciones(self) -> None:
+		"""Archivo y menú contextual, «Abrir en la app de Claude con opciones» (Ctrl+Alt+Mayús+O).
+
+		El diálogo de «Nueva sesión en la app de Claude» con la sesión elegida ya puesta: su carpeta y su conversación,
+		para elegir la ventana y el escritorio virtual.
+		"""
+		fila = self.sesion_objetivo()
+		if fila is None:
+			avisos.anunciar(_("No hay ninguna sesión elegida."), interrumpir=True)
+			return
+		if fila.proveedor != "claude" or fila.remota or fila.importada or fila.conservada:
+			mostrar_mensaje(self, _("Solo las conversaciones de Claude Code de este equipo se abren en la app de Claude. Para "
+				"las demás usa «Abrir en la app del agente» (Ctrl+O)."), _("Abrir en la app de Claude con opciones"))
+			return
+		self.accion_nueva_sesion_app_claude(elegida=fila)
+
+	def accion_nueva_sesion_app_claude(self, elegida: FilaSesion | None = None) -> None:
+		"""Archivo, «Nueva sesión en la app de Claude» (Ctrl+Alt+D).
+
+		:param elegida: la sesión que se propone seguir («Abrir en la app de Claude con opciones»).
+		"""
 		from app.services import app_claude, escritorios_virtuales
 		from app.ui.dialogos import sesion_app_claude
 
@@ -1210,10 +1266,11 @@ class MixinSesiones:
 			mostrar_mensaje(self, _("La app de escritorio de Claude no está instalada en este equipo, o Windows no sabe "
 				"abrir sus enlaces. Instálala desde claude.ai/download o desde Microsoft Store y vuelve a intentarlo."), titulo)
 			return
-		fila = self.sesion_objetivo()
+		fila = elegida or self.sesion_objetivo()
 		carpeta = fila.carpeta if fila is not None and fila.carpeta and not fila.remota else ""
 		dialogo = sesion_app_claude.DialogoAppClaude(self, proveedor, self.config, list(self._todas),
-			self.almacen.carpetas_recientes(), escritorios_virtuales.listar(), carpeta=carpeta)
+			self.almacen.carpetas_recientes(), escritorios_virtuales.listar(), carpeta=carpeta,
+			elegida=elegida.clave if elegida is not None else "")
 		try:
 			if dialogo.ShowModal() != wx.ID_OK or dialogo.resultado is None:
 				return

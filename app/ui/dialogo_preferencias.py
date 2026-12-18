@@ -216,6 +216,17 @@ PAGINAS: tuple[Pagina, ...] = (
 				"memoria. «No» arranca Claude Code de nuevo en cada mensaje. Vale desde el siguiente mensaje."),
 			opciones=((0, N_("No: arrancarlo en cada mensaje")), (5, N_("5 minutos")), (15, N_("15 minutos")),
 				(30, N_("30 minutos")), (60, N_("1 hora")))),
+		Opcion("agentes.horas_control_remoto", N_("Con control remoto, mantener Claude Code en línea tras cada respuesta:"),
+			OPCION, N_("Una sesión de Claude Code con control remoto sigue en marcha este tiempo después de cada respuesta, "
+				"para que puedas escribirle desde claude.ai o la app de Claude del móvil y te conteste aunque no toques "
+				"Ctrl+IA. Control+punto en esa sesión la desconecta antes. «No» la cierra como a las demás, según «Mantener "
+				"Claude Code abierto entre mensajes». Vale desde la siguiente respuesta."),
+			opciones=((0, N_("No: como las demás")), (1, N_("1 hora")), (2, N_("2 horas")), (3, N_("3 horas")),
+				(6, N_("6 horas")), (12, N_("12 horas")), (24, N_("24 horas")))),
+		Opcion("agentes.max_en_linea", N_("Sesiones con control remoto en línea a la vez, como mucho:"), OPCION,
+			N_("Cada sesión en línea es un Claude Code abierto que ocupa memoria. Si se llega a este número, la siguiente "
+				"no se queda en línea tras responder y Ctrl+IA te lo dice."),
+			opciones=((1, "1"), (2, "2"), (3, "3"), (5, "5"), (10, "10"))),
 		Opcion("agentes.preguntas_escritas", N_("Tratar como pregunta la que el agente escribe al final de su respuesta"), BOOL,
 			N_("Si un agente termina su respuesta preguntándote algo («¿Qué base de datos prefieres?») en vez de usar su "
 				"herramienta de preguntas, la sesión pasa a «Te necesita» y Control+Mayúsculas+A abre la pregunta, como las "

@@ -620,6 +620,12 @@ class MixinConversacion:
 					interrumpir=True)
 				return
 		if not self.sesion_actual or not self.gestor.ocupada(self.sesion_actual):
+			if self.sesion_actual and self.gestor.desconectar(self.sesion_actual):
+				# Estaba en línea para el control remoto: ya no se le puede escribir desde claude.ai hasta tu próximo mensaje.
+				fila = self.fila_de(self.sesion_actual)
+				avisos.anunciar(_("«{t}» está desconectada: el control remoto vuelve con tu próximo mensaje.").format(
+					t=fila.titulo if fila else ""), interrumpir=True)
+				return
 			avisos.anunciar(_("El agente no está trabajando."), interrumpir=True)
 			return
 		retenido = self.gestor.retenido(self.sesion_actual) is not None

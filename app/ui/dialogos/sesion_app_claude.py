@@ -72,7 +72,11 @@ class DialogoAppClaude(wx.Dialog):
 	"""El resultado queda en ``self.resultado`` (``None`` si se cancela)."""
 
 	def __init__(self, padre: wx.Window | None, proveedor: Any, config: Any, filas: list[Any], recientes: list[str],
-			escritorios: list[Escritorio], carpeta: str = "") -> None:
+			escritorios: list[Escritorio], carpeta: str = "", elegida: str = "") -> None:
+		"""
+		:param elegida: clave de la conversación que se propone seguir (la elegida en la lista de sesiones); si no, la más
+			reciente de la carpeta.
+		"""
 		super().__init__(padre, title=_("Nueva sesión en la app de Claude"), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
 		self.proveedor = proveedor
 		self.config = config
@@ -80,6 +84,7 @@ class DialogoAppClaude(wx.Dialog):
 		self.escritorios = escritorios
 		self.resultado: ResultadoAppClaude | None = None
 		self._conversaciones: list[Any] = []
+		self._elegida = elegida
 		panel = wx.Panel(self)
 		raiz = wx.BoxSizer(wx.VERTICAL)
 
@@ -250,7 +255,8 @@ class DialogoAppClaude(wx.Dialog):
 		opciones = [_("Empezar una conversación nueva")] + [
 			_("Seguir: {c}").format(c=describir_conversacion(f)) for f in conversaciones]
 		self.conversacion.Set(opciones)
-		self.conversacion.SetSelection(1 if conversaciones else 0)
+		indice = next((i + 1 for i, f in enumerate(conversaciones) if f.clave == self._elegida), 1 if conversaciones else 0)
+		self.conversacion.SetSelection(indice)
 		self._actualizar()
 
 	# ── Estado de los controles ─────────────────────────────────────────────

@@ -546,6 +546,11 @@ class MixinMensajes:
 			return
 		if self._tecla_favoritos(tecla, mods, desde_lectura=False):
 			return
+		# atajo: 1 a 4 saltar al mensaje siguiente de esa clase (1 tuyo, 2 respuesta, 3 acción, 4 aviso o error)
+		# atajo: Mayús+1 a Mayús+4 saltar al anterior de esa clase
+		if ord("1") <= tecla <= ord("4") and mods in (wx.MOD_NONE, wx.MOD_SHIFT):
+			if self.saltar_por_tecla(chr(tecla), -1 if mods == wx.MOD_SHIFT else 1):
+				return
 		evento.Skip()
 
 	def ver_mensaje_actual(self, alternativo: bool = False) -> None:

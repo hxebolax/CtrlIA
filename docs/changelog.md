@@ -2,6 +2,23 @@
 
 Cada versión tiene su apartado, de la más reciente a la más antigua. Los cambios se cuentan con palabras de quien usa el programa: qué puedes hacer y dónde.
 
+## Versión 1.8.3 - 2026-12-18
+
+### Novedades
+
+- Ver, «Filtrar las sesiones por categorías» (Ctrl+Alt+Mayús+V): una lista de casillas por agente, estado, origen, equipo y grupo, que se combinan; dice cuántas sesiones se verían, se suma a «Mostrar» y al filtro de texto, y se recuerda.
+- En la lista de mensajes, 1, 2, 3 y 4 saltan a tu mensaje siguiente, a la respuesta siguiente del agente, a la acción siguiente y al aviso o error siguiente; con Mayús, al anterior.
+- Ayuda, «Acerca de los modelos de los agentes»: los modelos de cada agente instalado, la versión que hay detrás de cada nombre, para qué sirve cada uno y qué esfuerzos admite, en una página con encabezados. En «Nueva sesión» y en «Opciones de la sesión», Ctrl+H sobre «Modelo» explica el elegido.
+- Con control remoto, Claude Code sigue en línea tras cada respuesta (3 horas de fábrica, en Preferencias, Agentes) para que le escribas desde claude.ai o el móvil, con un máximo de sesiones en línea a la vez. Control+punto en una sesión parada que sigue en línea la desconecta.
+- «Ejecutar como agente de Claude Code» en «Nueva sesión»: la sesión entera es uno de tus agentes de Claude Code, de tus complementos o de los suyos.
+- Desde la lista de sesiones, «Abrir en la app de Claude con opciones» (Ctrl+Alt+Mayús+O, en Archivo y en el menú contextual) abre la sesión de Claude elegida con el diálogo de «Nueva sesión en la app de Claude», con su carpeta y su conversación ya puestas, para elegir el escritorio virtual.
+- Herramientas, «Lanzador de proyectos para el móvil»: carpetas en las que puedes empezar sesiones de Claude Code desde la app del móvil o claude.ai/code, que trabajan en este equipo mientras Ctrl+IA esté abierto.
+- «Límites de uso de tus cuentas» dice el nombre comercial de tu plan de Claude con su nivel, por ejemplo «Ultra (Max 20x)», y traduce los consejos de «Qué está gastando tu límite».
+
+### Arreglos
+
+- Con Claude, «Límites de uso de tus cuentas» ya no pierde el apartado «Qué está gastando tu límite», y si no hay una ventana de 5 horas en marcha lo explica en vez de decir que tu cuenta no la tiene.
+
 ## Versión 1.8.2 - 2026-12-18
 
 ### Novedades

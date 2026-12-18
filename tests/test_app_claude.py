@@ -339,6 +339,7 @@ def test_leer_limites_de_claude_dice_el_plan(monkeypatch):
 		return 0, "\n".join(json.dumps(linea) for linea in lineas), ""
 
 	monkeypatch.setattr(agente_claude.procesos, "ejecutar_y_leer", ejecutar)
+	monkeypatch.setattr(agente_claude, "perfil_plan", lambda ruta=None: ("", ""))
 	proveedor = agente_claude.ProveedorClaude(orden_base=["claude"])
 	resultado = proveedor.leer_limites()
 	assert resultado.plan == "Max 20x"
@@ -347,3 +348,48 @@ def test_leer_limites_de_claude_dice_el_plan(monkeypatch):
 	assert any(t.startswith("Límite semanal: 12 % usado") for t in texto)
 	assert any(t.startswith("Solo Opus, límite semanal: 50 % usado") for t in texto)
 	assert "Plan: Max 20x." in texto
+
+
+def test_perfil_del_plan(tmp_path, monkeypatch):
+	ruta = tmp_path / ".claude.json"
+	ruta.write_text(json.dumps({"oauthAccount": {"planDisplayName": "Ultra", "organizationType": "claude_max",
+		"organizationRateLimitTier": "default_claude_max_20x"}}), encoding="utf-8")
+	assert agente_claude.perfil_plan(ruta) == ("Ultra", "max_20x")
+	assert agente_claude.perfil_plan(tmp_path / "no-existe.json") == ("", "")
+	monkeypatch.setattr(agente_claude, "perfil_plan", lambda ruta=None: ("Ultra", "max_20x"))
+	monkeypatch.setattr(agente_claude.procesos, "ejecutar_y_leer",
+		lambda orden, _t, _e: (0, json.dumps({"loggedIn": True, "subscriptionType": "max"}), ""))
+	assert agente_claude.ProveedorClaude(orden_base=["claude"])._plan_para_limites(["claude"]) == "Ultra (Max 20x)"
+
+
+def test_consejos_de_uso_de_claude_en_espanol():
+	from app.services import limites
+
+	texto = """Current week (all models): 70% used · resets Dec 23, 12am (Europe/Paris)
+
+What's contributing to your limits usage?
+Approximate · sessions on this machine only · shares overlap
+
+Last 24h · 3543 requests · 4 sessions
+  94%  Give "general-purpose" subagents a cheaper model
+  93%  Stop sessions you no longer need · some ran 8 hours or more
+  88%  Start fresh when you switch tasks · run /clear"""
+	detalle = limites.desde_texto_claude(texto).detalle
+	assert not any("inglés" in linea for linea in detalle)
+	assert any("«general-purpose»" in linea for linea in detalle)
+
+
+def test_dialogo_propone_la_conversacion_elegida(app_wx, monkeypatch, tmp_path):
+	from app.ui.dialogos import sesion_app_claude
+
+	filas = [_Fila("vieja", str(tmp_path), 10, titulo="Vieja"), _Fila("nueva", str(tmp_path), 20, titulo="Nueva")]
+	monkeypatch.setattr(sesion_app_claude, "mostrar_error", lambda *a, **k: None)
+	dialogo = sesion_app_claude.DialogoAppClaude(None, _Proveedor(), _Config(), filas, [], [], carpeta=str(tmp_path),
+		elegida="vieja")
+	try:
+		monkeypatch.setattr(dialogo, "EndModal", lambda codigo: None)
+		assert dialogo.conversacion.GetSelection() == 2
+		dialogo._aceptar()
+		assert dialogo.resultado.fila.clave == "vieja"
+	finally:
+		dialogo.Destroy()

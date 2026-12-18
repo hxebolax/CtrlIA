@@ -77,6 +77,7 @@ MENUS: list[tuple[str, list[tuple]]] = [
 		("borrar_importadas", N_("Borrar las sesiones im&portadas..."), N_("Quita de Ctrl+IA todas las copias importadas de otros equipos."), "accion_borrar_importadas"),
 		("carpeta", N_("Abrir la carpeta en el E&xplorador\tCtrl+Shift+E"), N_("Abre en el Explorador de Windows la carpeta de trabajo de la sesión."), "accion_abrir_explorador"),
 		("abrir_app", N_("Abrir en la app del &agente\tCtrl+O"), N_("Abre la sesión en la app de escritorio de Claude o de Codex, o la carpeta en Antigravity. Las sesiones de Ctrl+IA también: la app de Claude las importa la primera vez."), "accion_abrir_en_agente"),
+		("abrir_app_claude", N_("Abrir en la app de Claude con opciones...\tCtrl+Alt+Shift+O"), N_("Abre la sesión de Claude elegida en la app de Claude con el diálogo de «Nueva sesión en la app de Claude»: su carpeta y su conversación ya puestas, y eliges la ventana y el escritorio virtual (o, si prefieres, otra conversación de la carpeta o una nueva)."), "accion_abrir_en_app_claude_con_opciones"),
 		("abrir_ide", N_("Abrir la carpeta en Antigravity &IDE\tCtrl+Shift+G"), N_("Abre la carpeta de la sesión en el editor Antigravity IDE de Google."), "accion_abrir_en_antigravity"),
 		("editor", N_("Abrir la carpeta en el editor de có&digo"), N_("Abre la carpeta en el editor configurado en Preferencias."), "accion_abrir_en_editor"),
 		("-",),
@@ -129,6 +130,7 @@ MENUS: list[tuple[str, list[tuple]]] = [
 		("-",),
 		("submenu", N_("M&ostrar"), "crear_menu_vistas"),
 		("submenu", N_("Or&denar por"), "crear_menu_orden"),
+		("filtrar_categorias", N_("Filtrar las sesiones por categorías...\tCtrl+Alt+Shift+V"), N_("Combina agente, estado, origen, equipo y grupo: una sesión se ve si coincide con alguna casilla marcada de cada lista. Se suma a Mostrar y al filtro de texto, y se recuerda."), "accion_filtrar_categorias"),
 		("columnas", N_("&Columnas de la lista..."), N_("Elige qué columnas tiene la lista de sesiones y en qué orden."), "accion_columnas"),
 		("filtrar", N_("&Filtrar o buscar...\tCtrl+F"), N_("En la lista de sesiones filtra por texto; en los mensajes busca dentro de la sesión."), "accion_buscar"),
 		("siguiente", N_("Buscar si&guiente\tF3"), N_("Siguiente mensaje que contiene el texto buscado."), "accion_buscar_siguiente"),
@@ -182,6 +184,7 @@ MENUS: list[tuple[str, list[tuple]]] = [
 		("acp_propios", N_("Agentes A&CP personalizados..."), N_("Añade otros agentes compatibles con el protocolo ACP indicando la orden que los arranca."), "accion_acp_personalizados"),
 		("gestor_skills", N_("Gestor de s&kills...\tCtrl+Alt+G"), N_("Tu catálogo de skills (habilidades con su SKILL.md): añádelas desde sus carpetas, créalas, clasifícalas por categorías y edítalas, para elegir después cuáles usa cada sesión."), "accion_gestor_skills"),
 		("equipos_ssh", N_("&Equipos por SSH..."),N_("Añade un Mac o un equipo Linux al que entras por SSH para que los agentes trabajen allí."), "accion_equipos_ssh"),
+		("lanzador", N_("Lanzador de proyectos para el móvil..."), N_("Carpetas en las que puedes empezar sesiones de Claude Code desde la app de Claude del móvil o desde claude.ai/code, que trabajan en este equipo mientras Ctrl+IA está abierto."), "accion_lanzador_remoto"),
 		("limites", N_("Lí&mites de uso de tus cuentas...\tCtrl+Shift+Y"), N_("Pregunta a Claude Code, Codex y Antigravity cuánto llevas gastado del límite de 5 horas y del semanal, sin enviar mensajes ni gastar cuota."), "accion_limites"),
 		("informe", N_("&Informe de sesiones...\tCtrl+I"), N_("Todas las sesiones con su tamaño, sus mensajes y los totales, para decidir qué ocultar o archivar."), "accion_informe"),
 		("submenu", N_("Copias de seg&uridad"), "crear_menu_copias"),
@@ -199,6 +202,7 @@ MENUS: list[tuple[str, list[tuple]]] = [
 		("teclas", N_("&Lista de teclas\tCtrl+F1"), N_("Todos los atajos de teclado de Ctrl+IA."), "accion_teclas"),
 		("buscar_accion", N_("Busca&r una acción...\tCtrl+Shift+F10"), N_("Escribe parte del nombre de cualquier acción del programa, o su tecla, y ejecútala con Intro."), "accion_buscar_accion"),
 		("novedades", N_("&Novedades de la versión"), N_("Qué ha cambiado en esta versión."), "accion_novedades"),
+		("acerca_modelos", N_("Acerca de los m&odelos de los agentes..."), N_("Qué modelos puedes elegir con cada agente instalado, la versión que hay detrás de cada nombre, para qué sirve cada uno y qué esfuerzos admite. No envía mensajes ni gasta cuota."), "accion_acerca_de_modelos"),
 		("ayuda_control", N_("Ayuda del control &enfocado\tCtrl+H"), N_("Explica para qué sirve el control donde está el foco."), "accion_ayuda_control"),
 		("-",),
 		("informar_fallo", N_("&Informar de un fallo..."), N_("Prepara un informe con lo que ha pasado y los datos del programa, sin datos personales, para copiarlo o abrir una incidencia en GitHub."), "accion_informar_fallo"),
@@ -672,6 +676,10 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 		self.avisar_si_esta_en_la_nube()
 		self.detectar_agentes_al_arrancar()
 		self.comprobar_copia_programada()
+		try:
+			self.arrancar_lanzador_al_abrir()
+		except Exception:  # noqa: BLE001 - el lanzador es un extra: nunca impide abrir Ctrl+IA
+			log.exception("No se pudo arrancar el lanzador de proyectos")
 
 	def avisar_si_esta_en_la_nube(self) -> None:
 		"""Avisa (una vez por carpeta) si Ctrl+IA está dentro de OneDrive u otra nube.
@@ -813,6 +821,7 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 		self.poner_opcion("general.ultima_sesion", self.sesion_actual or "")
 		self._guardar_geometria()
 		try:
+			self.parar_lanzador()
 			self.gestor.cerrar_todo()
 		except Exception:  # noqa: BLE001 - al salir se cierra lo que se pueda
 			log.exception("Error al cerrar las conversaciones")

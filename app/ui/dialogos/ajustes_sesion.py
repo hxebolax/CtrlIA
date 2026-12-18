@@ -126,7 +126,16 @@ class DialogoAjustesSesion(wx.Dialog):
 		self._poner_esfuerzos()
 
 	def _poner_esfuerzos(self) -> None:
-		"""Deja en «Esfuerzo» los niveles que admite el modelo elegido; el elegido se conserva por su valor."""
+		"""Deja en «Esfuerzo» los niveles que admite el modelo elegido; el elegido se conserva por su valor.
+
+		También pone en la ayuda (Ctrl+H) de «Modelo» qué es el modelo elegido.
+		"""
+		from app.services.modelos_info import describir_modelo
+
+		indice_modelo = self.modelo.GetSelection()
+		if 0 <= indice_modelo < len(self._modelos):
+			self.modelo.SetHelpText((_("Modelo de IA para los próximos mensajes.") + " "
+				+ describir_modelo(self._proveedor, self._modelos[indice_modelo])).strip())
 		indice = self.esfuerzo.GetSelection()
 		elegido = self._esfuerzos[indice].id if 0 <= indice < len(self._esfuerzos) else ""
 		indice = self.modelo.GetSelection()

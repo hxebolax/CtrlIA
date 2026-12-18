@@ -2,6 +2,23 @@
 
 Each version has its own section, from newest to oldest. Changes are described in the words of the people who use the program: what you can do and where.
 
+## Version 1.8.3 - 2026-12-18
+
+### New
+
+- View, “Filter sessions by category” (Ctrl+Alt+Shift+V): a checkbox list per agent, status, origin, computer and group, which combine; it says how many sessions would be shown, adds to “Show” and to the text filter, and is remembered.
+- In the message list, 1, 2, 3 and 4 jump to your next message, the agent's next reply, the next action and the next notice or error; with Shift, to the previous one.
+- Help, “About the agents' models”: the models of each installed agent, the version behind each name, what each one is for and which effort levels it supports, on a page with headings. In “New session” and “Session options”, Ctrl+H on “Model” explains the chosen one.
+- With Remote Control, Claude Code stays online after each answer (3 hours by default, in Preferences, Agents) so you can write to it from claude.ai or your phone, with a maximum number of sessions online at once. Control+period in a stopped session that is still online disconnects it.
+- “Run as a Claude Code agent” in “New session”: the whole session is one of your Claude Code agents, your plugins' or its own.
+- From the session list, “Open in the Claude app with options” (Ctrl+Alt+Shift+O, in File and in the context menu) opens the selected Claude session with the “New session in the Claude app” dialog, with its folder and conversation already set, so you can choose the virtual desktop.
+- Tools, “Project launcher for your phone”: folders where you can start Claude Code sessions from the mobile app or claude.ai/code, which work on this computer while Ctrl+IA is open.
+- “Account usage limits” says your Claude plan's commercial name with its tier, for example “Ultra (Max 20x)”, and translates the tips in “What is using up your limit”.
+
+### Fixes
+
+- With Claude, “Account usage limits” no longer loses the “What is using up your limit” section, and if no 5-hour window is running it explains that instead of saying your account doesn't have one.
+
 ## Version 1.8.2 - 2026-12-18
 
 ### New

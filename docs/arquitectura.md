@@ -325,6 +325,16 @@ Ctrl+O: `claude://resume?session=<id>` importa y abre en la app de Claude una se
 - Por eso «Con Ctrl+IA» crea una sesión propia con los ajustes, envía el primer mensaje y, en el `FIN_TURNO` correcto (`pasar_a_app_claude_si_toca`, reintenta mientras siga ocupada o sin `id_externo`), la cierra aquí y abre `claude://resume`.
 - Escritorios virtuales: `escritorios_virtuales.py` con `pyvda` (opcional, COM interno del Explorador, que sí mueve ventanas de otros procesos). La ventana se busca tras el enlace (`app_claude.esperar_ventana`: la nueva que no estaba o la que la app trae al frente) y se mueve en un hilo propio de vida corta (los gestores COM de pyvda son locales al hilo; no se libera COM a mano).
 - Invariante: no se escriben archivos de la app de Claude ni ajustes de la carpeta para forzar modelo o permisos; solo enlaces oficiales.
+- Investigado (1.8.3) en el código de la app, en su documentación oficial (artículo de soporte «Open Claude Desktop with a link»: solo `claude.ai/new`, `chat/<id>`, `project/<id>`, `code/new` con `q`/`folder`/`file` y `cowork/new`) y probando `claude --desktop` (Claude Code 2.1.308): ninguna vía externa abre una sesión en una ventana que no sea la principal. Abrir en ventana aparte solo existe dentro de la app (Ctrl+clic o «Open in → New window»). Por eso «Abrir en la app de Claude con opciones» abre en la principal y mueve esa ventana al escritorio elegido.
+
+**Novedades de la 1.8.3.**
+
+- `filtro_sesiones.py` (sin wx) + `dialogos/filtro_sesiones.py`: filtro por categorías (agente, estado, origen, equipo, grupo). Se guarda lo DESMARCADO en `lista.filtro_categorias` para que lo nuevo aparezca; `VpSesiones._filtrar_y_ordenar` lo aplica tras la vista y el texto.
+- `modelos_info.py` (sin wx): Ayuda, «Acerca de los modelos de los agentes»; `listar_modelos` de cada proveedor a la vez. Claude toma `description`, `resolvedModel` y `supportedEffortLevels` de `initialize`.
+- Control remoto en línea: con `extra["control_remoto"]["activo"]`, `_programar_cierre` mantiene el proceso `agentes.horas_control_remoto` horas; tope global `agentes.max_en_linea` (`_EN_LINEA` en claude.py, por `id` del proceso, los caducados dejan sitio). `ConversacionClaude.desconectar` (Control+punto sin turno) y `GestorSesiones.desconectar`.
+- `--agent`: `agents` de `initialize` → `ProveedorClaude.agentes_claude()`; `extra["agente_claude"]` va en la orden y en la firma.
+- `lanzador_remoto.py`: `claude remote-control --spawn same-dir --no-create-session-in-dir` por carpeta (ProcesoLineas: muere con Ctrl+IA). La primera vez Claude Code pregunta «Enable Remote Control? (y/n)» y lo apunta en `remoteDialogSeen` de `~/.claude.json`; si no está, el diálogo PREGUNTA a la persona y solo con su «sí» escribe «y». Al arrancar Ctrl+IA nunca se acepta solo.
+- Plan de Claude: `planTier` de `auth status` (2.1.337+) o `organizationRateLimitTier`/`planDisplayName` del perfil `oauthAccount` de `~/.claude.json` (solo esos datos, nunca credenciales).
 
 ## 9. Interfaz (`app/ui/`)
 

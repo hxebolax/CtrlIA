@@ -392,6 +392,118 @@ class MixinAvanzado:
 	def accion_respuesta_siguiente(self) -> None:
 		self._ir_a_respuesta(1)
 
+	@property
+	def lanzador(self) -> Any:
+		"""El lanzador de proyectos para el móvil (se crea al usarlo)."""
+		existente = self.__dict__.get("_lanzador")
+		if existente is None:
+			from app.services import lanzador_remoto
+			from app.services.agentes.claude import entorno_claude
+
+			proveedor = self.gestor.proveedores.get("claude")
+			existente = lanzador_remoto.LanzadorRemoto(
+				(lambda: proveedor.orden_base()) if proveedor is not None else (lambda: None), entorno_claude,
+				lambda carpeta, codigo, ultima: wx.CallAfter(self._lanzador_parado, carpeta, codigo, ultima))
+			self.__dict__["_lanzador"] = existente
+		return existente
+
+	def _lanzador_parado(self, carpeta: str, codigo: Any, ultima: str) -> None:
+		"""Un ``claude remote-control`` del lanzador se ha cerrado sin que lo parase Ctrl+IA."""
+		from pathlib import Path
+
+		texto = _("El lanzador de proyectos de {c} se ha parado (código {codigo}). Comprueba que Claude Code tiene la "
+			"sesión iniciada con tu suscripción y que la carpeta es de confianza: abre Claude Code una vez en ella.").format(
+			c=Path(carpeta).name or carpeta, codigo=codigo)
+		if ultima:
+			texto += " " + _("Claude Code dijo (en inglés): {t}").format(t=ultima)
+		avisos.notificar(texto, _("Lanzador de proyectos para el móvil"), padre=self)
+
+	def accion_lanzador_remoto(self) -> None:
+		"""Herramientas, «Lanzador de proyectos para el móvil»."""
+		if "claude" not in self.gestor.proveedores:
+			mostrar_mensaje(self, _("Claude Code no está entre los agentes de Ctrl+IA."), _("Lanzador de proyectos para el móvil"))
+			return
+		from app.ui.dialogos.lanzador_remoto import DialogoLanzador
+
+		dialogo = DialogoLanzador(self, self.lanzador, self.config)
+		try:
+			dialogo.ShowModal()
+		finally:
+			dialogo.Destroy()
+
+	def arrancar_lanzador_al_abrir(self) -> None:
+		"""Con «Ponerlas en marcha al abrir Ctrl+IA», arranca las carpetas del lanzador (sin preguntar nada nuevo)."""
+		from app.services import lanzador_remoto
+
+		carpetas = [c for c in self.opcion("lanzador.carpetas", []) or [] if isinstance(c, str)]
+		if not carpetas or not self.opcion("lanzador.al_abrir", False) or "claude" not in self.gestor.proveedores:
+			return
+		if not lanzador_remoto.consentimiento_dado():
+			avisos.anunciar(_("El lanzador de proyectos no se ha puesto en marcha: falta activar el control remoto de Claude "
+				"Code. Hazlo en Herramientas, «Lanzador de proyectos para el móvil»."))
+			return
+		modo = str(self.opcion("lanzador.modo", "default") or "default")
+		for carpeta in carpetas:
+			try:
+				self.lanzador.arrancar(carpeta, modo)
+			except RuntimeError as error:
+				log.warning("No se pudo arrancar el lanzador en %s: %s", carpeta, error)
+
+	def parar_lanzador(self) -> None:
+		existente = self.__dict__.get("_lanzador")
+		if existente is not None:
+			existente.parar_todos()
+
+	def accion_acerca_de_modelos(self) -> None:
+		"""Ayuda, «Acerca de los modelos de los agentes»: los modelos de cada agente instalado, su versión y sus esfuerzos."""
+		from app.services import modelos_info
+
+		proveedores = [p for identificador, p in self.gestor.proveedores.items()
+			if (estado := self.gestor.estado_proveedor(identificador)) is None or estado.disponible]
+		avisos.anunciar(_("Preguntando a los agentes qué modelos tienen. Tarda unos segundos..."))
+
+		def mostrar(listas: Any) -> None:
+			from app.ui.visor_ayuda import _abiertos, mostrar_documento
+
+			titulo = _("Acerca de los modelos de los agentes")
+			anterior = _abiertos.get(titulo)
+			if anterior:
+				anterior.Close()  # la de antes tiene las listas de entonces
+			mostrar_documento(self, titulo, modelos_info.documento(listas),
+				ayuda=_("Un encabezado de nivel 2 por agente y de nivel 3 por modelo (con NVDA, las teclas 2 y 3 saltan "
+					"entre ellos). Escape cierra."))
+
+		self.en_segundo_plano(modelos_info.leer_listas, proveedores, al_terminar=mostrar, clave="acerca_modelos")
+
+	#: Saltos de una tecla en la lista de mensajes, como los niveles de encabezado de NVDA: tecla → (roles, nombre en
+	#: plural para «No hay más ... hacia abajo»). Con Mayús, hacia arriba.
+	SALTOS_MENSAJES = {
+		"1": (("usuario",), N_("mensajes tuyos")),
+		"2": (("asistente", "razonamiento"), N_("respuestas del agente")),
+		"3": (("herramienta", "cambio", "plan"), N_("acciones")),
+		"4": (("sistema", "error"), N_("avisos ni errores")),
+	}
+
+	def saltar_por_tecla(self, tecla: str, paso: int) -> bool:
+		"""1 a 4 (Mayús, hacia atrás) en la lista de mensajes: el siguiente mensaje de esa clase. ``True`` si la atendió."""
+		salto = self.SALTOS_MENSAJES.get(tecla)
+		if salto is None:
+			return False
+		roles, nombre = salto
+		actual = self.lista_mensajes.GetFocusedItem()
+		if actual < 0:
+			actual = len(self._mensajes) if paso < 0 else -1
+		indice = actual + paso
+		while 0 <= indice < len(self._mensajes):
+			if self._mensajes[indice].rol in roles:
+				self.lista_mensajes.enfocar_fila(indice, anunciar=True)
+				return True
+			indice += paso
+		avisos.sonar("fin_lista")
+		texto = (_("No hay más {que} hacia abajo.") if paso > 0 else _("No hay más {que} hacia arriba.")).format(que=_(nombre))
+		avisos.anunciar(texto, interrumpir=True)
+		return True
+
 	def accion_respuesta_anterior(self) -> None:
 		self._ir_a_respuesta(-1)
 

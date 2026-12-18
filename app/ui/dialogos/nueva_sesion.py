@@ -126,6 +126,11 @@ def recordar_opciones(config, proveedor: str, **opciones: str) -> None:
 		log.debug("No se pudieron recordar las opciones de %s", proveedor, exc_info=True)
 
 
+#: Ayuda de «Modelo»; ``{e}`` es lo que se sabe del modelo elegido (``modelos_info.describir_modelo``).
+AYUDA_MODELO = N_("Qué modelo de IA usa el agente. «Predeterminado» deja que el agente decida. Se propone el que elegiste "
+	"la última vez con este agente. Ayuda, «Acerca de los modelos de los agentes», los explica todos. {e}")
+
+
 def _ayuda_modo() -> str:
 	return _("Qué puede hacer el agente sin preguntarte. Se propone el modo de permisos inicial de la configuración "
 		"del agente (Herramientas, Configuración de los agentes) para esta carpeta.")
@@ -351,8 +356,7 @@ class DialogoNuevaSesion(wx.Dialog):
 		_e, self.titulo = crear_campo(panel, _("&Título (opcional):"), wx.TextCtrl, value=titulo, sizer=raiz,
 			ayuda=_("Nombre de la sesión en la lista. Si lo dejas vacío se usa el principio de tu primer mensaje."))
 		_e, self.modelo = crear_campo(panel, _("&Modelo:"), wx.Choice, sizer=raiz,
-			ayuda=_("Qué modelo de IA usa el agente. «Predeterminado» deja que el agente decida. Se propone el que "
-				"elegiste la última vez con este agente."))
+			ayuda=_(AYUDA_MODELO).format(e="").strip())
 		_e, self.esfuerzo = crear_campo(panel, _("&Esfuerzo:"), wx.Choice, sizer=raiz,
 			ayuda=_("Cuánto piensa el agente antes de responder. Más esfuerzo: respuestas más cuidadas pero más lentas. "
 				"Se propone el que elegiste la última vez con este agente."))
@@ -363,6 +367,13 @@ class DialogoNuevaSesion(wx.Dialog):
 				"«Explicativo»... Solo lo tienen algunos agentes, como Claude Code; no cambia su configuración. Se "
 				"propone el que elegiste la última vez con este agente."))
 		self._estilos: list[OpcionLista] = []
+		# Solo con Claude Code: «Ejecutar como agente» (--agent). Sin letra de acceso: no queda ninguna libre.
+		self.etiqueta_agente_claude, self.agente_claude = crear_campo(panel, _("Ejecutar como agente de Claude Code:"),
+			wx.Choice, sizer=raiz, ayuda=_("Con Claude Code, la sesión entera puede ser uno de sus agentes (los tuyos, los de "
+				"tus complementos o los suyos, como Explore): trabaja con sus instrucciones y sus herramientas y, si el agente "
+				"tiene modelo propio, con ese modelo. «Ninguno» es Claude Code como siempre. La lista llega sola al abrir el "
+				"diálogo."))
+		self._agentes_claude: list[OpcionLista] = []
 		self.panel_instrucciones = PanelInstrucciones(panel)
 		raiz.Add(self.panel_instrucciones, 0, wx.EXPAND)
 		from app.ui.dialogos.elegir_skills import PanelSkills
@@ -393,6 +404,7 @@ class DialogoNuevaSesion(wx.Dialog):
 			self.equipo.Bind(wx.EVT_CHOICE, lambda _e: self._al_cambiar_equipo())
 		self.modo.Bind(wx.EVT_CHOICE, lambda _e: self._al_elegir_modo())
 		self.modelo.Bind(wx.EVT_CHOICE, lambda _e: self._poner_esfuerzos())
+		self.agente_claude.Bind(wx.EVT_CHOICE, lambda _e: self._poner_agentes_claude())
 		self.carpeta.Bind(wx.EVT_COMBOBOX, lambda _e: (self._proponer_modo(), self._actualizar_copia()))
 		self.carpeta.Bind(wx.EVT_KILL_FOCUS, self._al_salir_de_carpeta)
 		self.examinar.Bind(wx.EVT_BUTTON, lambda _e: self._examinar())
@@ -529,6 +541,7 @@ class DialogoNuevaSesion(wx.Dialog):
 
 	def _al_cambiar_equipo(self) -> None:
 		"""Cambia la carpeta, Examinar y la copia aislada según el equipo elegido."""
+		wx.CallAfter(self._poner_agentes_claude)  # por SSH no se ofrece: la lista es la de este equipo
 		equipo = self.equipo_elegido()
 		if equipo is None:
 			self.carpeta.Set(self._recientes_locales)
@@ -584,6 +597,7 @@ class DialogoNuevaSesion(wx.Dialog):
 		self._modo_elegido_a_mano = False
 		self._llenar(self.modo, self._modos, self._modo_propuesto(proveedor))
 		self._al_cambiar_modo()
+		self._poner_agentes_claude()
 		self._actualizar_instrucciones()
 		self._cargar_modelos_en_vivo(proveedor)
 
@@ -654,7 +668,15 @@ class DialogoNuevaSesion(wx.Dialog):
 		threading.Thread(target=trabajo, name="modelos", daemon=True).start()
 
 	def _poner_esfuerzos(self, elegido: str | None = None) -> None:
-		"""Rellena «Esfuerzo» con los niveles que admite el modelo elegido, conservando el elegido por su valor."""
+		"""Rellena «Esfuerzo» con los niveles que admite el modelo elegido, conservando el elegido por su valor.
+
+		También pone en la ayuda (Ctrl+H) de «Modelo» qué es el modelo elegido.
+		"""
+		from app.services.modelos_info import describir_modelo
+
+		indice_modelo = self.modelo.GetSelection()
+		if self._modelos and 0 <= indice_modelo < len(self._modelos):
+			self.modelo.SetHelpText(_(AYUDA_MODELO).format(e=describir_modelo(self._proveedor(), self._modelos[indice_modelo])).strip())
 		if elegido is None:
 			indice = self.esfuerzo.GetSelection()
 			elegido = self._esfuerzos[indice].id if self._esfuerzos and 0 <= indice < len(self._esfuerzos) else ""
@@ -677,6 +699,25 @@ class DialogoNuevaSesion(wx.Dialog):
 		self._modelos = modelos
 		self._llenar(self.modelo, self._modelos, elegido)
 		self._poner_esfuerzos()
+		self._poner_agentes_claude()
+
+	def _poner_agentes_claude(self) -> None:
+		"""Enseña «Ejecutar como agente» solo con Claude Code, con sus agentes; conserva el elegido por su nombre."""
+		proveedor = self._proveedor()
+		listar = getattr(proveedor, "agentes_claude", None)
+		visible = callable(listar) and self.equipo_elegido() is None
+		indice = self.agente_claude.GetSelection()
+		elegido = self._agentes_claude[indice].id if 0 <= indice < len(self._agentes_claude) else ""
+		self._agentes_claude = list(listar()) if visible else []
+		if visible:
+			self._llenar(self.agente_claude, self._agentes_claude, elegido)
+			indice = self.agente_claude.GetSelection()
+			if 0 <= indice < len(self._agentes_claude) and self._agentes_claude[indice].ayuda:
+				self.agente_claude.SetHelpText(self._agentes_claude[indice].ayuda)
+		if visible != self.agente_claude.IsShown():
+			self.etiqueta_agente_claude.Show(visible)
+			self.agente_claude.Show(visible)
+			self.Layout()
 
 	def _al_cambiar_modo(self) -> None:
 		indice = self.modo.GetSelection()
@@ -856,6 +897,9 @@ class DialogoNuevaSesion(wx.Dialog):
 		estilo = self._estilos[self.estilo.GetSelection()].id if self._estilos and self.estilo.GetSelection() >= 0 else ""
 		if estilo:
 			ajustes.extra["estilo"] = estilo
+		indice_agente = self.agente_claude.GetSelection()
+		if self.agente_claude.IsShown() and 0 <= indice_agente < len(self._agentes_claude) and self._agentes_claude[indice_agente].id:
+			ajustes.extra["agente_claude"] = self._agentes_claude[indice_agente].id
 		if self.panel_instrucciones.IsShown():
 			instrucciones, carpetas = self.panel_instrucciones.valores()
 			if instrucciones:

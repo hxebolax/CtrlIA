@@ -120,6 +120,9 @@ VALORES_POR_DEFECTO: dict[str, dict[str, Any]] = {
 		"herramientas_ctrlia": True,
 		# Minutos que Claude Code sigue abierto sin uso entre mensajes (0: un proceso por mensaje).
 		"claude_minutos_abierto": 15,
+		# Con control remoto, horas que Claude Code sigue en línea tras cada turno (0: como los demás) y tope de sesiones.
+		"horas_control_remoto": 3,
+		"max_en_linea": 3,
 		"adaptadores_acp": False,
 		"personalizados": [],
 		"equipos_ssh": [],
@@ -177,6 +180,8 @@ VALORES_POR_DEFECTO: dict[str, dict[str, Any]] = {
 		"columnas": ["titulo", "estado", "agente", "carpeta", "actividad"],
 		"mostrar_ocultas": False,
 		"mostrar_archivadas": False,
+		# Ver, «Filtrar las sesiones por categorías»: categoría → valores desmarcados (vacío: sin filtro).
+		"filtro_categorias": {},
 	},
 	"mensajes": {
 		"herramientas": True,
@@ -301,6 +306,12 @@ VALORES_POR_DEFECTO: dict[str, dict[str, Any]] = {
 		"resaltar_foco": True,
 		"tema": "claro",
 	},
+	# Herramientas, «Lanzador de proyectos para el móvil»: carpetas con «claude remote-control --spawn».
+	"lanzador": {
+		"carpetas": [],
+		"modo": "default",
+		"al_abrir": False,
+	},
 	# Sesión, «Nueva sesión en la app de Claude»: lo elegido la última vez.
 	"app_claude": {
 		# Dónde se abre: «principal» (con la carpeta y lo demás) o «nueva» (ventana en blanco).
@@ -362,8 +373,11 @@ REGLAS: dict[str, Regla] = {
 	"general.carpeta_proyectos": Regla(longitud_maxima=1000),
 	"agentes.servidor_ollama": Regla(longitud_maxima=500),
 	"agentes.claude_minutos_abierto": Regla(opciones=(0, 5, 15, 30, 60)),
+	"agentes.horas_control_remoto": Regla(opciones=(0, 1, 2, 3, 6, 12, 24)),
+	"agentes.max_en_linea": Regla(opciones=(1, 2, 3, 5, 10)),
 	"agentes.segundos_mcp_claude": Regla(opciones=(10, 30, 60, 120, 300)),
 	"agentes.control_remoto_claude": Regla(opciones=("claude", "siempre", "nunca")),
+	"lanzador.modo": Regla(opciones=("default", "acceptEdits", "plan", "auto")),
 	"app_claude.ventana": Regla(opciones=("principal", "nueva")),
 	"app_claude.forma": Regla(opciones=("app", "ctrlia")),
 	"app_claude.escritorio": Regla(minimo=0, maximo=64),

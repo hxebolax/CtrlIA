@@ -56,6 +56,7 @@ Arriba, Abajo, Izquierda y Derecha son las teclas de flecha. Aplicaciones es la 
 | Ctrl+E | Exportar la sesión |
 | Ctrl+Mayús+E | Abrir la carpeta de la sesión en el Explorador |
 | Ctrl+O | Abrir la sesión en la app del agente |
+| Ctrl+Alt+Mayús+O | Abrir la sesión de Claude elegida en la app de Claude con opciones: ventana y escritorio virtual |
 | Ctrl+Mayús+G | Abrir la carpeta de la sesión en Antigravity IDE |
 | Ctrl+Intro | Enviar el mensaje |
 | Ctrl+Mayús+Intro | Enviar ahora, interrumpiendo al agente |
@@ -97,6 +98,7 @@ Arriba, Abajo, Izquierda y Derecha son las teclas de flecha. Aplicaciones es la 
 | Ctrl+G | Añadir la sesión a un grupo |
 | Ctrl+Mayús+L | Lista de grupos, para abrirlos y trabajar con sus sesiones |
 | Ctrl+Mayús+W | Configuración de los agentes (sus settings.json y config.toml) |
+| Ctrl+Alt+Mayús+V | Filtrar las sesiones por categorías: agente, estado, origen, equipo y grupo |
 | Ctrl+Mayús+Y | Límites de uso de tus cuentas: lo gastado del límite de 5 horas y del semanal de cada agente |
 | Ctrl+I | Informe de sesiones: tamaños, mensajes y totales |
 | Ctrl+, | Preferencias |
@@ -126,6 +128,7 @@ Arriba, Abajo, Izquierda y Derecha son las teclas de flecha. Aplicaciones es la 
 | Alt+Intro | Propiedades |
 | Ctrl+Mayús+N | Continuar aquí |
 | Ctrl+O | Abrir en la app del agente |
+| Ctrl+Alt+Mayús+O | Abrir en la app de Claude con opciones (sesiones de Claude Code de este equipo) |
 | Ctrl+Mayús+G | Abrir la carpeta en Antigravity IDE |
 | Ctrl+Mayús+E | Abrir la carpeta en el Explorador |
 | Ctrl+F | Filtrar la lista por un texto |
@@ -145,6 +148,8 @@ Arriba, Abajo, Izquierda y Derecha son las teclas de flecha. Aplicaciones es la 
 | Ctrl+C | Copiar el mensaje, con su detalle |
 | Ctrl+R | Citar el mensaje en el cuadro de respuesta |
 | Ctrl+Alt+N | Nueva sesión a partir del mensaje |
+| 1 a 4 | Saltar al mensaje siguiente de esa clase: 1 tuyo, 2 respuesta del agente, 3 acción, 4 aviso o error |
+| Mayús+1 a Mayús+4 | Saltar al anterior de esa clase |
 | Ctrl+Alt+R | Enviar la respuesta a otra sesión |
 | Ctrl+Alt+F | Marcar el mensaje como favorito, o quitarlo |
 | Ctrl+Alt+Mayús+N | Escribir, cambiar o quitar la nota del favorito |
@@ -279,6 +284,19 @@ Es el diálogo del menú Sesión, «Permisos de la sesión...» (Ctrl+Mayús+M).
 | Escape | Cerrar |
 
 Los botones y campos tienen su letra subrayada: Alt+P lleva al modo de permisos, Alt+M lo cambia, Alt+E lleva a la lista, Alt+R a las reglas de la configuración del agente, Alt+D a las decisiones de la revisión automática de Codex (si las hay), Alt+Q quita la regla elegida, Alt+T las quita todas y Alt+C cierra.
+
+## Filtrar las sesiones por categorías
+
+Es la ventana de Ctrl+Alt+Mayús+V. Alt+A lleva a las casillas de agente, Alt+E a las de estado, Alt+O a las de origen, Alt+Q a las de equipo y Alt+G a las de grupo; en cada lista, Espacio marca o desmarca, Ctrl+A marca todas y Ctrl+Mayús+A ninguna. Alt+R lleva al resultado, Alt+V vuelve a mostrar todas y Alt+F filtra.
+
+## Lanzador de proyectos para el móvil
+
+Alt+C lleva a la lista de carpetas, Alt+A añade una, Alt+Q quita la elegida, Alt+R la arranca o la para, Alt+P lleva al modo de permisos y Alt+B marca «Ponerlas en marcha al abrir Ctrl+IA».
+
+| Atajo | Acción |
+|---|---|
+| Insert | En la lista de carpetas, añadir una carpeta al lanzador |
+| Suprimir | En la lista de carpetas, quitar la carpeta elegida del lanzador |
 
 ## Nueva sesión en la app de Claude
 

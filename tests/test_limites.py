@@ -45,7 +45,7 @@ def test_codex_solo_semanal_se_reconoce_por_la_duracion():
 	resultado = limites.desde_codex({"rateLimits": {"primary": {"usedPercent": 12, "windowDurationMins": 10080}, "secondary": None}})
 	texto = limites.lineas(resultado, AHORA)
 	assert texto[0] == "Límite semanal: 12 % usado."
-	assert "no informa de un límite de 5 horas" in texto[1]
+	assert "no hay límite de 5 horas en marcha" in texto[1]
 
 
 def test_codex_sin_datos_o_raro():

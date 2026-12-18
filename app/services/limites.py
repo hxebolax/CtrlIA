@@ -146,7 +146,8 @@ def lineas(limites: LimitesCuenta, ahora: float | None = None) -> list[str]:
 	resultado = [texto_ventana(v, ahora) for v in ventanas]
 	minutos = {v.minutos for v in limites.ventanas}
 	if limites.ventanas and MINUTOS_5_HORAS not in minutos:
-		resultado.append(_("El servicio no informa de un límite de 5 horas para tu cuenta."))
+		resultado.append(_("Ahora no hay límite de 5 horas en marcha: el servicio no lo da hasta que vuelves a usar el "
+			"agente, o tu plan no lo tiene."))
 	if limites.plan:
 		resultado.append(_("Plan: {plan}.").format(plan=limites.plan))
 	if not limites.en_vivo:
@@ -481,6 +482,18 @@ _FRASES_CLAUDE = (
 		N_("Es aproximado: solo cuenta las sesiones de este equipo, no las de otros dispositivos ni las de claude.ai. "
 		"Cada dato es independiente; no es un reparto del total.")),
 	(re.compile(r"^you are currently using your subscription.*$", re.I), N_("Claude Code está usando tu suscripción.")),
+	# Claude Code 2.1.308 y posteriores: «Approximate · sessions on this machine only · shares overlap» y consejos con el
+	# porcentaje de tu uso al que afectan («94%  Give "general-purpose" subagents a cheaper model»).
+	(re.compile(r"^approximate\s*·\s*sessions on this machine only.*$", re.I),
+		N_("Es aproximado: solo cuenta las sesiones de este equipo, y los porcentajes se solapan (no suman 100).")),
+	(re.compile(r"^(\d+)%\s+give \"(.+?)\" subagents a cheaper model$", re.I),
+		N_("Consejo para el {0} % de tu uso: da un modelo más barato a los subagentes «{1}».")),
+	(re.compile(r"^(\d+)%\s+stop sessions you no longer need\s*·\s*some ran (\d+) hours or more$", re.I),
+		N_("Consejo para el {0} % de tu uso: cierra las sesiones que ya no necesites; alguna llevaba {1} horas o más abierta.")),
+	(re.compile(r"^(\d+)%\s+stop sessions you no longer need$", re.I),
+		N_("Consejo para el {0} % de tu uso: cierra las sesiones que ya no necesites.")),
+	(re.compile(r"^(\d+)%\s+start fresh when you switch tasks.*$", re.I),
+		N_("Consejo para el {0} % de tu uso: empieza una sesión nueva (o /clear) cuando cambies de tarea.")),
 )
 
 

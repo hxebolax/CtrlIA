@@ -1426,6 +1426,18 @@ class GestorSesiones(MixinPuntos):
 		con_contenido = remota or (proveedor is not None and proveedor.id == "ollama")
 		return skills_sesion.presentacion(datos, con_contenido) + "\n\n" + texto
 
+	def desconectar(self, clave: str) -> bool:
+		"""Cierra el agente de una sesión parada que sigue en línea para el control remoto. ``True`` si lo estaba."""
+		conversacion = self.conversacion(clave, crear=False)
+		desconectar = getattr(conversacion, "desconectar", None)
+		return bool(callable(desconectar) and desconectar())
+
+	def en_linea_hasta(self, clave: str) -> float:
+		"""Hasta cuándo sigue en línea para el control remoto (0: no lo está)."""
+		conversacion = self.conversacion(clave, crear=False)
+		hasta = getattr(conversacion, "en_linea_hasta", None)
+		return float(hasta()) if callable(hasta) else 0.0
+
 	def detener(self, clave: str) -> list[str]:
 		"""Detiene el turno y devuelve los mensajes que estaban en cola."""
 		self.cancelar_retenido(clave, "detener")
