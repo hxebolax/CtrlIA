@@ -184,7 +184,7 @@ View, “Sort by”: “Most recent first” (the default), “Oldest first”, 
 
 ### How it updates
 
-Ctrl+IA rereads the sessions every few seconds (those on SSH computers, every half minute). While you move through the list, the rows don't change place: they are updated where they are and new ones go to the end. F5 re-sorts the list and rereads the SSH computers right away.
+Ctrl+IA rereads the sessions every few seconds (those on SSH computers, every half minute). While you move through the list, the rows don't change place: they are updated where they are and new ones go to the end. F5 re-sorts the list, rereads the SSH computers right away and says how many sessions are visible, how many need you and how many are working; with a view, categories or a text filter, it says which ones and how many of all are visible (“Showing Claude only, containing “web”: 3 of 40”).
 
 ### Opening a session and new replies
 
@@ -615,6 +615,7 @@ Ask for it (“use the tests skill to…”) or let the agent use it when the ta
 - **Ctrl+Shift+X** marks or unmarks a session as favorite: its title starts with “Favorite:” and favorites have their own view.
 - **Delete** hides it without deleting anything (“Hidden” view; Organize, “Unhide”).
 - **Shift+Delete** permanently deletes a Ctrl+IA session and its messages, after you confirm (“No” is the default). Sessions from other programs can't be deleted from here (Ctrl+IA explains why): hide them with Delete. For an imported session, it deletes the copy.
+- **Several at once:** Organize, “Hide several sessions...” and “Delete several Ctrl+IA sessions...” open a checkbox list with each session's title, source and folder. Check with Space (Ctrl+A checks all visible ones, “Filter” with Alt+F) and press OK. In the context menu, “Check those with no folder or whose folder no longer exists” checks at once the ones that are no longer any use for working (those on your SSH computers only if they have no folder). Hiding deletes nothing: they stay in View, Show, Hidden. Deleting asks first, only works for Ctrl+IA sessions (imported ones and kept copies too) and skips the ones that are working; the conversation the agent keeps is not touched. To start from scratch: hide the ones from other programs and delete the Ctrl+IA ones.
 - **Ctrl+D** marks it as finished: it no longer appears in “Needs you”, “Working” and “With unread replies”, and its new replies are cleared (useful if an old session keeps saying “Needs you”). Pressing Ctrl+D again reactivates it, and it reactivates on its own when there's new activity.
 
 ### Session report
@@ -652,7 +653,23 @@ In Preferences, History, you choose which ones are shown. Ctrl+IA never changes 
 - **Reading them:** like any other session (search, copy, export, lists). If you type, Ctrl+IA offers to continue it here.
 - **Following live:** if you open a Claude Code session that another program is using, its new messages appear on their own and are read aloud (you turn this off in Preferences, History).
 - **Continue here:** see “Continue here”.
+- **Picking up what you did in the terminal (like `/resume`):** you don't need anything special. The Claude Code sessions you started in the terminal appear in the list with the source “Terminal”, most recent first (the “Opened in the terminal” view leaves only those, and Ctrl+F filters by title or folder). Choose one and press Ctrl+Shift+N (“Continue here”): Claude remembers the whole conversation. If you want to continue the same session, without a copy, so you can go back to the terminal later with `claude --resume`, turn on “follow the original” in Preferences, History (see “Continue here”).
 - **Ctrl+O** (“Open in the agent's app”) opens it in its app: with Claude Code, the ones from the app, Cowork, the terminal and also the ones created in Ctrl+IA (the first time, the Claude app imports it, the same conversation, and from then on it shows in its list); with Codex, its threads and the ones created here; with Antigravity, its app. First, Ctrl+IA stops keeping the session open so two programs don't write to it at once; if the agent is working, it opens it anyway and warns you not to write there until it finishes. If you later write here again, the agent remembers what you did in the app, even if it doesn't show in the list. Don't use it in both places at once.
+
+### Recovering Claude Code sessions
+
+Some Claude Code conversations are on your disk but don't appear in the list:
+
+- **The ones you created in Ctrl+IA, if you lost its data folder** (for example, when deleting the Ctrl+IA folder and downloading it again): Ctrl+IA no longer remembers they were its own.
+- **Those of other programs** that use Claude Code internally.
+- **Those of the Claude app that the app no longer shows:** the ones you deleted in it or the ones it lost when you uninstalled and reinstalled it (the app keeps its list separately from the conversations, and reinstalling it empties it).
+
+Tools, “Recover Claude Code sessions...” finds them, on this computer and on your SSH computers, and shows them in a checkbox list with their title, where they come from and their folder. Check the ones you want and choose:
+
+- **“Recover them in Ctrl+IA”:** they become Ctrl+IA sessions that continue the same conversation, with all their messages, as if they had never been lost.
+- **“Open them in the Claude app”** (only those on this computer): the Claude app imports them again and they show in its list once more.
+
+Nothing in Claude Code or its app is deleted or changed. If the Claude app still has sessions that say their folder no longer exists, archive them from their menu in the app itself: Ctrl+IA doesn't touch the app's files.
 
 ## Taking your sessions to another computer
 
@@ -1079,6 +1096,7 @@ If the settings get damaged, Ctrl+IA goes back to their previous copy; if the da
 - **A backup fails:** if the folder doesn't exist, connect the drive or choose another one in “Schedule backups...”. “The backup is incomplete”: a file was locked or was deleted while being copied; the backup's manifest says which one. “The passphrase is incorrect”: there's no way to recover it.
 - **A session can't be written to:** “read-only session” means it's from another program or imported (when you send, it offers to continue it); “open or create a session first”: Enter on one or Ctrl+N.
 - **The list doesn't show what you expect:** check the active view (the list's name tells you) and choose “All”, clear the filter with Escape, look in “Finished”, check Preferences, History and press F5.
+- **Claude sessions missing after reinstalling Ctrl+IA or the Claude app:** their conversations are still on disk. Tools, “Recover Claude Code sessions...” (see “Recovering Claude Code sessions”).
 - **The program doesn't start:** extract the whole ZIP (don't run it from inside the ZIP) and check that the data folder is writable; the reason is in data\logs\arranque_fallido.log. If you went back to an earlier version, the database from a newer version won't let it start.
 - **“Unexpected error”:** the box explains what happened in “What happened” (Alt+W), with “Copy details” (Alt+C), “Open the log folder” (Alt+L) and “OK” (Alt+O). The program keeps working.
 - **To ask for help:** Help, “Report a bug...” (see “Reporting a bug”). If you're asked for more data, Tools, “Create a diagnostic package...” prepares a ZIP with the logs from the last three runs and data about the system, your agents and how many sessions you have (without your messages, sessions, settings or keys) and opens its folder. Attach it to your support message.

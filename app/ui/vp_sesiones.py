@@ -207,8 +207,35 @@ class MixinSesiones:
 
 	def accion_actualizar(self) -> None:
 		avisos.anunciar(_("Actualizando..."))
+		self._contar_al_listar = True
 		self.gestor.leer_equipos_ya()
 		self.refrescar_sesiones(True)
+
+	def recuento_de_lista(self) -> str:
+		"""Lo que dice F5: cuántas sesiones se ven y, con una vista o un filtro, de cuántas.
+
+		«12 sesiones: 2 te necesitan, 1 trabajando.» o, con filtro, «Mostrando Solo Claude, que contienen
+		«web»: 3 de 40. 1 te necesita, 0 trabajando.». Cuenta solo las que se ven.
+		"""
+		from app.services import filtro_sesiones
+
+		visibles = self._visibles
+		necesitan = sum(1 for f in visibles if str(f.estado) == "esperando")
+		trabajando = sum(1 for f in visibles if str(f.estado) in ("trabajando", "segundo_plano"))
+		estados = _("{a}, {b}.").format(
+			a=ngettext("{n} te necesita", "{n} te necesitan", necesitan).format(n=necesitan),
+			b=ngettext("{n} trabajando", "{n} trabajando", trabajando).format(n=trabajando))
+		vista = self.opcion("lista.vista", "todas")
+		categorias = filtro_sesiones.limpiar(self.opcion("lista.filtro_categorias", {}))
+		if vista == "todas" and not categorias and not self._filtro:
+			return _("{s}: {e}").format(s=ngettext("{n} sesión", "{n} sesiones", len(visibles)).format(n=len(visibles)),
+				e=estados)
+		nombre = next((_(e) for v, e in VISTAS if v == vista), vista.split(":", 1)[-1]).replace("&", "")
+		if categorias:
+			nombre += _(", categorías: {c}").format(c=filtro_sesiones.resumen(categorias, nombre_agente))
+		if self._filtro:
+			nombre += _(", que contienen «{f}»").format(f=self._filtro)
+		return _("Mostrando {v}: {n} de {t}. {e}").format(v=nombre, n=len(visibles), t=len(self._todas), e=estados)
 
 	def _al_cambiar_equipos(self) -> None:
 		"""Han llegado sesiones de un equipo por SSH, o ha dejado de responder: se repinta y se avisa una vez."""
@@ -230,6 +257,9 @@ class MixinSesiones:
 		self._todas = filas
 		tenia_filas = bool(self._visibles)
 		self.mostrar_sesiones(reordenar or wx.Window.FindFocus() is not self.lista_sesiones)
+		if getattr(self, "_contar_al_listar", False):
+			self._contar_al_listar = False
+			avisos.anunciar(self.recuento_de_lista())
 		# El título puede llegar cambiado de fuera (título automático del agente, otra aplicación).
 		self.actualizar_titulo_ventana()
 		if (tenia_filas and not self._visibles and wx.Window.FindFocus() is self.lista_sesiones
@@ -605,7 +635,8 @@ class MixinSesiones:
 		self.mostrar_sesiones(True)
 		self.ir_a_sesiones()
 		if self._filtro:
-			avisos.anunciar(_("{n} sesiones coinciden. Escape quita el filtro.").format(n=len(self._visibles)), interrumpir=True)
+			avisos.anunciar(ngettext("{n} sesión coincide. Escape quita el filtro.", "{n} sesiones coinciden. Escape quita el filtro.",
+				len(self._visibles)).format(n=len(self._visibles)), interrumpir=True)
 
 	# ------------------------------------------------------------------
 	# Agentes al arrancar
@@ -1610,6 +1641,223 @@ class MixinSesiones:
 		self._todas = [f for f in self._todas if not f.importada]
 		self.mostrar_sesiones(True)
 		avisos.anunciar(_("{n} sesiones importadas borradas.").format(n=borradas), interrumpir=True)
+
+	# ------------------------------------------------------------------
+	# Limpiar y recuperar sesiones
+	# ------------------------------------------------------------------
+
+	@staticmethod
+	def _sin_carpeta_util(fila: FilaSesion) -> bool:
+		"""Sin conversación, sin carpeta o con una carpeta de este equipo que ya no existe."""
+		if fila.sin_conversacion or not fila.carpeta:
+			return True
+		if fila.remota:
+			return False  # la carpeta es de otro equipo: no se puede comprobar desde aquí
+		try:
+			return not Path(fila.carpeta).is_dir()
+		except OSError:
+			return True
+
+	@staticmethod
+	def _con_carpeta(fila: FilaSesion) -> FilaSesion:
+		"""Copia de la fila con la carpeta y el origen en el título, para elegirla en una lista de casillas."""
+		import dataclasses
+
+		carpeta = fila.carpeta or _("sin carpeta")
+		return dataclasses.replace(fila, titulo=_("{t} ({o}, {c})").format(t=fila.titulo, o=fila.nombre_origen, c=carpeta))
+
+	def accion_ocultar_varias(self) -> None:
+		"""Organizar, «Ocultar varias sesiones...»: quita de la lista las marcadas, sin borrar nada."""
+		titulo = _("Ocultar varias sesiones")
+		filas = [f for f in self._todas if not f.oculta]
+		if not filas:
+			mostrar_mensaje(self, _("No hay sesiones a la vista que ocultar."), titulo)
+			return
+		from app.ui.dialogos.grupo import elegir_sesiones
+
+		claves = elegir_sesiones(self, titulo, [self._con_carpeta(f) for f in filas], _(
+			"Marca las sesiones que quieres quitar de la lista. No se borra nada: siguen en Ver, Mostrar, Ocultas, "
+			"y desde allí se vuelven a mostrar. En el menú contextual puedes marcar de golpe las que no tienen "
+			"carpeta o cuya carpeta ya no existe."
+		), marcadores=[(_("Marcar las que no tienen carpeta o cuya carpeta ya no e&xiste"), self._sin_carpeta_util)])
+		if not claves:
+			return
+		elegidas = set(claves)
+		for fila in filas:
+			if fila.clave in elegidas:
+				self.gestor.ocultar(fila.clave, True)
+				fila.oculta = True
+		self.mostrar_sesiones(True)
+		avisos.anunciar(ngettext("{n} sesión oculta. Está en Ver, Mostrar, Ocultas.",
+			"{n} sesiones ocultas. Están en Ver, Mostrar, Ocultas.", len(elegidas)).format(n=len(elegidas)), interrumpir=True)
+
+	def accion_borrar_varias(self) -> None:
+		"""Organizar, «Borrar varias sesiones de Ctrl+IA...»: borra para siempre las propias, importadas o conservadas marcadas."""
+		titulo = _("Borrar varias sesiones de Ctrl+IA")
+		filas = [f for f in self._todas if f.propia or f.importada or f.conservada]
+		if not filas:
+			mostrar_mensaje(self, _(
+				"No hay sesiones de Ctrl+IA que borrar. Las de Claude Code, Codex y los demás agentes son suyas: "
+				"Ctrl+IA solo las puede ocultar (Organizar, «Ocultar varias sesiones...»)."
+			), titulo)
+			return
+		from app.ui.dialogos.grupo import elegir_sesiones
+
+		claves = elegir_sesiones(self, titulo, [self._con_carpeta(f) for f in filas], _(
+			"Marca las sesiones de Ctrl+IA que quieres borrar para siempre, con sus mensajes guardados en Ctrl+IA. "
+			"La conversación que guarda el agente (por ejemplo, Claude Code) no se toca. En el menú contextual puedes "
+			"marcar de golpe las que no tienen carpeta o cuya carpeta ya no existe."
+		), marcadores=[(_("Marcar las que no tienen carpeta o cuya carpeta ya no e&xiste"), self._sin_carpeta_util)])
+		if not claves:
+			return
+		elegidas = [f for f in filas if f.clave in set(claves)]
+		ocupadas = [f for f in elegidas if self.gestor.ocupada(f.clave)]
+		elegidas = [f for f in elegidas if f not in ocupadas]
+		if not elegidas:
+			mostrar_mensaje(self, _("Todas las sesiones marcadas están trabajando; detenlas antes de borrarlas."), titulo)
+			return
+		if confirmar(self, ngettext(
+			"¿Borrar para siempre {n} sesión de Ctrl+IA y sus mensajes guardados en Ctrl+IA? No se puede deshacer.",
+			"¿Borrar para siempre {n} sesiones de Ctrl+IA y sus mensajes guardados en Ctrl+IA? No se puede deshacer.",
+			len(elegidas)).format(n=len(elegidas)), titulo, peligroso=True) != wx.ID_YES:
+			return
+		borradas: set[str] = set()
+		fallos: list[str] = []
+		for fila in elegidas:
+			try:
+				self.gestor.borrar(fila.clave)
+				borradas.add(fila.clave)
+			except Exception as error:  # noqa: BLE001 - una que falla no detiene las demás
+				log.warning("No se pudo borrar la sesión %s", fila.clave, exc_info=True)
+				fallos.append(_("{t}: {e}").format(t=fila.titulo, e=error))
+		if self.sesion_actual in borradas:
+			self.cerrar_sesion_abierta()
+		self._todas = [f for f in self._todas if f.clave not in borradas]
+		self.mostrar_sesiones(True)
+		mensaje = ngettext("{n} sesión borrada.", "{n} sesiones borradas.", len(borradas)).format(n=len(borradas))
+		if ocupadas:
+			mensaje += " " + ngettext("{n} no se ha borrado porque está trabajando.",
+				"{n} no se han borrado porque están trabajando.", len(ocupadas)).format(n=len(ocupadas))
+		if fallos:
+			mostrar_error(self, mensaje + "\n\n" + "\n".join(fallos), titulo)
+		else:
+			avisos.anunciar(mensaje, interrumpir=True)
+
+	def accion_recuperar_sesiones(self) -> None:
+		"""Herramientas, «Recuperar sesiones de Claude Code...»: las conversaciones que no salen en la lista."""
+		titulo = _("Recuperar sesiones de Claude Code")
+		avisos.anunciar(_("Buscando conversaciones de Claude Code que no salen en la lista..."))
+
+		def hecho(sesiones: list[Any]) -> None:
+			if not sesiones:
+				mostrar_mensaje(self, _(
+					"No hay conversaciones de Claude Code sin recuperar: todas las que hay en el disco ya salen en la lista. "
+					"Si buscas una sesión oculta, mira en Ver, Mostrar, Ocultas."
+				), titulo)
+				return
+			self._elegir_y_recuperar(sesiones, titulo)
+
+		def fallo(error: BaseException) -> None:
+			mostrar_error(self, _("No se pudieron buscar las conversaciones: {e}").format(e=error), titulo)
+
+		self.en_segundo_plano(self.gestor.sesiones_sin_lista, al_terminar=hecho, al_fallar=fallo)
+
+	def _elegir_y_recuperar(self, sesiones: list[Any], titulo: str) -> None:
+		from app.services.historial import claude as historial_claude
+		from app.ui.dialogos.grupo import elegir_sesiones
+
+		por_clave = {s.clave: s for s in sesiones}
+		filas = []
+		for sesion in sesiones:
+			if sesion.origen == historial_claude.ORIGEN_PROGRAMA:
+				origen = _("creada con claude -p, por Ctrl+IA u otro programa")
+			else:
+				origen = _("de la app de Claude, que ya no la tiene en su lista")
+			if sesion.equipo:
+				origen = _("{o}, en el equipo {e}").format(o=origen, e=self._nombre_equipo(sesion.equipo))
+			filas.append(FilaSesion(clave=sesion.clave, proveedor="claude", titulo=_("{t} ({o}, {c})").format(
+				t=sesion.titulo, o=origen, c=sesion.carpeta or _("sin carpeta")), carpeta=sesion.carpeta,
+				actividad=sesion.actividad, creada=sesion.creada))
+		claves = elegir_sesiones(self, titulo, filas, _(
+			"Conversaciones de Claude Code que están en el disco pero no salen en la lista: las que creó Ctrl+IA si "
+			"perdiste su carpeta data (al borrar o reinstalar Ctrl+IA), las de otros programas que usan claude -p y "
+			"las de la app de Claude que la app ya no muestra (borradas en ella o perdidas al reinstalarla). Marca "
+			"las que quieres recuperar."
+		))
+		if not claves:
+			return
+		elegidas = [por_clave[c] for c in claves if c in por_clave]
+		locales = [s for s in elegidas if not s.equipo]
+		opciones = [_("&Recuperarlas en Ctrl+IA")]
+		if locales:
+			opciones.append(_("&Abrirlas en la app de Claude"))
+		eleccion = elegir_opcion(self, _(
+			"«Recuperarlas en Ctrl+IA» las convierte en sesiones de Ctrl+IA que siguen la misma conversación, con sus "
+			"mensajes. «Abrirlas en la app de Claude» hace que la app de Claude las vuelva a importar y las muestre en su "
+			"lista (solo las de este equipo). No se borra ni se cambia nada de Claude Code."
+		), titulo, opciones)
+		if eleccion is None:
+			return
+		if eleccion == 1:
+			self._abrir_varias_en_app_claude(locales)
+			return
+
+		def recuperar() -> tuple[list[str], list[str]]:
+			hechas: list[str] = []
+			fallos: list[str] = []
+			for sesion in elegidas:
+				try:
+					hechas.append(self.gestor.recuperar_sesion(sesion))
+				except Exception as error:  # noqa: BLE001 - una que falla no detiene las demás
+					log.warning("No se pudo recuperar la sesión %s", sesion.clave, exc_info=True)
+					fallos.append(_("{t}: {e}").format(t=sesion.titulo, e=error))
+			return hechas, fallos
+
+		def hecho(resultado: tuple[list[str], list[str]]) -> None:
+			hechas, fallos = resultado
+			self.refrescar_sesiones(True)
+			mensaje = ngettext("{n} sesión recuperada: ya está en la lista como sesión de Ctrl+IA.",
+				"{n} sesiones recuperadas: ya están en la lista como sesiones de Ctrl+IA.", len(hechas)).format(n=len(hechas))
+			if fallos:
+				mostrar_error(self, mensaje + "\n\n" + "\n".join(fallos), titulo)
+			else:
+				avisos.anunciar(mensaje, interrumpir=True)
+
+		self.en_segundo_plano(recuperar, al_terminar=hecho,
+			al_fallar=lambda error: mostrar_error(self, _("No se pudieron recuperar: {e}").format(e=error), titulo))
+
+	def _nombre_equipo(self, ident: str) -> str:
+		from app.services import remoto
+
+		try:
+			equipo = remoto.equipos(self.opcion).get(ident)
+		except Exception:  # noqa: BLE001 - sin nombre, el identificador
+			equipo = None
+		return equipo.nombre if equipo is not None else ident
+
+	def _abrir_varias_en_app_claude(self, sesiones: list[Any]) -> None:
+		"""Pide a la app de Claude que importe y abra cada una (``claude://resume``), una cada segundo y medio."""
+		from app.services import app_claude
+		from app.services.historial import claude as historial_claude
+
+		urls = [u for u in (historial_claude.url_importar_en_claude(s.id) for s in sesiones) if u]
+		if not urls:
+			return
+
+		def abrir(indice: int) -> None:
+			try:
+				app_claude.abrir_enlace(urls[indice])
+			except OSError as error:
+				log.warning("No se pudo abrir un enlace de la app de Claude", exc_info=True)
+				mostrar_error(self, _("Windows no ha podido abrir la app de Claude: {e}").format(e=error),
+					_("Recuperar sesiones de Claude Code"))
+				return
+			if indice + 1 < len(urls):
+				self.mas_tarde(1500, abrir, indice + 1)
+
+		avisos.anunciar(ngettext("Abriendo {n} sesión en la app de Claude.", "Abriendo {n} sesiones en la app de Claude.",
+			len(urls)).format(n=len(urls)), interrumpir=True)
+		abrir(0)
 
 	# ------------------------------------------------------------------
 	# Informe de sesiones

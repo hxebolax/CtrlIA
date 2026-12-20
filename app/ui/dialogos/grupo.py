@@ -58,9 +58,12 @@ def _texto_eleccion(fila: FilaSesion) -> str:
 class DialogoElegirSesiones(wx.Dialog):
 	"""Casillas con sesiones (con filtro). Tras ``wx.ID_OK``, ``elegidas`` tiene sus claves."""
 
-	def __init__(self, padre: wx.Window | None, titulo: str, filas: list[FilaSesion], ayuda: str) -> None:
+	def __init__(self, padre: wx.Window | None, titulo: str, filas: list[FilaSesion], ayuda: str,
+			marcadores: list[tuple[str, Callable[[FilaSesion], bool]]] | None = None) -> None:
 		super().__init__(padre, title=titulo, style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER, name=titulo)
 		self.filas = list(filas)
+		#: Entradas más del menú contextual: (etiqueta, qué sesiones marca), por ejemplo las que no tienen carpeta.
+		self.marcadores = list(marcadores or [])
 		self.marcadas: set[str] = set()
 		self.elegidas: list[str] = []
 		self._visibles: list[FilaSesion] = list(self.filas)
@@ -134,7 +137,20 @@ class DialogoElegirSesiones(wx.Dialog):
 			(_("Marcar o &desmarcar esta sesión\tEspacio"), self.alternar_actual),
 			(_("Marcar &todas las que se ven\tCtrl+A"), lambda: self.marcar_visibles(True)),
 			(_("&Quitar la marca a todas las que se ven\tCtrl+Mayús+A"), lambda: self.marcar_visibles(False)),
+			*[(etiqueta, lambda criterio=criterio: self.marcar_si(criterio)) for etiqueta, criterio in self.marcadores],
 		])
+
+	def marcar_si(self, criterio: Callable[[FilaSesion], bool]) -> int:
+		"""Marca, entre las que se ven, las que cumplen ``criterio`` (sin quitar otras marcas). Dice cuántas."""
+		self._recoger_marcas()
+		cuantas = 0
+		for posicion, fila in enumerate(self._visibles):
+			if criterio(fila):
+				self.lista.Check(posicion, True)
+				cuantas += 1
+		self._recoger_marcas()
+		voz.hablar(ngettext("{n} sesión marcada.", "{n} sesiones marcadas.", cuantas).format(n=cuantas))
+		return cuantas
 
 	def alternar_actual(self) -> None:
 		posicion = self.lista.GetSelection()
@@ -160,9 +176,10 @@ class DialogoElegirSesiones(wx.Dialog):
 		return True
 
 
-def elegir_sesiones(padre: wx.Window | None, titulo: str, filas: list[FilaSesion], ayuda: str) -> list[str]:
+def elegir_sesiones(padre: wx.Window | None, titulo: str, filas: list[FilaSesion], ayuda: str,
+		marcadores: list[tuple[str, Callable[[FilaSesion], bool]]] | None = None) -> list[str]:
 	"""Devuelve las claves marcadas (lista vacía si se cancela)."""
-	dialogo = DialogoElegirSesiones(padre, titulo, filas, ayuda)
+	dialogo = DialogoElegirSesiones(padre, titulo, filas, ayuda, marcadores)
 	try:
 		return list(dialogo.elegidas) if dialogo.ShowModal() == wx.ID_OK else []
 	finally:

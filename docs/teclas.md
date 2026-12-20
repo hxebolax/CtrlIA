@@ -11,6 +11,7 @@ Arriba, Abajo, Izquierda y Derecha son las teclas de flecha. Aplicaciones es la 
 | F6 | Ir a la zona siguiente: sesiones, mensajes, panel de lectura y respuesta (se saltan las ocultas) |
 | Mayús+F6 | Ir a la zona anterior |
 | Alt+1 | Ir a la lista de sesiones (si estaba oculta, la vuelve a mostrar) |
+| Alt+Mayús+1 | Ir a la lista de sesiones, a la sesión que tienes abierta |
 | Alt+2 | Ir a la lista de mensajes |
 | Alt+3 | Ir al cuadro de respuesta |
 | Alt+4 | Leer la barra de estado |
@@ -86,7 +87,7 @@ Arriba, Abajo, Izquierda y Derecha son las teclas de flecha. Aplicaciones es la 
 | Ctrl+Mayús+J | Tareas del agente y su progreso |
 | Ctrl+Mayús+C | Copiar el último bloque de código |
 | Ctrl+T | Mostrar u ocultar las acciones del agente en los mensajes |
-| F5 | Actualizar y reordenar la lista de sesiones (también lee ya los equipos por SSH) |
+| F5 | Actualizar y reordenar la lista de sesiones (también lee ya los equipos por SSH) y decir cuántas se ven, cuántas te necesitan y cuántas trabajan |
 | Ctrl+Mayús+R | Repetir el último aviso |
 | Ctrl+Mayús+H | Historial de avisos |
 | Ctrl+Mayús+V | Silenciar o activar la voz de Ctrl+IA |
@@ -226,7 +227,7 @@ Todas las listas de Ctrl+IA, también las de los diálogos, tienen menú context
 
 ## En todas las listas de casillas
 
-Valen en las listas de una sola columna con una casilla por elemento: «Columnas de la lista», las skills de «Nueva sesión» y de «Opciones de la sesión», las skills encontradas al añadirlas desde una carpeta en el gestor de skills, «Añadir sesiones» y «Quitar varias sesiones» de un grupo, y «Sonidos».
+Valen en las listas de una sola columna con una casilla por elemento: «Columnas de la lista», las skills de «Nueva sesión» y de «Opciones de la sesión», las skills encontradas al añadirlas desde una carpeta en el gestor de skills, «Añadir sesiones» y «Quitar varias sesiones» de un grupo, «Ocultar varias sesiones», «Borrar varias sesiones de Ctrl+IA», «Recuperar sesiones de Claude Code» y «Sonidos».
 
 | Atajo | Acción |
 |---|---|
@@ -235,7 +236,7 @@ Valen en las listas de una sola columna con una casilla por elemento: «Columnas
 | Ctrl+Mayús+A | Desmarcar todos |
 | Aplicaciones | Menú con estas mismas órdenes |
 
-En «Añadir sesiones» y «Quitar varias sesiones», Ctrl+A y Ctrl+Mayús+A marcan o desmarcan solo las sesiones que deja ver el filtro.
+En «Añadir sesiones», «Quitar varias sesiones», «Ocultar varias sesiones», «Borrar varias sesiones de Ctrl+IA» y «Recuperar sesiones de Claude Code», Ctrl+A y Ctrl+Mayús+A marcan o desmarcan solo las sesiones que deja ver el filtro. En «Ocultar varias sesiones» y «Borrar varias sesiones de Ctrl+IA», el menú contextual tiene además «Marcar las que no tienen carpeta o cuya carpeta ya no existe».
 
 ## En todos los diálogos
 
@@ -629,6 +630,7 @@ Es el diálogo de Herramientas, «Preferencias...» (Ctrl+,).
 |---|---|
 | Ctrl+Tab | Pestaña siguiente |
 | Ctrl+Mayús+Tab | Pestaña anterior |
+| Ctrl+1 a Ctrl+9 | Ir a esa pestaña, con el foco en su primer ajuste |
 | Ctrl+H | Mostrar en un cuadro la explicación de la opción enfocada |
 | Intro | Aceptar y guardar |
 | Escape | Cancelar sin guardar (lo ya aplicado con «Aplicar» se queda) |

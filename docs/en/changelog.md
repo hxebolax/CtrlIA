@@ -2,6 +2,25 @@
 
 Each version has its own section, from newest to oldest. Changes are described in the words of the people who use the program: what you can do and where.
 
+## Version 1.8.5 - 2026-12-20
+
+### New
+
+- Tools, “Recover Claude Code sessions...”: finds the Claude Code conversations that are on your disk but don't appear in the list and lets you recover them. They are the ones you created in Ctrl+IA if you lost its data folder (when deleting Ctrl+IA and downloading it again, for example), those of other programs and those of the Claude app that the app no longer shows (deleted in it or lost when reinstalling it). You check them and choose “Recover them in Ctrl+IA”, which turns them into Ctrl+IA sessions with the same conversation and all their messages, or “Open them in the Claude app”, which makes the app import them again. It also looks at your SSH computers.
+- Organize, “Hide several sessions...” and “Delete several Ctrl+IA sessions...”: you check several sessions in a checkbox list, with their source and folder, and hide or delete them at once. In the context menu, “Check those with no folder or whose folder no longer exists” checks them all in one go. Ideal for cleaning up the list and starting from scratch.
+- F5 says how many sessions are visible, how many need you and how many are working; with a view, categories or a filter, which ones and how many of all.
+- View, “Go to the open session in the list” (Alt+Shift+1): takes you to the session list, right onto the one you have open.
+- In Preferences, Ctrl+1 to Ctrl+9 go straight to each tab.
+- In the agent's checkbox questions you can answer without checking any: the agent receives “None of these”.
+- The manual explains how to pick up what you did in the Claude Code terminal, like with `/resume`.
+
+### Fixes
+
+- A turn you stop with Control+period no longer moves the session up the list or marks it as having a new reply.
+- If Codex takes more than 20 seconds to stop, Ctrl+IA tells you so you can ask it again.
+- If you choose “Other answer” in an agent's question and leave its box empty, Ctrl+IA tells you and takes you to it, instead of sending the answer without it.
+- The notices for queued messages and sessions matching the filter now use the singular correctly (“1 session matches”).
+
 ## Version 1.8.4 - 2026-12-18
 
 ### New

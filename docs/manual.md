@@ -184,7 +184,7 @@ Ver, «Ordenar por»: «Más recientes primero» (de fábrica), «Más antiguas 
 
 ### Cómo se actualiza
 
-Ctrl+IA relee las sesiones cada pocos segundos (las de los equipos por SSH, cada medio minuto). Mientras recorres la lista, las filas no cambian de sitio: se actualizan donde están y las nuevas van al final. F5 reordena y relee ya los equipos por SSH.
+Ctrl+IA relee las sesiones cada pocos segundos (las de los equipos por SSH, cada medio minuto). Mientras recorres la lista, las filas no cambian de sitio: se actualizan donde están y las nuevas van al final. F5 reordena, relee ya los equipos por SSH y dice cuántas sesiones se ven, cuántas te necesitan y cuántas trabajan; con una vista, categorías o un filtro de texto, dice cuáles y cuántas se ven de todas («Mostrando Solo Claude, que contienen «web»: 3 de 40»).
 
 ### Abrir una sesión y respuestas nuevas
 
@@ -615,6 +615,7 @@ Pídeselo («usa la skill de pruebas para…») o deja que la use cuando la tare
 - **Ctrl+Mayús+X** marca o quita una favorita: su título empieza por «Favorita:» y tienen su vista.
 - **Suprimir** la oculta sin borrar nada (vista «Ocultas»; Organizar, «Volver a mostrar»).
 - **Mayús+Suprimir** borra para siempre una sesión de Ctrl+IA y sus mensajes, tras confirmarlo («No» es lo predeterminado). Las de otros programas no se borran desde aquí (Ctrl+IA te lo explica): ocúltalas con Suprimir. En una importada, borra la copia.
+- **Varias a la vez:** Organizar, «Ocultar varias sesiones...» y «Borrar varias sesiones de Ctrl+IA...» abren una lista de casillas con el título, el origen y la carpeta de cada sesión. Marca con Espacio (Ctrl+A marca todas las que se ven, «Filtrar» con Alt+F) y pulsa Aceptar. En el menú contextual, «Marcar las que no tienen carpeta o cuya carpeta ya no existe» marca de golpe las que ya no sirven para trabajar (las de tus equipos por SSH solo si no tienen carpeta). Ocultar no borra nada: siguen en Ver, Mostrar, Ocultas. Borrar pregunta antes, solo vale para las de Ctrl+IA (las importadas y las copias conservadas también) y se salta las que están trabajando; la conversación que guarda el agente no se toca. Para empezar de cero: oculta las de otros programas y borra las de Ctrl+IA.
 - **Ctrl+D** la da por terminada: deja de salir en «Te necesitan», «Trabajando» y «Con respuestas sin leer» y se quitan sus respuestas nuevas (útil si una sesión vieja se queda diciendo «Te necesita»). Otro Ctrl+D la reactiva, y se reactiva sola con actividad nueva.
 
 ### Informe de sesiones
@@ -652,7 +653,23 @@ En Preferencias, Historial, eliges cuáles se muestran. Ctrl+IA nunca cambia eso
 - **Leerlas:** como cualquier otra (buscar, copiar, exportar, listas). Si escribes, Ctrl+IA te ofrece continuarla aquí.
 - **Seguir en vivo:** si abres una sesión de Claude Code que está usando otro programa, sus mensajes nuevos aparecen solos y se leen (se desactiva en Preferencias, Historial).
 - **Continuar aquí:** ver «Continuar aquí».
+- **Retomar lo de la terminal (como `/resume`):** no hace falta nada especial. Las sesiones de Claude Code que empezaste en la terminal salen en la lista con el origen «Terminal», la más reciente arriba (la vista «Abiertas en la terminal» deja solo esas y Ctrl+F filtra por título o carpeta). Elige una y pulsa Ctrl+Mayús+N («Continuar aquí»): Claude recuerda toda la conversación. Si quieres seguir la misma sesión, sin copia, para volver luego a la terminal con `claude --resume`, activa «seguir la original» en Preferencias, Historial (ver «Continuar aquí»).
 - **Ctrl+O** («Abrir en la app del agente») la abre en su app: con Claude Code, las de la app, Cowork, la terminal y también las creadas en Ctrl+IA (la primera vez la app de Claude la importa, la misma conversación, y desde entonces sale en su lista); con Codex, sus hilos y los creados aquí; con Antigravity, su app. Antes, Ctrl+IA deja de tener abierta la sesión para no escribir dos programas a la vez; si el agente está trabajando, la abre igualmente y te avisa de que no escribas allí hasta que termine. Si luego vuelves a escribir aquí, el agente recuerda lo que hiciste en la app, aunque no salga en la lista. No la uses en los dos sitios a la vez.
+
+### Recuperar sesiones de Claude Code
+
+Algunas conversaciones de Claude Code están en tu disco pero no salen en la lista:
+
+- **Las que creaste en Ctrl+IA, si perdiste su carpeta de datos** (por ejemplo, al borrar la carpeta de Ctrl+IA y volver a descargarlo): Ctrl+IA ya no recuerda que eran suyas.
+- **Las de otros programas** que usan Claude Code por dentro.
+- **Las de la app de Claude que la app ya no muestra:** las que borraste en ella o las que perdió al desinstalarla y volver a instalarla (la app guarda su lista aparte de las conversaciones, y reinstalarla la vacía).
+
+Herramientas, «Recuperar sesiones de Claude Code...» las busca, en este equipo y en tus equipos por SSH, y las enseña en una lista de casillas con su título, de dónde vienen y su carpeta. Marca las que quieras y elige:
+
+- **«Recuperarlas en Ctrl+IA»:** pasan a ser sesiones de Ctrl+IA que siguen la misma conversación, con todos sus mensajes, como si nunca se hubieran perdido.
+- **«Abrirlas en la app de Claude»** (solo las de este equipo): la app de Claude las vuelve a importar y salen otra vez en su lista.
+
+No se borra ni se cambia nada de Claude Code ni de su app. Si en la app de Claude te quedan sesiones que dicen que su carpeta ya no existe, archívalas desde su menú en la propia app: Ctrl+IA no toca los archivos de la app.
 
 ## Llevar tus sesiones a otro equipo
 
@@ -1079,6 +1096,7 @@ Si la configuración se daña, Ctrl+IA vuelve a su copia anterior; si se daña l
 - **Una copia de seguridad falla:** si la carpeta no existe, conecta el disco o elige otra en «Programar copias...». «La copia está incompleta»: un archivo estaba bloqueado o se borró mientras se copiaba; el manifiesto de la copia dice cuál. «La frase no es correcta»: no hay manera de recuperarla.
 - **Una sesión no se puede escribir:** «sesión de solo lectura» es de otro programa o importada (al enviar te ofrece continuarla); «abre o crea una sesión primero»: Intro sobre una o Ctrl+N.
 - **La lista no muestra lo que esperas:** mira la vista activa (el nombre de la lista la dice) y elige «Todas», quita el filtro con Escape, mira en «Terminadas», revisa Preferencias, Historial y pulsa F5.
+- **Faltan sesiones de Claude tras reinstalar Ctrl+IA o la app de Claude:** sus conversaciones siguen en el disco. Herramientas, «Recuperar sesiones de Claude Code...» (ver «Recuperar sesiones de Claude Code»).
 - **El programa no arranca:** extrae el ZIP completo (no lo ejecutes desde dentro) y comprueba que la carpeta data se puede escribir; el motivo está en data\logs\arranque_fallido.log. Si volviste a una versión anterior, la base de datos de una más nueva no le deja arrancar.
 - **«Error inesperado»:** el cuadro explica qué ha pasado en «Qué ha pasado» (Alt+Q), con «Copiar detalles» (Alt+C), «Abrir la carpeta de registros» (Alt+R) y «Aceptar» (Alt+A). El programa sigue funcionando.
 - **Para pedir ayuda:** Ayuda, «Informar de un fallo...» (ver «Informar de un fallo»). Si te piden más datos, Herramientas, «Crear un paquete de diagnóstico...» prepara un ZIP con los registros de las tres últimas sesiones y datos del sistema, de tus agentes y de cuántas sesiones tienes (sin tus mensajes, sesiones, configuración ni claves) y abre su carpeta. Adjúntalo a tu mensaje de soporte.

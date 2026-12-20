@@ -83,6 +83,8 @@ log = logging.getLogger(__name__)
 
 #: Espera máxima por una respuesta de Codex (salvo ``turn/start``, que no tiene).
 TIEMPO_PETICION = 30.0
+#: Segundos tras pedir que se detenga sin que el turno acabe: entonces se avisa una vez.
+ESPERA_DETENER = 20.0
 #: Espera de las consultas de ``detectar`` (no debe colgar el panel de agentes).
 TIEMPO_DETECCION = 15.0
 #: Mensajes que se pueden encolar mientras Codex trabaja.
@@ -920,6 +922,7 @@ class ConversacionCodex(Conversacion):
 		#: Servidores MCP cuyo fallo de arranque ya se ha avisado (no se repite hasta que vuelvan a estar listos).
 		self._mcp_fallidos: set[str] = set()
 		self._detenido = False
+		self._avisado_detener = ""  # turno del que ya se avisó que no se detenía
 		self._interrumpir_pendiente = False
 		self._error_en_turno = False
 		self._compactado_en: str | None = None
@@ -1946,6 +1949,20 @@ class ConversacionCodex(Conversacion):
 				log.warning("No se pudo interrumpir el turno de Codex: %s", error.mensaje)
 				self._emitir(TipoEvento.AVISO, _("Codex no ha confirmado la detención. {explicacion}").format(
 					explicacion=_explicar(error)))
+			return
+		# Codex a veces tarda en parar (una orden que no deja de escribir): si no acaba, se dice una vez.
+		temporizador = threading.Timer(ESPERA_DETENER, self._avisar_si_sigue, (turno,))
+		temporizador.daemon = True
+		temporizador.start()
+
+	def _avisar_si_sigue(self, turno: str) -> None:
+		with self._candado:
+			sigue = self._turno_activo and self._turno_id == turno and self._detenido
+			if not sigue or self._avisado_detener == turno:
+				return
+			self._avisado_detener = turno
+		self._emitir(TipoEvento.AVISO, _(
+			"Codex aún no se ha detenido. Pulsa Control+punto otra vez para volver a pedírselo."))
 
 	def _despedirse(self, srv: _ServidorCodex, hilo: str, turno: str | None) -> None:
 		"""Al cerrar: detiene el turno y deja de escuchar el hilo (sin borrarlo)."""

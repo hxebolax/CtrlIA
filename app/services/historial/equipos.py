@@ -324,6 +324,8 @@ class Lectura:
 
 	claude: list[historial_claude.SesionClaude] = field(default_factory=list)
 	codex: list[dict[str, Any]] = field(default_factory=list)
+	#: Conversaciones de Claude Code que no salen en la lista (``claude -p``, escritorio borrado), para recuperarlas.
+	claude_sin_lista: list[historial_claude.SesionClaude] = field(default_factory=list)
 	#: Cuándo se leyó bien por última vez (0: nunca).
 	momento: float = 0.0
 	#: Último intento, bueno o malo.
@@ -375,9 +377,11 @@ def leer_claude(equipo: remoto.EquipoSSH, lectura: Lectura, incluir_archivadas: 
 	lectura.transcripts = {r: v for r, v in lectura.transcripts.items() if r in vigentes}
 	lectura.escritorio = {r: v for r, v in lectura.escritorio.items() if r in escritorio}
 	datos_transcripts = {ruta: (datos, float(sello[1])) for ruta, (sello, datos) in lectura.transcripts.items()}
+	sin_lista: list[historial_claude.SesionClaude] = []
 	lectura.claude = historial_claude.sesiones_de_otro_equipo(
 		equipo.id, datos_transcripts, [datos for _sello, datos in lectura.escritorio.values()],
-		historial_claude.estado_vivo_de_datos(inventario.vivos), incluir_archivadas)
+		historial_claude.estado_vivo_de_datos(inventario.vivos), incluir_archivadas, sin_lista=sin_lista)
+	lectura.claude_sin_lista = sin_lista
 	return inventario.codex
 
 

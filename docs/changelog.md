@@ -2,6 +2,25 @@
 
 Cada versión tiene su apartado, de la más reciente a la más antigua. Los cambios se cuentan con palabras de quien usa el programa: qué puedes hacer y dónde.
 
+## Versión 1.8.5 - 2026-12-20
+
+### Novedades
+
+- Herramientas, «Recuperar sesiones de Claude Code...»: busca las conversaciones de Claude Code que están en tu disco pero no salen en la lista y te deja recuperarlas. Son las que creaste en Ctrl+IA si perdiste su carpeta de datos (al borrar Ctrl+IA y volver a descargarlo, por ejemplo), las de otros programas y las de la app de Claude que la app ya no muestra (borradas en ella o perdidas al reinstalarla). Las marcas y eliges «Recuperarlas en Ctrl+IA», que las convierte en sesiones de Ctrl+IA con la misma conversación y todos sus mensajes, o «Abrirlas en la app de Claude», que hace que la app las vuelva a importar. También mira tus equipos por SSH.
+- Organizar, «Ocultar varias sesiones...» y «Borrar varias sesiones de Ctrl+IA...»: marcas varias sesiones en una lista de casillas, con su origen y su carpeta, y las ocultas o las borras de una vez. En el menú contextual, «Marcar las que no tienen carpeta o cuya carpeta ya no existe» las marca de golpe. Ideal para limpiar la lista y empezar de cero.
+- F5 dice cuántas sesiones se ven, cuántas te necesitan y cuántas trabajan; con una vista, categorías o un filtro, cuáles y cuántas de todas.
+- Ver, «Ir a la sesión abierta en la lista» (Alt+Mayús+1): te lleva a la lista de sesiones, justo a la que tienes abierta.
+- En Preferencias, Ctrl+1 a Ctrl+9 van directamente a cada pestaña.
+- En las preguntas del agente con casillas puedes responder sin marcar ninguna: el agente recibe «Ninguna de estas».
+- El manual explica cómo retomar lo que hiciste en la terminal de Claude Code, como con `/resume`.
+
+### Arreglos
+
+- Un turno que detienes con Control+punto ya no sube la sesión en la lista ni la marca con respuesta nueva.
+- Si Codex tarda más de 20 segundos en detenerse, Ctrl+IA te lo dice para que vuelvas a pedírselo.
+- Si eliges «Otra respuesta» en una pregunta del agente y dejas vacío su cuadro, Ctrl+IA te lo dice y te lleva a él, en vez de enviar la respuesta sin ella.
+- Los avisos de mensajes en cola y de sesiones que coinciden con el filtro dicen bien el singular («1 sesión coincide»).
+
 ## Versión 1.8.4 - 2026-12-18
 
 ### Novedades

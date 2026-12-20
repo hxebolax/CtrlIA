@@ -60,6 +60,8 @@ ORIGEN_ESCRITORIO = "escritorio"
 ORIGEN_COWORK = "cowork"
 ORIGEN_CTRLIA = "ctrlia"
 ORIGEN_OTRA = "otra"
+#: Creada con ``claude -p`` (Ctrl+IA u otro programa) y que nadie lista ya: solo en «Recuperar sesiones».
+ORIGEN_PROGRAMA = "programa"
 
 ESTADO_INACTIVA = "inactiva"
 ESTADO_TRABAJANDO = "trabajando"
@@ -1483,6 +1485,8 @@ class _Recolector:
 		self.sesiones: list[SesionClaude] = []
 		self.ids_vistos: set[str] = set()
 		self.claves_cache: set[str] = set()
+		#: Conversaciones que no salen en la lista (``claude -p`` sin dueño, escritorio borrado): para recuperarlas.
+		self.sin_lista: list[SesionClaude] = []
 		self.indice = self._indice_transcripts()
 
 	def _indice_transcripts(self) -> dict[str, Path]:
@@ -1568,7 +1572,11 @@ class _Recolector:
 			elif datos.entrada == _ENTRADA_TERMINAL:
 				origen = ORIGEN_TERMINAL
 			elif datos.entrada.startswith("sdk") or datos.entrada == "claude-desktop":
-				continue  # claude -p de otros programas, o de una sesión de escritorio borrada
+				# claude -p de otros programas (o de Ctrl+IA, si perdió su base de datos), o de una sesión
+				# de escritorio que la app ya no lista: no salen en la lista, pero se pueden recuperar.
+				if datos.primer_mensaje:
+					self._apuntar_sin_lista(id_cli, ruta, datos.entrada)
+				continue
 			elif datos.primer_mensaje:
 				origen = ORIGEN_OTRA  # extensiones de editor, versiones antiguas…
 			else:
@@ -1594,6 +1602,42 @@ class _Recolector:
 					abierta=id_cli in self.vivos,
 				)
 			)
+
+
+	def _apuntar_sin_lista(self, id_cli: str, ruta: Path, entrada: str) -> None:
+		datos, mtime = _datos_transcript(ruta, con_cola=True)
+		if datos is None:
+			return
+		self.sin_lista.append(_sesion_sin_lista(id_cli, datos, mtime, entrada, ruta_transcript=ruta))
+
+
+def _sesion_sin_lista(id_cli: str, datos: _DatosTranscript, mtime: float, entrada: str, ruta_transcript: Path | None = None,
+	equipo: str = "", ruta_remota: str = "") -> SesionClaude:
+	"""Una conversación que no sale en la lista: ``programa`` (``claude -p``) o ``escritorio`` (la app ya no la tiene)."""
+	return SesionClaude(
+		clave="claude:%s" % id_cli, id=id_cli, titulo=datos.titulo or _titulo_por_defecto(datos.carpeta),
+		carpeta=datos.carpeta, origen=ORIGEN_ESCRITORIO if entrada == "claude-desktop" else ORIGEN_PROGRAMA,
+		creada=datos.creada or mtime, actividad=mtime, estado=ESTADO_INACTIVA, archivada=False,
+		ruta_transcript=ruta_transcript, ultimo_mensaje=datos.ultimo_mensaje, equipo=equipo, ruta_remota=ruta_remota,
+	)
+
+
+def sesiones_sin_lista(ids_propios: set[str] = frozenset()) -> list[SesionClaude]:
+	"""Conversaciones de Claude Code de este equipo que no salen en la lista, la más reciente primero.
+
+	Son las creadas con ``claude -p`` que Ctrl+IA no conoce (de otro programa, o de
+	Ctrl+IA si se perdió su base de datos al borrar la carpeta ``data``) y las de la
+	app de escritorio que la app ya no lista (borradas en ella o perdidas al
+	reinstalarla). Solo las que tienen algún mensaje. Solo lectura.
+	"""
+	recolector = _Recolector(ids_propios, incluir_archivadas=True)
+	for ruta in _archivos_recientes(carpetas_escritorio(), "**/local_*.json"):
+		try:
+			recolector.escritorio(ruta, cowork=False)
+		except Exception:  # noqa: BLE001 - un archivo dañado no vacía la lista
+			log.debug("Metadatos de escritorio ilegibles: %s", ruta, exc_info=True)
+	recolector.transcripts_sueltos()
+	return sorted((s for s in recolector.sin_lista if s.id not in ids_propios), key=lambda s: (-s.actividad, s.clave))
 
 
 def listar_sesiones(ids_propios: set[str] = frozenset(), incluir_archivadas: bool = False) -> list[SesionClaude]:
@@ -1739,6 +1783,7 @@ def sesiones_de_otro_equipo(
 	escritorio: Iterable[dict],
 	vivos: dict[str, _EstadoVivo],
 	incluir_archivadas: bool = False,
+	sin_lista: list[SesionClaude] | None = None,
 ) -> list[SesionClaude]:
 	"""Las sesiones de Claude Code de otro equipo, con las mismas reglas que las de este.
 
@@ -1788,7 +1833,11 @@ def sesiones_de_otro_equipo(
 		if info.entrada == _ENTRADA_TERMINAL:
 			origen = ORIGEN_TERMINAL
 		elif info.entrada.startswith("sdk") or info.entrada == "claude-desktop":
-			continue  # claude -p de otros programas (también de Ctrl+IA), o de una sesión de escritorio borrada
+			# claude -p de otros programas (también de Ctrl+IA), o de una sesión de escritorio borrada:
+			# no salen en la lista, pero se pueden recuperar (``sin_lista``).
+			if sin_lista is not None and info.primer_mensaje:
+				sin_lista.append(_sesion_sin_lista(id_cli, info, mtime, info.entrada, equipo=equipo, ruta_remota=ruta))
+			continue
 		elif info.primer_mensaje:
 			origen = ORIGEN_OTRA
 		else:

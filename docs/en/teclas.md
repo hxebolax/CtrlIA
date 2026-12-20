@@ -11,6 +11,7 @@ Up, Down, Left and Right are the arrow keys. Applications is the context menu ke
 | F6 | Go to the next area: sessions, messages, reading pane and reply (hidden ones are skipped) |
 | Shift+F6 | Go to the previous area |
 | Alt+1 | Go to the session list (if it was hidden, it shows it again) |
+| Alt+Shift+1 | Go to the session list, onto the session you have open |
 | Alt+2 | Go to the message list |
 | Alt+3 | Go to the reply box |
 | Alt+4 | Read the status bar |
@@ -86,7 +87,7 @@ Up, Down, Left and Right are the arrow keys. Applications is the context menu ke
 | Ctrl+Shift+J | Agent tasks and their progress |
 | Ctrl+Shift+C | Copy the last code block |
 | Ctrl+T | Show or hide the agent's actions in the messages |
-| F5 | Refresh and re-sort the session list (it also reads the SSH computers right away) |
+| F5 | Refresh and re-sort the session list (it also reads the SSH computers right away) and say how many are visible, how many need you and how many are working |
 | Ctrl+Shift+R | Repeat the last notice |
 | Ctrl+Shift+H | Notice history |
 | Ctrl+Shift+V | Mute or unmute Ctrl+IA speech |
@@ -226,7 +227,7 @@ All Ctrl+IA lists, including the ones in dialogs, have a context menu. In text b
 
 ## In all checkbox lists
 
-These work in single-column lists with a checkbox for each item: “List columns”, the skills in “New session” and in “Session options”, the skills found when you add them from a folder in the skill manager, “Add sessions” and “Remove several sessions” in a group, and “Sounds”.
+These work in single-column lists with a checkbox for each item: “List columns”, the skills in “New session” and in “Session options”, the skills found when you add them from a folder in the skill manager, “Add sessions” and “Remove several sessions” in a group, “Hide several sessions”, “Delete several Ctrl+IA sessions”, “Recover Claude Code sessions” and “Sounds”.
 
 | Shortcut | Action |
 |---|---|
@@ -235,7 +236,7 @@ These work in single-column lists with a checkbox for each item: “List columns
 | Ctrl+Shift+A | Uncheck all |
 | Applications | Menu with these same commands |
 
-In “Add sessions” and “Remove several sessions”, Ctrl+A and Ctrl+Shift+A check or uncheck only the sessions the filter lets you see.
+In “Add sessions”, “Remove several sessions”, “Hide several sessions”, “Delete several Ctrl+IA sessions” and “Recover Claude Code sessions”, Ctrl+A and Ctrl+Shift+A check or uncheck only the sessions the filter lets you see. In “Hide several sessions” and “Delete several Ctrl+IA sessions”, the context menu also has “Check those with no folder or whose folder no longer exists”.
 
 ## In all dialogs
 
@@ -629,6 +630,7 @@ This is the dialog in Tools, “Preferences...” (Ctrl+,).
 |---|---|
 | Ctrl+Tab | Next tab |
 | Ctrl+Shift+Tab | Previous tab |
+| Ctrl+1 to Ctrl+9 | Go to that tab, with the focus on its first setting |
 | Ctrl+H | Show the explanation of the focused option in a box |
 | Enter | OK and save |
 | Escape | Cancel without saving (whatever you already applied with “Apply” stays) |

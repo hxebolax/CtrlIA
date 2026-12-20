@@ -27,7 +27,7 @@ from app.services.agentes.base import Adjunto, Evento, SolicitudPermiso, TipoEve
 from app.services.gestor import CreditosDeUso, MensajeVista
 from app.ui import avisos
 from app.ui.accesibilidad.dialogos import confirmar, elegir_opcion, mostrar_error, mostrar_mensaje
-from app.ui.comun import _, duracion, nombre_agente, nombre_estado
+from app.ui.comun import _, duracion, ngettext, nombre_agente, nombre_estado
 
 if TYPE_CHECKING:
 	from app.services.gestor import FilaSesion
@@ -634,7 +634,8 @@ class MixinConversacion:
 		if pendientes:
 			actual = self.respuesta.GetValue()
 			self.respuesta.SetValue("\n\n".join([*pendientes, actual]).strip())
-			avisos.anunciar(_("Deteniendo. {n} mensajes en cola vuelven al cuadro de respuesta.").format(n=len(pendientes)), interrumpir=True)
+			avisos.anunciar(ngettext("Deteniendo. {n} mensaje en cola vuelve al cuadro de respuesta.",
+				"Deteniendo. {n} mensajes en cola vuelven al cuadro de respuesta.", len(pendientes)).format(n=len(pendientes)), interrumpir=True)
 		else:
 			avisos.anunciar(_("Deteniendo..."), interrumpir=True)
 		if retenido:
@@ -921,7 +922,7 @@ class MixinConversacion:
 		if conversacion is not None:
 			cola = getattr(conversacion, "_cola", None)
 			if cola:
-				partes.append(_("{n} mensajes en cola.").format(n=len(cola)))
+				partes.append(ngettext("{n} mensaje en cola.", "{n} mensajes en cola.", len(cola)).format(n=len(cola)))
 			anadidos = getattr(conversacion, "anadidos_pendientes", 0)
 			if anadidos:
 				partes.append(_("{n} mensajes añadidos al turno, esperando a que el agente confirme que los ha recibido.").format(
@@ -1633,7 +1634,8 @@ class MixinConversacion:
 				avisos.notificacion_sistema(_("{a} ha terminado").format(a=agente), fila.titulo if fila else "", al_pulsar=self._llevar_a(clave))
 			if nivel != "silencio" and self._debe_anunciar(clave):
 				self._anunciar_hallazgos(clave, fila)
-		if fila is not None:
+		if fila is not None and not datos.get("interrumpido"):
+			# Detenido por ti: ni sube en la lista ni cuenta como respuesta nueva.
 			if clave != self.sesion_actual:
 				fila.no_leidas += 1
 			fila.actividad = time.time()

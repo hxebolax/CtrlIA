@@ -1880,6 +1880,79 @@ class GestorSesiones(MixinPuntos):
 			self.almacen.borrar_sesion(clave)
 		return len(claves)
 
+	def sesiones_sin_lista(self) -> list[Any]:
+		"""Conversaciones de Claude Code que no salen en la lista y se pueden recuperar (bloquea: lee el disco).
+
+		Las de ``claude -p`` que Ctrl+IA no conoce (suyas si se perdió la carpeta ``data``,
+		o de otro programa) y las de la app de Claude que la app ya no lista (borradas en
+		ella o perdidas al reinstalarla), de este equipo y de lo ya leído de los equipos por SSH.
+		"""
+		if "claude" not in self.proveedores or not self._opcion("historial.claude", True):
+			return []
+		from app.services.historial import claude as historial_claude
+
+		propios = self.almacen.ids_externos("claude")
+		resultado = list(historial_claude.sesiones_sin_lista(propios))
+		vistos = {s.id for s in resultado}
+		for _equipo, lectura in self.historial_equipos.lecturas(False).values():
+			for sesion in lectura.claude_sin_lista:
+				if sesion.id and sesion.id not in propios and sesion.id not in vistos:
+					vistos.add(sesion.id)
+					resultado.append(sesion)
+		return sorted(resultado, key=lambda s: (-s.actividad, s.clave))
+
+	def recuperar_sesion(self, sesion: Any) -> str:
+		"""Convierte en sesión de Ctrl+IA una conversación de ``sesiones_sin_lista`` (bloquea: lee el transcript).
+
+		La sesión sigue la MISMA conversación de Claude Code (``id_externo``, sin copia),
+		como antes de perderse, y trae sus mensajes para leerla aquí. Nunca escribe en
+		los archivos de Claude Code ni de su app. Lanza ``ValueError`` si no se puede.
+		"""
+		from app.services.historial import claude as historial_claude
+
+		if "claude" not in self.proveedores:
+			raise ValueError(_("Ese agente no está disponible"))
+		identificador = str(getattr(sesion, "id", "") or "")
+		if not historial_claude.es_id_seguro(identificador):
+			raise ValueError(_("Esa conversación no tiene un identificador válido."))
+		if identificador in self.almacen.ids_externos("claude"):
+			raise ValueError(_("Esa conversación ya es una sesión de Ctrl+IA."))
+		titulo = str(getattr(sesion, "titulo", "") or "") or _("Sesión recuperada")
+		carpeta = str(getattr(sesion, "carpeta", "") or "")
+		extra: dict[str, Any] = {"recuperada": True}
+		if getattr(sesion, "equipo", ""):
+			equipo = self._equipo_de_fuente(sesion)
+			if equipo is None:
+				raise ValueError(_("El equipo de esta sesión ya no está en Herramientas, «Equipos por SSH»."))
+			if not carpeta:
+				raise ValueError(_("Esa sesión no dice en qué carpeta trabajaba"))
+			extra["remoto"] = {"equipo": equipo.id, "nombre": equipo.nombre, "carpeta": carpeta, "sistema": equipo.sistema}
+			ajustes = AjustesSesion(carpeta=remoto.ruta_pura(carpeta, equipo.sistema), titulo=titulo,
+				id_externo=identificador, extra=extra)
+			ruta = self._copia_remota(sesion)
+		else:
+			# Sin carpeta conocida, la de la persona: Claude Code busca la conversación por su identificador.
+			ajustes = AjustesSesion(carpeta=Path(carpeta) if carpeta else Path.home(), titulo=titulo,
+				id_externo=identificador, extra=extra)
+			ruta = getattr(sesion, "ruta_transcript", None) or historial_claude.ruta_transcript(identificador, carpeta)
+		mensajes: list[MensajeVista] = []
+		if ruta is not None:
+			try:
+				mensajes = [self._de_claude(m) for m in historial_claude.LectorTranscript(Path(ruta)).leer_todo()]
+			except Exception:  # noqa: BLE001 - sin mensajes se recupera igual: Claude Code la recuerda entera
+				log.warning("No se pudieron leer los mensajes de la sesión recuperada", exc_info=True)
+		clave = self.nueva_sesion("claude", ajustes)
+		if mensajes:
+			self.almacen.reemplazar_mensajes(clave, [
+				{"rol": m.rol, "texto": m.texto, "detalle": m.detalle, "herramienta": m.herramienta,
+					"fecha": m.fecha, "datos": {"cambios": list(m.cambios or []), "anterior": True}}
+				for m in mensajes
+			])
+			fin = max((m.fecha for m in mensajes if m.fecha), default=0.0)
+			if fin:
+				self.almacen.actualizar_sesion(clave, actividad=fin, no_leidas=0)
+		return clave
+
 	def marcar_leida(self, clave: str) -> None:
 		"""Quita la marca de respuesta nueva (al abrir la sesión o con «Marcar como leída»)."""
 		if clave.startswith("ctrlia:"):
@@ -2316,7 +2389,8 @@ class GestorSesiones(MixinPuntos):
 				if id_mensaje and not datos.get("id_mensaje"):
 					datos["id_mensaje"] = id_mensaje
 			sesion = almacen.sesion(clave)
-			if sesion is not None:
+			if sesion is not None and not datos.get("interrumpido"):
+				# Un turno que detuviste tú no trae nada que leer: ni sube en la lista ni cuenta como respuesta nueva.
 				no_leidas = sesion.no_leidas + (0 if self.sesion_abierta == clave else 1)
 				almacen.actualizar_sesion(clave, actividad=time.time(), no_leidas=no_leidas)
 			# Foto de cómo dejó el agente la carpeta (y punto del mensaje que esperaba en cola).

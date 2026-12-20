@@ -900,12 +900,24 @@ class DialogoPreferencias(wx.Dialog):
 
 	# ── Eventos ──────────────────────────────────────────────────────────────
 
-	def control_inicial(self) -> wx.Window | None:
-		"""Primer control de la primera página (foco inicial)."""
+	def control_inicial(self, pagina_buscada: int = 0) -> wx.Window | None:
+		"""Primer control de una página (de fábrica, la primera: el foco inicial)."""
 		for _opcion, control, pagina in self._controles.values():
-			if pagina == 0:
+			if pagina == pagina_buscada:
 				return control
 		return None
+
+	def ir_a_pagina(self, indice: int) -> bool:
+		"""Control+1 a Control+9: abre esa pestaña y deja el foco en su primer ajuste."""
+		if not 0 <= indice < self.libro.GetPageCount():
+			return False
+		self.libro.SetSelection(indice)
+		control = self.control_inicial(indice)
+		if control is not None:
+			control.SetFocus()
+		if self._anunciar is not None:
+			self._anunciar(self.libro.GetPageText(indice).replace("&", ""))
+		return True
 
 	def _al_iniciar(self, evento: wx.InitDialogEvent) -> None:
 		control = self.control_inicial()
@@ -937,8 +949,12 @@ class DialogoPreferencias(wx.Dialog):
 			self._anunciar(_("Valores de fábrica puestos. Pulsa Aceptar para guardarlos."))
 
 	def _al_tecla(self, evento: wx.KeyEvent) -> None:
-		if evento.GetKeyCode() in (ord("H"), ord("h")) and evento.GetModifiers() == wx.MOD_CONTROL:
+		tecla = evento.GetKeyCode()
+		if tecla in (ord("H"), ord("h")) and evento.GetModifiers() == wx.MOD_CONTROL:
 			self.mostrar_ayuda_de(wx.Window.FindFocus())
+			return
+		# atajo: Ctrl+1 a Ctrl+9
+		if evento.GetModifiers() == wx.MOD_CONTROL and ord("1") <= tecla <= ord("9") and self.ir_a_pagina(tecla - ord("1")):
 			return
 		evento.Skip()
 

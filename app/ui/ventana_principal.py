@@ -121,6 +121,7 @@ MENUS: list[tuple[str, list[tuple]]] = [
 	]),
 	(N_("&Ver"), [
 		("ir_sesiones", N_("Ir a la lista de &sesiones\tAlt+1"), N_("Lleva el foco a la lista de sesiones."), "ir_a_sesiones"),
+		("ir_sesion_abierta", N_("Ir a la sesión abierta en la lista\tAlt+Shift+1"), N_("Lleva el foco a la lista de sesiones, justo a la sesión que tienes abierta, aunque estuvieras en otra fila."), "ir_a_sesion_abierta"),
 		("ir_mensajes", N_("Ir a la lista de &mensajes\tAlt+2"), N_("Lleva el foco a los mensajes de la sesión abierta."), "ir_a_mensajes"),
 		("ir_respuesta", N_("Ir al cuadro de &respuesta\tAlt+3"), N_("Lleva el foco al cuadro donde escribes al agente."), "ir_a_respuesta"),
 		("leer_estado", N_("Leer la &barra de estado\tAlt+4"), N_("Dice el estado de la sesión, el agente y el uso de contexto."), "leer_barra_estado"),
@@ -167,6 +168,8 @@ MENUS: list[tuple[str, list[tuple]]] = [
 		("ocultar", N_("&Ocultar"), N_("Quita la sesión de la lista sin borrar nada (tecla Suprimir)."), "accion_ocultar"),
 		("mostrar_oculta", N_("&Volver a mostrar"), N_("Devuelve a la lista una sesión oculta."), "accion_mostrar_oculta"),
 		("borrar", N_("&Borrar para siempre"), N_("Borra una sesión de Ctrl+IA y todos sus mensajes (Mayúsculas+Suprimir)."), "accion_borrar"),
+		("ocultar_varias", N_("Ocultar varia&s sesiones..."), N_("Marca varias sesiones, por ejemplo las que no tienen carpeta o cuya carpeta ya no existe, y quítalas de la lista de una vez sin borrar nada."), "accion_ocultar_varias"),
+		("borrar_varias", N_("Borrar varias sesio&nes de Ctrl+IA..."), N_("Marca varias sesiones de Ctrl+IA y bórralas para siempre de una vez. Las de los agentes no se tocan: esas solo se ocultan."), "accion_borrar_varias"),
 		("-",),
 		("terminada", N_("Dar por &terminada o volver a activar\tCtrl+D"), N_("Una sesión terminada deja de salir en «Te necesitan» y «Trabajando». Vuelve a activarse sola si tiene actividad nueva."), "accion_terminada"),
 		("leida", N_("Marcar como &leída o no leída\tCtrl+Q"), N_("Quita la marca de respuesta nueva de la sesión o, si no la tenía, se la pone para acordarte de leerla."), "accion_marcar_leida"),
@@ -186,6 +189,7 @@ MENUS: list[tuple[str, list[tuple]]] = [
 		("equipos_ssh", N_("&Equipos por SSH..."),N_("Añade un Mac o un equipo Linux al que entras por SSH para que los agentes trabajen allí."), "accion_equipos_ssh"),
 		("lanzador", N_("Lanzador de proyectos para el móvil..."), N_("Carpetas en las que puedes empezar sesiones de Claude Code desde la app de Claude del móvil o desde claude.ai/code, que trabajan en este equipo mientras Ctrl+IA está abierto."), "accion_lanzador_remoto"),
 		("limites", N_("Lí&mites de uso de tus cuentas...\tCtrl+Shift+Y"), N_("Pregunta a Claude Code, Codex y Antigravity cuánto llevas gastado del límite de 5 horas y del semanal, sin enviar mensajes ni gastar cuota."), "accion_limites"),
+		("recuperar", N_("Recuperar sesio&nes de Claude Code..."), N_("Busca las conversaciones de Claude Code que están en el disco pero no salen en la lista (las de Ctrl+IA si perdiste su carpeta de datos, las de otros programas y las que la app de Claude ya no muestra) para recuperarlas en Ctrl+IA o volver a abrirlas en la app de Claude."), "accion_recuperar_sesiones"),
 		("informe", N_("&Informe de sesiones...\tCtrl+I"), N_("Todas las sesiones con su tamaño, sus mensajes y los totales, para decidir qué ocultar o archivar."), "accion_informe"),
 		("submenu", N_("Copias de seg&uridad"), "crear_menu_copias"),
 		("-",),
@@ -628,6 +632,19 @@ class VentanaPrincipal(MixinDisposicion, MixinSesiones, MixinMensajes, MixinConv
 		self.lista_sesiones.SetFocus()
 		if self.lista_sesiones.GetItemCount() and self.lista_sesiones.GetFocusedItem() < 0:
 			self.lista_sesiones.enfocar_fila(0, anunciar=False)
+
+	def ir_a_sesion_abierta(self) -> None:
+		"""Alt+Mayús+1: a la lista de sesiones, en la fila de la sesión abierta."""
+		if not self.sesion_actual:
+			avisos.anunciar(_("No hay ninguna sesión abierta."), interrumpir=True)
+			self.ir_a_sesiones()
+			return
+		indice = next((i for i, f in enumerate(self._visibles) if f.clave == self.sesion_actual), -1)
+		self.ir_a_sesiones()
+		if indice < 0:
+			avisos.anunciar(_("La sesión abierta no se ve en la lista con la vista o el filtro de ahora."), interrumpir=True)
+			return
+		self.lista_sesiones.enfocar_fila(indice)
 
 	def ir_a_mensajes(self) -> None:
 		self.lista_mensajes.SetFocus()

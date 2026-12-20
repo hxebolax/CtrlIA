@@ -108,7 +108,8 @@ class DialogoSolicitud(wx.Dialog):
 				opciones.append(_("Otra respuesta (escríbela debajo)"))
 			if opciones and pregunta.multiple:
 				_e, control = crear_campo(panel, etiqueta, wx.CheckListBox, choices=opciones,
-					ayuda=_("Marca con la barra espaciadora todas las respuestas que quieras."), sizer=raiz)
+					ayuda=_("Marca con la barra espaciadora todas las respuestas que quieras. Si ninguna te vale, "
+						"puedes responder sin marcar nada: el agente recibe «Ninguna de estas»."), sizer=raiz)
 			elif opciones:
 				_e, control = crear_campo(panel, etiqueta, wx.ListBox, choices=opciones, style=wx.LB_SINGLE,
 					ayuda=_("Elige una respuesta con las flechas."), sizer=raiz)
@@ -228,6 +229,15 @@ class DialogoSolicitud(wx.Dialog):
 					elegidas.append(opciones[indice])
 				elif otra is not None and otra.GetValue().strip():
 					elegidas.append(otra.GetValue().strip())
+				elif otra is not None:
+					# «Otra respuesta» elegida con el cuadro vacío: antes se descartaba sin decir nada.
+					titulo = pregunta.encabezado or pregunta.texto
+					mostrar_mensaje(self, _("Escribe tu otra respuesta a «{t}».").format(t=titulo), _("Falta una respuesta"))
+					enfocar(otra)
+					return None
+			if not elegidas and isinstance(control, wx.CheckListBox):
+				# Una pregunta de casillas se puede contestar sin marcar ninguna.
+				elegidas.append(_("Ninguna de estas"))
 			if not elegidas:
 				mostrar_mensaje(self, _("Falta responder a: {p}").format(p=pregunta.texto), _("Falta una respuesta"))
 				enfocar(control)
